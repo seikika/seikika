@@ -50,6 +50,7 @@ import SchemaMap from "./SchemaMap.vue";
 
 const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route; catalogIds?: ReadonlySet<string> }>();
 const workspace = useWorkspace();
+const compact = typeof matchMedia === "function" && matchMedia("(max-width: 600px)").matches;
 const D = computed(() => props.data);
 const catalog = computed(() => D.value.catalog || {});
 const collectionName = computed(() => !props.route.kind && props.route.query?.collection || undefined);
@@ -163,6 +164,9 @@ const kind = computed(() => {
         <div><h2 tabindex="-1">{{ kind.title }}</h2><code v-if="kind.title !== selected" class="kid">{{ selected }}</code></div>
         <span v-if="!kind.decisions" class="sub">{{ kind.count }}</span>
       </div>
+      <p v-if="!kind.decisions && kind.levels.length && kind.combinesLevels" class="sub level-summary">Each {{ kind.singular }} counts once at its lowest level across applicable scorecards.</p>
+      <component :is="compact && !kind.decisions ? 'details' : 'div'">
+      <summary v-if="compact && !kind.decisions">About this kind and its levels</summary>
       <p v-if="kind.description" class="lede"><RichText :text="kind.description" /></p>
       <UnitFileNote v-if="selected === 'Unit'" :data="data" />
       <RoleNote v-if="kind.roles" :roles="kind.roles" />
@@ -170,13 +174,13 @@ const kind = computed(() => {
       <template v-else>
       <CatalogScopeNote v-if="kind.unscored" :data="data" :kind="selected" :n="kind.unscored" />
       <div v-if="kind.levels.length">
-        <p v-if="kind.combinesLevels" class="sub level-summary">Each {{ kind.singular }} counts once at its lowest level across applicable scorecards.</p>
         <LevelBar :parts="kind.levels" :href-for="levelHref" />
         <PartsLegend :parts="kind.levels" :href-for="levelHref" />
       </div>
       <p v-else-if="compared[selected]" class="sub">{{ "Compared rather than levelled: " }}<a :href="hrefTo('compare')">see how they stand →</a></p>
       <p v-else-if="!workspace()" class="sub">No scorecard rates this kind.</p>
       </template>
+      </component>
       <p v-if="side && setAside.length" class="sub set-aside">{{ "Levels here count the " + (side === "meta" ? "meta-standards" : "standards") + " only. Also rating this kind, on the " + (side === "meta" ? "standards'" : "meta-standards'") + " side: " + andList(setAside) + "." }}</p>
       <p v-if="selected === 'Action' && data.kinds?.Action?.reserved && !data.publicCatalog" class="lede">
         These are definitions. “Verification configured” means a check is planned. Open a run to see what actually happened.

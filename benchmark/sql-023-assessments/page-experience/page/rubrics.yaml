@@ -1,0 +1,107 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:rubrics
+rubric: page-experience
+subjectHash: a61a1e67d90f
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened Rubrics at both widths and saw Crate design, its subject, four
+      criteria and 22 runs without scrolling. I could tell which rubric would
+      apply to a crate.
+    quotes:
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 251
+        text: >-
+          <CollectionView v-else v-model:layout="rubricLayout"
+          v-model:query="rubricQuery" noun="rubrics" :shown="shownRubrics.length"
+          :total="sideRubrics.length" search-label="Search rubrics">
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 256
+        text: <div class="t">{{ rubricTitle(item.definition.name) }}</div>
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 257
+        text: "<div class=\"s\">{{ kindTitle(data, item.definition.kind) }}<template
+          v-if=\"item.source\"> · {{ item.source }}</template> · {{
+          item.definition.criteria.length }} criteria · {{ item.runs.length }} {{
+          item.runs.length === 1 ? 'run' : 'runs' }}</div>"
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I compared the startup banner and later Recent runs navigation. Both
+      work lists showed ten rubrics, distinct from the four about standards in
+      the full catalog of 14.
+    quotes:
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 208
+        text: "<a :href=\"view('assessments')\" :aria-current=\"mode === 'assessments' ? 'page' :
+          undefined\">Recent runs <span>{{ sideRuns.length }}</span></a>"
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 209
+        text: "<a :href=\"view('rubrics')\" :aria-current=\"mode === 'rubrics' ? 'page' :
+          undefined\">Rubrics <span>{{ sideRubrics.length }}</span></a>"
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed Crate design by keyboard and pointer, then opened Page
+      experience from the search results. Each destination named the selected
+      rubric.
+    quotes:
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 254
+        text: |-
+          <a v-for="item in shownRubrics" :key="item.id" :href="view('rubric', item.id)" :class="['card', 'rubric-card', { 'sk-meta-surface': side === 'meta' }]">
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 257
+        text: "<div class=\"s\">{{ kindTitle(data, item.definition.kind) }}<template
+          v-if=\"item.source\"> · {{ item.source }}</template> · {{
+          item.definition.criteria.length }} criteria · {{ item.runs.length }} {{
+          item.runs.length === 1 ? 'run' : 'runs' }}</div>"
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read “Crate design” and the opening question about the crate’s place
+      in Seikika. The words “criteria” and “runs” distinguished questions from
+      saved evaluations.
+    quotes:
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 256
+        text: <div class="t">{{ rubricTitle(item.definition.name) }}</div>
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 258
+        text: <p v-if="item.definition.description" class="s card-blurb">{{ item.definition.description
+          }}</p>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I typed page, opened Page experience with Enter and used Back while the
+      source warning was present. At both widths the revised list retained
+      page and the keyboard focus returned to the matching card.
+    quotes:
+    - path: npm/report-ui/src/AssessmentView.vue
+      line: 185
+      text: >-
+        const rubricQuery = useListQuery(() => ({ mode: props.mode, query: {
+        ...props.filters, role: props.role } as Record<string, string> }));
+    - path: npm/report-ui/src/lib/list-layout.ts
+      line: 41
+      text: 'replaceRoute(path + (params.size ? "?" + params : ""));'
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
+summary: >-
+  The rubric list identifies the subject and number of criteria. Searching
+  for page now survives opening Page experience and returning.

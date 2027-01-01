@@ -1,0 +1,26 @@
+name: production-readiness
+scope: >-
+  SELECT id AS subject FROM catalog.services WHERE lifecycle =
+  'production' ORDER BY id
+rules:
+  - name: protected
+    rationale: A production change needs a protected branch.
+    fix: Enable reviews on the default branch and refresh the GitHub observation.
+    sql: >-
+      SELECT s.id AS subject,
+        CASE a.outcome WHEN 'pass' THEN 1 WHEN 'fail' THEN 0 END AS passed
+      FROM catalog.services s
+      LEFT JOIN standards.assessments a ON a.subject = s.id
+        AND a.standard = 'ownership' AND a.rule = 'branch-protected'
+      WHERE s.lifecycle = 'production' ORDER BY s.id
+  - name: deployed
+    rationale: Deployment health and the actual replica count must agree.
+    fix: >-
+      Inspect Argo CD sync status and restore the desired Kubernetes replica
+      count.
+    sql: >-
+      SELECT s.id AS subject,
+        CASE WHEN d.synced = 1 AND d.ready = d.desired AND d.desired > 0 THEN 1
+             WHEN d.synced = 0 OR d.ready <> d.desired OR d.desired = 0 THEN 0 END AS passed
+      FROM catalog.services s LEFT JOIN byo.deployments d ON s.id = d.id
+      WHERE s.lifecycle = 'production' ORDER BY s.id

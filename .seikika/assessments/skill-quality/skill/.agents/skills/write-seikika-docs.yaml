@@ -1,0 +1,67 @@
+apiVersion: seikika.com/assessment/v1
+entity: skill:.agents/skills/write-seikika-docs
+rubric: skill-quality
+subjectHash: a496860701c1
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+assessor: {kind: agent, name: Codex, model: GPT-6}
+contributors: [Claude Code 0.23.0 release assessor/claude-opus-5-6]
+at: 2027-01-01
+verdicts:
+  - criterion: routes-precisely
+    revision: 1
+    verdict: pass
+    reason: >-
+      The description selects public Seikika documentation. The worked
+      instructions narrow the trigger to that context.
+    quotes:
+    - path: .agents/skills/write-seikika-docs/SKILL.md
+      line: 3
+      text: >-
+        description: "Use while drafting or revising public Seikika pages under
+        npm/site/src/content/docs, including guides, procedures and runnable
+        examples. Check a saved draft and capture verification evidence before
+        opening
+  - criterion: steps-reach-outcome
+    revision: 1
+    verdict: pass
+    reason: >-
+      Replay a changed example before recommending it. Separate commands from
+      output so copy and paste remains safe.
+    quotes:
+    - path: .agents/skills/write-seikika-docs/SKILL.md
+      line: 160
+      text: >-
+        4. Run new or changed examples from the stated starting point. Record
+        the command, version, result, and any limits in the pull request or
+        [research
+        log](https://github.com/seikika/seikika/tree/main/docs/research-log).
+  - criterion: forbids-the-shortcut
+    revision: 1
+    verdict: pass
+    reason: Separate commands from output so copy and paste remains safe.
+    quotes:
+    - path: .agents/skills/write-seikika-docs/SKILL.md
+      line: 158
+      text: >-
+        2. Use small, copyable, language-tagged code blocks. Separate commands
+        from output. Keep each command line within 100 characters and each
+        command, with its continuation lines, within 160. Shorten a command
+        before wrappin
+  - criterion: evals-discriminate
+    revision: 1
+    verdict: pass
+    reason: >-
+      A generic answer would miss this specific requirement. Run the example
+      from the stated starting point. Record command, version, result and
+      limits in the PR and keep command and output separate.
+    quotes:
+    - path: .agents/skills/write-seikika-docs/evals/evals.json
+      line: 5
+      text: >-
+        "expected": "Run the example from the stated starting point. Record
+        command, version, result and limits in the PR and keep command and
+        output separate."
+summary: >-
+  Checked the instructions for public Seikika documentation against a
+  shortcut in a concrete prompt. This evaluates the case design, not agent
+  success rates.

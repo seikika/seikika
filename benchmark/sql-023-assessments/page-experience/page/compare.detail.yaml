@@ -1,0 +1,93 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:compare.detail
+rubric: page-experience
+subjectHash: 743646ebec15
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: I opened Performance on the phone and desktop. Seikika led Backstage on seven of seven
+      rules. The first screen included the corpus size of 10,000 and the five runs.
+    quotes:
+      - path: npm/report-ui/src/views/CompareView.vue
+        line: 82
+        text: <CompareDetail v-else-if="name" :key="name" :data="data" :name="name" :names="page.names"
+          :who="page.who" />
+      - path: npm/report-ui/src/views/CompareDetail.vue
+        line: 85
+        text: <div class="head"><h2 tabindex="-1">{{ heading }}</h2><StandingChip :standing="v"
+          :text="chip" /></div>
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: I first saw the notice that this comparison had not been read. When it arrived I
+      compared the seven rules with the factor card and read the access policy difference in the
+      measurement notes.
+    quotes:
+      - path: npm/report-ui/src/views/CompareDetail.vue
+        line: 86
+        text: "<p v-if=\"brief.length\" class=\"sub provenance\"><b>{{ timed ? \"Timed on: \" : \"Probed
+          once on: \" }}</b>{{ brief.join(\" · \") + \". \" +
+          (/\\+uncommitted\\b/.test(brief.join(\" \")) ? \"“+uncommitted” means the harness had
+          local changes when it ran, so a rerun from that commit may differ. \" : \"\") }}<a
+          :href=\"hrefTo('compare')\">How it was measured, and who checked it →</a></p>"
+      - path: npm/report-ui/src/views/CompareDetail.vue
+        line: 91
+        text: <BasisKey :counts="bases" />
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: I used the Compare breadcrumb by pointer and keyboard. It led to the nine factors
+      including Performance and Capabilities, so I could weigh the lead against a weaker area.
+    quotes:
+      - path: npm/report-ui/src/views/CompareDetail.vue
+        line: 84
+        text: <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo('compare')">Compare</a>{{ " /
+          " + heading }}</nav>
+      - path: npm/report-ui/src/views/CompareDetail.vue
+        line: 99
+        text: <div class="head"><h2>Every factor</h2><a :href="hrefTo('compare')">← Back to the
+          summary</a></div>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: I read “Seikika ahead of Backstage” and “How it was measured, and who checked it”. Build
+      revisions accompanied product names and the test conditions.
+    quotes:
+      - path: npm/report-ui/src/views/CompareDetail.vue
+        line: 85
+        text: <div class="head"><h2 tabindex="-1">{{ heading }}</h2><StandingChip :standing="v"
+          :text="chip" /></div>
+      - path: npm/report-ui/src/views/CompareDetail.vue
+        line: 86
+        text: "<p v-if=\"brief.length\" class=\"sub provenance\"><b>{{ timed ? \"Timed on: \" : \"Probed
+          once on: \" }}</b>{{ brief.join(\" · \") + \". \" +
+          (/\\+uncommitted\\b/.test(brief.join(\" \")) ? \"“+uncommitted” means the harness had
+          local changes when it ran, so a rerun from that commit may differ. \" : \"\") }}<a
+          :href=\"hrefTo('compare')\">How it was measured, and who checked it →</a></p>"
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: With source reads still incomplete I selected Compare and went Back. The Performance
+      page returned with focus on its Compare breadcrumb.
+    quotes:
+      - path: npm/report-ui/src/views/CompareDetail.vue
+        line: 84
+        text: <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo('compare')">Compare</a>{{ " /
+          " + heading }}</nav>
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: The Performance page shows who leads on the measured rules and the conditions under
+  which the comparison was run.

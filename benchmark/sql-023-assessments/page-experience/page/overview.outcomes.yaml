@@ -1,0 +1,99 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:overview.outcomes
+rubric: page-experience
+subjectHash: 807c93bcb90a
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: I opened the map at 390 and 1280. I could see the outcome totals and the first rows
+      without scrolling sideways. Rust crates showed separate failed and unrun counts.
+    quotes:
+      - path: npm/report-ui/src/views/OutcomeMap.vue
+        line: 120
+        text: :href="mapHref(context, selection.row.name, selection.key, rule)"
+      - path: npm/report-ui/src/views/OutcomeMap.vue
+        line: 173
+        text: <thead><tr><th scope="col">Scorecard</th><th v-for="k in brief.columns" :key="k"
+          scope="col">{{ labels[k] }}</th></tr></thead>
+      - path: npm/report-ui/src/views/OutcomeMap.vue
+        line: 176
+        text: <th scope="row"><a :href="hrefTo('scorecard/' + enc(row.name))">{{ title(data, row.name)
+          }}</a></th>
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: I compared the startup warning and full report with the map. Snapshot 85 gave the same
+      37 scorecards and 9,901 checks, including 152 not run and 131 not assessed.
+    quotes:
+      - path: npm/report-ui/src/views/OutcomeMap.vue
+        line: 112
+        text: <p v-else-if="selection.entity" role="status">This view follows the current report.
+          <template v-if="digest && share">Use Share finding to link this exact
+          data.</template></p>
+      - path: npm/report-ui/src/views/OutcomeMap.vue
+        line: 173
+        text: <thead><tr><th scope="col">Scorecard</th><th v-for="k in brief.columns" :key="k"
+          scope="col">{{ labels[k] }}</th></tr></thead>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: I selected failures, Rust crates and Bounded complexity. Three of 45 failed. I found
+      markdown at src/mcp.rs:1044 with complexity 67 and opened Share finding with Enter. The
+      local dialog opened and I sent nothing.
+    quotes:
+      - path: npm/report-ui/src/views/OutcomeMap.vue
+        line: 134
+        text: <a :href="hrefTo('entity/' + enc(id))">{{ relationshipPeerName(data,id) }}</a>
+      - path: npm/report-ui/src/views/OutcomeMap.vue
+        line: 135
+        text: <button v-if="share" :disabled="digest === undefined" class="sk-button" data-size="sm"
+          type="button" @click="shareFinding(id)">Share finding</button>
+      - path: npm/report-ui/src/views/OutcomeMap.vue
+        line: 144
+        text: <p v-if="selection.key === 'fail' && selection.def?.fix"><b>How to fix it</b> · <RichText
+          :text="selection.def.fix" /></p>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: I read the failed Bounded complexity results at both widths. The revised links said
+      seikika-api, seikika-derive and seikika-model, the same names used in the crate list.
+      Entity ID was available separately.
+    quotes:
+      - path: npm/report-ui/src/views/OutcomeMap.vue
+        line: 134
+        text: <a :href="hrefTo('entity/' + enc(id))">{{ relationshipPeerName(data,id) }}</a>
+      - path: npm/report-ui/src/views/OutcomeMap.vue
+        line: 137
+        text: <details v-if="id !== relationshipPeerName(data,id)"><summary>Entity ID</summary><code>{{
+          id }}</code></details>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: I filtered for Rust while data was incomplete, opened the failed cell with Enter and
+      went Back. Rust remained in the input and focus returned to the failed cell. Share finding
+      also moved focus into the dialog.
+    quotes:
+      - path: npm/report-ui/src/views/OutcomeMap.vue
+        line: 120
+        text: :href="mapHref(context, selection.row.name, selection.key, rule)"
+      - path: npm/report-ui/src/views/OutcomeMap.vue
+        line: 135
+        text: <button v-if="share" :disabled="digest === undefined" class="sk-button" data-size="sm"
+          type="button" @click="shareFinding(id)">Share finding</button>
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: The map reconciles the outcome totals and links the evidence for each failed check to
+  the affected crate by name.

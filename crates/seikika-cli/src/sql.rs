@@ -1,122 +1,44 @@
 //! Local read-only federation. Only explicit command options grant source access.
 //! A capture stores the observed input rows so replay never contacts a provider.
 
+mod backend;
+mod checks;
+#[cfg(feature = "datafusion-engine")]
 mod engine;
 mod external;
+mod grammar;
 mod live;
 mod metrics;
+#[cfg(feature = "datafusion-engine")]
 mod planner;
+mod process;
 mod session;
 mod sources;
-#[cfg(test)]
+mod sqlite;
+#[cfg(all(test, feature = "portal"))]
 mod tests;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::ExitCode;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 type Tables = BTreeMap<String, Vec<Vec<Value>>>;
 
-#[derive(clap::Args)]
-pub(super) struct Options {
-    /// One SELECT or WITH statement. Use --tables for relation names.
-    #[arg(required_unless_present_any=["tables","replay","batch"])]
-    query: Option<String>,
-    /// JSON file with 1 to 32 read queries sharing one snapshot and HTTP budget.
-    #[arg(long, conflicts_with_all=["query","tables","replay","standard","capture","preview_action"])]
-    batch: Option<PathBuf>,
-    /// Print one redacted JSON timing and usage event to stderr.
-    #[arg(long)]
-    metrics: bool,
-    /// Shared deadline in seconds for requests, external commands and query execution.
-    #[arg(long, default_value_t=60, value_parser=clap::value_parser!(u64).range(1..=600))]
-    timeout: u64,
-    /// Print available relations and columns without running source commands.
-    #[arg(long, conflicts_with_all=["query","replay"])]
-    tables: bool,
-    /// Expose a trusted Zero ETL command as byo.NAME via NAME=FILE.json (repeatable).
-    #[arg(long, conflicts_with_all=["from","replay"])]
-    source: Vec<String>,
-    /// Read the local portal's fixtures.
-    #[arg(long)]
-    portal: Option<PathBuf>,
-    /// Run the trusted local portal's connectors instead of using fixtures.
-    #[arg(long, requires = "portal")]
-    live: bool,
-    /// Git checkout whose tracked files to list.
-    #[arg(long)]
-    workspace: Option<PathBuf>,
-    /// GitHub owner/repo to expose (repeatable). Uses GITHUB_TOKEN at api.github.com.
-    #[arg(long)]
-    github: Vec<String>,
-    /// Map Repository ids of the form repository:slug to owner/slug and enable these GitHub keys.
-    #[arg(long, requires = "portal")]
-    github_org: Option<String>,
-    /// Private directory for successful direct provider observations. Requires --ttl.
-    #[arg(long,requires="ttl",conflicts_with_all=["replay","from","preview_action"])]
-    cache: Option<PathBuf>,
-    /// Maximum cached observation age in seconds.
-    #[arg(long, requires = "cache")]
-    ttl: Option<u64>,
-    /// Argo CD application name (repeatable). Set ARGOCD_URL and optionally ARGOCD_TOKEN.
-    #[arg(long)]
-    argocd: Vec<String>,
-    /// Served portal NAME=URL (repeatable). Uses SEIKIKA_SQL_NAME_TOKEN if set.
-    #[arg(long)]
-    child: Vec<String>,
-    /// Dev servers only. Act as this user on loopback child portals.
-    #[arg(long, requires = "child")]
-    dev_user: Option<String>,
-    /// Push a kind restriction down to every child entity list.
-    #[arg(long, requires = "child")]
-    kind: Option<String>,
-    /// Push a CEL filter down to every child entity list.
-    #[arg(long, requires = "child")]
-    filter: Option<String>,
-    /// Scorecard to request from children for federation.assessments and federation.levels.
-    #[arg(long, requires = "child")]
-    scorecard: Option<String>,
-    /// Read a child portal panel as ENTITY=NAME (repeatable).
-    #[arg(long, requires = "child")]
-    panel: Vec<String>,
-    /// Maximum HTTP reads across direct providers and child portals.
-    #[arg(long, default_value_t = 50, value_parser=clap::value_parser!(u32).range(0..=10000))]
-    budget: u32,
-    /// Show source dependencies and DataFusion plan without reading any source.
-    #[arg(long,conflicts_with_all=["capture","replay","preview_action","tables"])]
-    explain: bool,
-    /// Evaluate a named standard. Return unique subject and passed (1, 0 or NULL) columns.
-    #[arg(long)]
-    standard: Option<String>,
-    /// Save query, observations and result digest in a new private JSON file.
-    #[arg(long, conflicts_with = "tables")]
-    capture: Option<PathBuf>,
-    /// Rerun a captured query offline and check its result.
-    #[arg(long,conflicts_with_all=["query","capture","standard","from","preview_action","portal","child","workspace","github","argocd"])]
-    replay: Option<PathBuf>,
-    /// Verify replacement SQL against old evidence offline. Write a new --capture only on an exact match.
-    #[arg(long,requires_all=["query","capture"],conflicts_with_all=["replay","standard","from","portal","child","workspace","github","argocd","source","cache"])]
-    migrate: Option<PathBuf>,
-    /// Query only the materialized inputs of a previous capture, offline.
-    #[arg(long,conflicts_with_all=["portal","child","workspace","github","argocd","preview_action","tables"])]
-    from: Option<PathBuf>,
-    /// Preview an action for one subject. For a child also select its portal alias.
-    #[arg(long,requires="query",conflicts_with_all=["standard","capture"])]
-    preview_action: Option<String>,
-    /// Action inputs as one JSON object.
-    #[arg(long, requires = "preview_action")]
-    inputs: Option<String>,
-}
+mod options;
+pub(super) use options::Options;
 
 #[derive(Serialize, Deserialize, Default)]
 struct Snapshot {
     tables: Tables,
     #[serde(skip)]
+    #[cfg(feature = "datafusion-engine")]
     paths: engine::Paths,
+    #[serde(skip)]
+    checkout: Option<String>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     schemas: external::Schemas,
     observations: BTreeMap<String, Value>,
@@ -190,6 +112,8 @@ struct Capture {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     migrated_from: Option<String>,
     results: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    checks: Option<checks::Checks>,
 }
 
 fn now() -> u64 {
@@ -251,11 +175,22 @@ fn save(path: &Path, capture: &Capture) -> Result<()> {
 fn load(path: &Path) -> Result<Capture> {
     let mut data: Value = serde_json::from_slice(&bounded_file(path, CAPTURE_LIMIT)?)?;
     let capture: Capture = serde_json::from_value(data["capture"].take())?;
-    if capture.version != 1
+    if !matches!((capture.version, &capture.checks), (1, None) | (2, Some(_)))
         || data["sha256"] != hash(&capture)?
         || hash(&capture.results)? != capture.result_hash
     {
         return Err("unsupported or damaged SQL capture".into());
+    }
+    if let Some(checks) = &capture.checks {
+        checks.queries()?;
+        if capture.standard.is_some()
+            || capture
+                .results
+                .iter()
+                .any(|row| row["standard"] != checks.name())
+        {
+            return Err("checks capture has inconsistent standard identifiers".into());
+        }
     }
     Ok(capture)
 }
@@ -290,7 +225,6 @@ fn assess(rows: &mut [Value], name: &str, incomplete: bool) -> Result<bool> {
 }
 
 fn preview(o: &Options, action: &str, rows: &[Value], reads: &live::Reads) -> Result<ExitCode> {
-    use clap::Parser;
     let [row] = rows else {
         return Err("preview requires one subject".into());
     };
@@ -321,6 +255,14 @@ fn preview(o: &Options, action: &str, rows: &[Value], reads: &live::Reads) -> Re
     if o.portal.is_none() {
         return Err("specify --portal or --child for previews".into());
     }
+    #[cfg(not(feature = "portal"))]
+    return Err("local previews require the standard CLI".into());
+    #[cfg(feature = "portal")]
+    local_preview(o, action, subject)
+}
+#[cfg(feature = "portal")]
+fn local_preview(o: &Options, action: &str, subject: &str) -> Result<ExitCode> {
+    use clap::Parser;
     let mut args =
         crate::Cli::try_parse_from(["seikika", "run", "--preview", "-o", "json", "--", action])?;
     let crate::Command::Run(ref mut options) = args.command else {
@@ -346,15 +288,22 @@ pub(super) fn run(options: Options) -> ExitCode {
     result.unwrap_or_else(crate::fail)
 }
 
-fn inputs(o: &mut Options) -> Result<(Snapshot, Option<String>, Option<String>)> {
+fn inputs(
+    o: &mut Options,
+    checks: &mut Option<checks::Checks>,
+) -> Result<(Snapshot, Option<String>, Option<String>)> {
     if let Some(path) = &o.migrate {
         let c = load(path)?;
+        if c.checks.is_some() {
+            return Err("use --from to revise a checks file".into());
+        }
         let digest = hash(&c)?;
         o.standard = c.standard;
         return Ok((c.snapshot, Some(c.result_hash), Some(digest)));
     }
     if let Some(path) = &o.replay {
         let c = load(path)?;
+        *checks = c.checks;
         o.query = Some(c.query);
         o.standard = c.standard;
         return Ok((c.snapshot, Some(c.result_hash), None));
@@ -378,10 +327,16 @@ fn inputs(o: &mut Options) -> Result<(Snapshot, Option<String>, Option<String>)>
         snapshot
             .tables
             .insert("evidence.observations".into(), observations);
+        // V2 records the scope and rules together. The legacy flag is absent.
+        let standard = c
+            .checks
+            .as_ref()
+            .map(checks::Checks::name)
+            .or(c.standard.as_deref());
         let results = c
             .results
             .into_iter()
-            .map(|row| vec![json!(c.standard), row])
+            .map(|row| vec![json!(standard), row])
             .collect();
         snapshot.tables.insert("evidence.results".into(), results);
         return Ok((snapshot, None, None));
@@ -396,53 +351,104 @@ fn inputs(o: &mut Options) -> Result<(Snapshot, Option<String>, Option<String>)>
     ))
 }
 
-fn check_result(
-    rows: &mut [Value],
-    standard: Option<&str>,
-    incomplete: bool,
+fn decide(
+    o: &Options,
+    spec: Option<&checks::Checks>,
+    snapshot: &Snapshot,
+    results: &mut Vec<Vec<Value>>,
     expected: Option<String>,
-) -> Result<bool> {
-    let ok = match standard {
-        Some(name) => assess(rows, name, incomplete)?,
-        None => !incomplete,
+) -> Result<checks::Verdict> {
+    let decision = spec.is_some() || o.standard.is_some() || o.preview_action.is_some();
+    let incomplete = snapshot.incomplete() || (decision && snapshot.restricted_entities());
+    let verdict = if let Some(spec) = spec {
+        spec.decide(std::mem::take(results), incomplete)?
+    } else {
+        let mut rows = if o.batch.is_some() {
+            vec![]
+        } else {
+            results.pop().ok_or("missing query result")?
+        };
+        let ok = match &o.standard {
+            Some(name) => assess(&mut rows, name, incomplete)?,
+            None => !incomplete,
+        };
+        checks::Verdict {
+            rows,
+            ok,
+            incomplete,
+        }
     };
     if let Some(expected) = expected
-        && expected != hash(&rows)?
+        && expected != hash(&verdict.rows)?
     {
         return Err("replay differed from captured result".into());
     }
-    Ok(ok)
+    Ok(verdict)
 }
 
-fn execute(mut o: Options, event: &mut metrics::Event) -> Result<ExitCode> {
-    let sources = external::load(&o.source)?;
-    if o.tables {
-        let mut schema = engine::schema();
-        for (name, source) in sources {
-            schema[name] = json!(source.columns.keys().collect::<Vec<_>>());
-        }
-        println!("{schema}");
+fn print_tables(sources: external::Sources) -> ExitCode {
+    let mut schema = backend::schema();
+    for (name, source) in sources {
+        schema[name] = json!(source.columns.keys().collect::<Vec<_>>());
+    }
+    println!("{schema}");
+    ExitCode::SUCCESS
+}
+
+fn execute(o: Options, event: &mut metrics::Event) -> Result<ExitCode> {
+    if o.engines {
+        println!(
+            "{}",
+            json!({"sqlite":true,"datafusion":cfg!(feature="datafusion-engine"),"process_protocol":1,"portal":cfg!(feature="portal")})
+        );
         return Ok(ExitCode::SUCCESS);
     }
+    o.check_engine()?;
+    #[cfg(not(feature = "portal"))]
+    if o.portal.is_some() {
+        return Err("--portal requires the standard CLI".into());
+    }
+    let sources = external::load(&o.source)?;
+    if o.tables {
+        return Ok(print_tables(sources));
+    }
+    query(o, sources, event)
+}
+
+fn query(
+    mut o: Options,
+    sources: external::Sources,
+    event: &mut metrics::Event,
+) -> Result<ExitCode> {
     let offline = o.replay.is_some() || o.from.is_some() || o.migrate.is_some();
-    let (mut snapshot, expected, migrated_from) = inputs(&mut o)?;
+    let mut checks = o.checks.as_deref().map(checks::Checks::load).transpose()?;
+    let (mut snapshot, expected, migrated_from) = inputs(&mut o, &mut checks)?;
     let mut reads = live::Reads::new(&o, offline)?;
     reads.deadline = event.start + std::time::Duration::from_secs(o.timeout);
     event.reads = Some(reads.clone());
-    let Some(mut results) = session::evaluate(&o, &sources, &mut snapshot, &mut reads, event)?
+    let Some(session::Evaluation { mut results, plans }) = session::evaluate(
+        checks.as_ref(),
+        &o,
+        &sources,
+        &mut snapshot,
+        &mut reads,
+        event,
+    )?
     else {
         return Ok(ExitCode::SUCCESS);
     };
     event.stage("result");
-    let decision = o.standard.is_some() || o.preview_action.is_some();
-    let incomplete = snapshot.incomplete() || (decision && snapshot.restricted_entities());
-    let batch = o.batch.is_some();
-    let mut rows = if batch {
-        vec![]
-    } else {
-        results.pop().ok_or("missing query result")?
-    };
-    let ok = check_result(&mut rows, o.standard.as_deref(), incomplete, expected)?;
+    let checks::Verdict {
+        mut rows,
+        ok,
+        incomplete,
+    } = decide(&o, checks.as_ref(), &snapshot, &mut results, expected)?;
+    if checks.is_some() {
+        event.output_rows = rows.len();
+    }
+    if o.metrics && (checks.is_some() || o.standard.is_some()) {
+        event.decisions(&rows, incomplete, offline);
+    }
     if let Some(action) = &o.preview_action {
         if incomplete {
             return Err("incomplete evidence cannot select an action target".into());
@@ -450,14 +456,18 @@ fn execute(mut o: Options, event: &mut metrics::Event) -> Result<ExitCode> {
         return preview(&o, action, &rows, &reads);
     }
     let observations = snapshot.observation_metadata();
-    let mut output = json!({"started":snapshot.started,"finished":snapshot.finished,
+    let mut output = json!({"engine":o.engine,"started":snapshot.started,"finished":snapshot.finished,
         "observations":observations,"incomplete":incomplete,"http_reads":reads.count(),
         "offline":offline,"ok":ok});
+    if let Some(spec) = &checks {
+        output["checks"] = spec.describe(&plans);
+    }
     if let Some(path) = &o.capture {
         let capture = Capture {
-            version: 1,
+            version: if checks.is_some() { 2 } else { 1 },
+            checks,
             migrated_from,
-            query: o.query.ok_or("missing query")?,
+            query: o.query.unwrap_or_default(),
             standard: o.standard,
             snapshot,
             result_hash: hash(&rows)?,
@@ -466,7 +476,7 @@ fn execute(mut o: Options, event: &mut metrics::Event) -> Result<ExitCode> {
         save(path, &capture)?;
         rows = capture.results;
     }
-    if batch {
+    if o.batch.is_some() {
         output["results"] = Value::Array(results.into_iter().map(Value::Array).collect());
     } else {
         output["rows"] = Value::Array(rows);

@@ -1,0 +1,72 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-py-coverage
+rubric: scorecard-quality
+subjectHash: "95866002e027"
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:03Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Python line coverage is one question for the maintainer of
+      StandardPackage. The coverage.py result must be in range. Complete
+      execution requires zero missed lines.
+    quotes:
+    - &id004
+      path: .seikika/standards/coverage.yaml
+      line: 114
+      text: 'title: Python package line coverage'
+    - &id001
+      path: .seikika/standards/coverage.yaml
+      line: 143
+      text: entity.tool == 'coverage' && entity.linePercent >= 0 &&
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      The coverage.py result must be in range. Complete execution requires
+      zero missed lines.
+    quotes: &id002
+    - *id001
+    - &id003
+      path: .seikika/standards/coverage.yaml
+      line: 160
+      text: 'check: entity.uncoveredLineCount == 0'
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      Changing the display percentage leaves the missed locations intact. The
+      scope is the measured package, not all Python programs.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For reported the proposed repair targets the input to the predicate. Run
+      scripts/py_coverage.py.
+    quotes:
+    - path: .seikika/standards/coverage.yaml
+      line: 149
+      text: Run scripts/py_coverage.py. It calls coverage.py 7.18.0, pinned under
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: A valid report comes before the zero-miss goal.
+    quotes:
+    - path: .seikika/standards/coverage.yaml
+      line: 136
+      text: 'levels: [bronze, silver]'
+    - *id003
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The coverage.py result must be in range. Complete execution requires
+      zero missed lines. The fixture distribution includes bronze 3, none 1,
+      silver 1. These are fixture results only.
+    quotes: [*id004, *id003]
+summary: Python line coverage. A valid report comes before the zero-miss goal.

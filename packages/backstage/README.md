@@ -87,3 +87,14 @@ and three hand-written components with Kubernetes annotations;
 run `seikika test packages/backstage/tests`.
 The [three-company example](../../examples/backstage-federation/README.md) and
 `scripts/backstage-acceptance.sh` read them live through the connector.
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `aliases` and merged catalog identifiers.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/backstage/tests` and inspect the 18 fixture checks.
+This check covers Backstage Catalog REST API, fixture server 4.0.6. Verify other provider versions separately.
+A stale deployment can hide a newer catalog change. Check the snapshot time for each deployment.

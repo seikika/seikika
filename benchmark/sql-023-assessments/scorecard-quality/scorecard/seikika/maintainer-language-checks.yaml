@@ -1,0 +1,74 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-language-checks
+rubric: scorecard-quality
+subjectHash: 900e898a9e95
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:02Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Language check reach is one question for the maintainer of Language. The
+      checked file population and reported failures are separate requirements.
+    quotes:
+    - &id004
+      path: .seikika/standards/language-checks.yaml
+      line: 37
+      text: 'title: Maintained language checks'
+    - &id001
+      path: .seikika/standards/language-checks.yaml
+      line: 63
+      text: entity.maintainerChecks.checkedFiles == entity.standardScopeFiles
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      The checked file population and reported failures are separate
+      requirements.
+    quotes: &id002
+    - *id001
+    - &id003
+      path: .seikika/standards/language-checks.yaml
+      line: 77
+      text: 'check: entity.maintainerChecks.findings.size() == 0'
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      Suppressing a failed check by dropping a file leaves a count mismatch.
+      The inventory determines scope and findings measure the selected check.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For checks-every-file the proposed repair targets the input to the
+      predicate. Run `python3 scripts/language-checks.py --records` from the
+      checkout root and compare the counts with `seikika resolve --records`.
+    quotes:
+    - path: .seikika/standards/language-checks.yaml
+      line: 69
+      text: Run `python3 scripts/language-checks.py --records` from the checkout
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: Both reach and outcome are necessary for a clean check.
+    quotes:
+    - path: .seikika/standards/language-checks.yaml
+      line: 56
+      text: 'levels: [bronze]'
+    - *id003
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The checked file population and reported failures are separate
+      requirements. The fixture distribution includes bronze 1, none 2. These
+      are fixture results only.
+    quotes: [*id004, *id003]
+summary: >-
+  Language check reach. Both reach and outcome are necessary for a clean
+  check.

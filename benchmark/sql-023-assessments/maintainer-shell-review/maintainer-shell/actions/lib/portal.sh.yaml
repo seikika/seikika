@@ -1,0 +1,84 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:actions/lib/portal.sh
+rubric: maintainer-shell-review
+subjectHash: 445bbc9005ff
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:04Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      This helper returns a status to its caller. The helper enters the
+      supplied directory and stops before reading a missing portal.
+    quotes:
+    - &id001
+      path: actions/lib/portal.sh
+      line: 8
+      text: >-
+        printf '::error title=%s::Cannot enter the working directory. Check the
+        checkout and working-directory input.\n' "$title"
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The helper enters the supplied directory and stops before reading a
+      missing portal.
+    quotes:
+    - path: actions/lib/portal.sh
+      line: 12
+      text: >-
+        printf '::error title=%s::No seikika.yaml in the portal directory. Set
+        the portal input or run seikika init.\n' "$title"
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke portal.sh and which setup it
+      requires. Source from Bash. Call prepare_portal TITLE EXECUTABLE
+      DIRECTORY PORTAL. Returns 2 for invalid
+    quotes:
+    - path: actions/lib/portal.sh
+      line: 2
+      text: >-
+        # Source from Bash. Call prepare_portal TITLE EXECUTABLE DIRECTORY
+        PORTAL. Returns 2 for invalid
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed portal.sh through report-action.bats. The passing case checks
+      “invalid action inputs stop before an install, a report or a catalog
+      read”. This covers the local boundary only.
+    quotes:
+    - path: tests/shell/report-action.bats
+      line: 74
+      text: >-
+        run bash -c 'source actions/lib/portal.sh; prepare_portal test seikika
+        "$1" .' _ "$BATS_TEST_TMPDIR"
+    - path: tests/shell/report-action.bats
+      line: 63
+      text: >-
+        @test "invalid action inputs stop before an install, a report or a
+        catalog read" {
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 19 lines of portal.sh for disable directives. None
+      suppress a diagnostic. The maintained file list includes this path in
+      the warning-level check.
+    quotes:
+    - path: actions/lib/portal.sh
+      line: 2
+      text: >-
+        # Source from Bash. Call prepare_portal TITLE EXECUTABLE DIRECTORY
+        PORTAL. Returns 2 for invalid
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  The helper enters the supplied directory and stops before reading a
+  missing portal.

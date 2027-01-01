@@ -1,0 +1,82 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/m2-acceptance.sh
+rubric: maintainer-shell-review
+subjectHash: 6739ce49f216
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:06Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. The database fixture checks the Postgres tools before
+      initializing its disposable data directory.
+    quotes:
+    - &id001
+      path: scripts/m2-acceptance.sh
+      line: 11
+      text: set -euo pipefail
+    - &id002
+      path: scripts/m2-acceptance.sh
+      line: 10
+      text: >-
+        # PGPORT (default: a free port the kernel picks), PGBIN and PGDIR
+        override the Postgres defaults.
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The database fixture checks the Postgres tools before initializing its
+      disposable data directory.
+    quotes:
+    - &id003
+      path: scripts/m2-acceptance.sh
+      line: 48
+      text: trap cleanup EXIT
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke m2-acceptance.sh and which setup
+      it requires. Usage: scripts/m2-acceptance.sh   (needs Cargo, Postgres 16
+      binaries and a built target/debug/seikika)
+    quotes:
+    - path: scripts/m2-acceptance.sh
+      line: 9
+      text: >-
+        # Usage: scripts/m2-acceptance.sh   (needs Cargo, Postgres 16 binaries
+        and a built target/debug/seikika)
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: unsure
+    reason: >-
+      The isolated shell suite did not establish the failure path for
+      scripts/m2-acceptance.sh. The entry point itself is an integration
+      check. A successful lint run cannot show a failed prerequisite reaches
+      the caller.
+    quotes: [*id002, *id003]
+    suggestion: >-
+      Exercise m2-acceptance.sh with its first dependency unavailable in an
+      isolated checkout and verify the status and cleanup before exercising
+      the full integration.
+    since: 2027-01-01
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 265 lines of m2-acceptance.sh for disable directives. None
+      suppress a diagnostic. The maintained file list includes this path in
+      the warning-level check.
+    quotes:
+    - path: scripts/m2-acceptance.sh
+      line: 2
+      text: '# M2 exit criteria (docs/v1-spec.md §3) against a throwaway Postgres 16:'
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  The database fixture checks the Postgres tools before initializing its
+  disposable data directory.

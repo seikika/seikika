@@ -10,8 +10,22 @@ use std::sync::{
 };
 use std::time::{Duration, Instant};
 
-fn valid(out: &Value, rows: &Value, requests: usize, expected: usize) -> bool {
-    out["ok"] == true
+// Historical clients predate engine selection and engine metadata. Only
+// these exact archived executables may use that protocol.
+const LEGACY: [&str; 2] = [
+    "aa7c89f05d93ed12503b52b6e2205b733365bd0d4e6b5eecce6991a2e41109c6",
+    "bcac8d5be741e6cac6b9cc5e8128bc00235bc60325ae317f7d8c87896f2d848c",
+];
+
+fn valid(
+    engine: Option<&str>,
+    out: &Value,
+    rows: &Value,
+    requests: usize,
+    expected: usize,
+) -> bool {
+    engine.is_none_or(|name| out["engine"] == name)
+        && out["ok"] == true
         && out["incomplete"] == false
         && out["rows"] == *rows
         && out["http_reads"] == expected
@@ -29,11 +43,15 @@ fn sha(data: &[u8]) -> String {
 fn controls() -> Value {
     let expected = json!([{"health_status":"Healthy"}]);
     let mut doc = json!({"ok":true,"incomplete":false,"rows":expected,"http_reads":1});
-    let complete = valid(&doc, &expected, 1, 1);
-    let excess = valid(&doc, &expected, 2, 1);
+    let missing_engine = valid(Some("datafusion"), &doc, &expected, 1, 1);
+    doc["engine"] = json!("sqlite");
+    let wrong_engine = valid(Some("datafusion"), &doc, &expected, 1, 1);
+    doc["engine"] = json!("datafusion");
+    let complete = valid(Some("datafusion"), &doc, &expected, 1, 1);
+    let excess = valid(Some("datafusion"), &doc, &expected, 2, 1);
     doc["rows"][0]["health_status"] = json!("Degraded");
-    let wrong = valid(&doc, &expected, 1, 1);
-    json!({"benchmarkSha256":sha(include_bytes!("sql_benchmark.rs")),"complete":complete,"excess":excess,"wrong":wrong})
+    let wrong = valid(Some("datafusion"), &doc, &expected, 1, 1);
+    json!({"benchmarkSha256":sha(include_bytes!("sql_benchmark.rs")),"missingEngine":missing_engine,"wrongEngine":wrong_engine,"complete":complete,"excess":excess,"wrong":wrong})
 }
 
 fn fixture(dir: &Path) {
@@ -122,11 +140,14 @@ fn cases(dir: &Path) -> Vec<Case> {
     ]
 }
 
-fn sample(bin: &str, case: &Case, url: &str, calls: &AtomicUsize) -> Value {
+fn sample(engine: Option<&str>, bin: &str, case: &Case, url: &str, calls: &AtomicUsize) -> Value {
     let before = calls.load(Ordering::SeqCst);
     let mut command = Command::new(bin);
+    command.arg("sql").env_remove("SEIKIKA_SQL_ENGINE");
+    if let Some(name) = engine {
+        command.args(["--engine", name]);
+    }
     command
-        .arg("sql")
         .args(&case.args)
         .env_remove("ARGOCD_TOKEN")
         .env("ARGOCD_URL", url)
@@ -171,7 +192,7 @@ fn sample(bin: &str, case: &Case, url: &str, calls: &AtomicUsize) -> Value {
     let out: Value = serde_json::from_slice(&buf).unwrap();
     let actual = calls.load(Ordering::SeqCst) - before;
     assert!(
-        valid(&out, &case.rows, actual, case.requests),
+        valid(engine, &out, &case.rows, actual, case.requests),
         "{}: {actual} requests, {out}",
         case.name
     );
@@ -199,7 +220,8 @@ fn main() {
         let mut samples = [vec![], vec![]];
         for round in 0..=8 {
             for i in [round % 2, 1 - round % 2] {
-                let row = sample(&args[i], &case, &url, &calls);
+                let engine = (report[names[i]]["sha256"] != LEGACY[i]).then_some(names[i]);
+                let row = sample(engine, &args[i], &case, &url, &calls);
                 if round > 0 {
                     samples[i].push(row)
                 }

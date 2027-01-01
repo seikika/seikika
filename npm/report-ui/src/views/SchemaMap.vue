@@ -8,7 +8,7 @@
  */
 import { computed, ref, watch } from "vue";
 import type { CatalogReport } from "../types";
-import { hrefTo, go } from "../lib/nav";
+import { hrefTo, go, rememberMapFilter } from "../lib/nav";
 import { kindTitle } from "../lib/kind-title";
 import { sourceLabel } from "../lib/federation";
 import { kindListPath, type Route } from "../lib/routes";
@@ -32,7 +32,11 @@ const names = computed(() => Object.keys(kinds.value).sort((a, b) => title(a).lo
 const edges = computed(() => schemaDeclarations(kinds.value));
 const selected = computed(() => props.route.query?.focus ?? props.route.kind ?? "");
 const focus = computed(() => Object.hasOwn(kinds.value, selected.value) ? selected.value : "");
-const term = ref("");
+const term = ref(props.route.query?.q ?? "");
+function updateTerm(value: string) {
+  term.value = value;
+  rememberMapFilter(value);
+}
 const limit = ref(12);
 const edgeLimit = ref(12);
 const sides = ["incoming", "outgoing"] as const;
@@ -45,7 +49,7 @@ const matches = computed(() => names.value.filter(name => termMatches(name) || t
 const shownEdges = computed(() => edges.value.filter(edge =>
   [edge.relation, edge.from, edge.to, title(edge.from), title(edge.to)].some(termMatches)));
 const fields = computed(() => Object.entries(kinds.value[focus.value]?.fields ?? {}));
-watch([selected, source], () => { term.value = ""; limit.value = 12; edgeLimit.value = 12; });
+watch([selected, source, () => props.route.query?.q], () => { term.value = props.route.query?.q ?? ""; limit.value = 12; edgeLimit.value = 12; });
 watch(term, () => { limit.value = 12; edgeLimit.value = 12; });
 function title(name: string) {
   return kindTitle(publication.value, name);
@@ -104,7 +108,7 @@ function selectSource(event: Event) {
     </template>
     <template v-else>
       <p>Follow a declaration from its source kind to its target. Select either kind to inspect its neighborhood.</p>
-      <label class="finder">Find a kind or relation <input v-model="term" type="search" placeholder="Name or relation" /></label>
+      <label class="finder">Find a kind or relation <input :value="term" type="search" placeholder="Name or relation" @input="updateTerm(($event.target as HTMLInputElement).value)" /></label>
       <h3>Declared relationships</h3>
       <p v-if="!edges.length" class="sub">This snapshot shows no relationship declarations for this schema. Record pages may still contain observed connections.</p>
       <p v-else-if="!shownEdges.length" role="status">No declarations match your search.</p>

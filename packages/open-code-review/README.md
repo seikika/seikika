@@ -172,3 +172,14 @@ the fitting against a scratch repository with the pinned OCR.
 - [GitHub Linguist overrides](
     https://github.com/github-linguist/linguist/blob/main/docs/overrides.md
   )
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `minCode` and which languages need review rules.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/open-code-review/tests` and inspect the 20 fixture checks.
+This check covers Open Code Review rule mappings. Verify other provider versions separately.
+A matched glob cannot prove a review actually ran. Inspect the workflow and the review result.

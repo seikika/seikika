@@ -1,0 +1,55 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-maintainer-facts
+rubric: crate-design
+subjectHash: 25b2db1ba35b
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:35:20Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Read repository-specific maintenance signals. The crate documentation
+      identifies that boundary and the implementation enters through fn main.
+    quotes:
+    - path: crates/seikika-maintainer-facts/src/main.rs
+      line: 1
+      text: >-
+        //! The `maintainer` connector (in-image, stdio): facts about Seikika's
+        own repository that no
+    - &id001
+      path: crates/seikika-maintainer-facts/src/main.rs
+      line: 525
+      text: async fn main() {
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The program is invoked across a process boundary. Internal modules are
+      not required by consumers.
+    quotes: &id002
+    - *id001
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The host requests maintainer records. Plugin checks stay local to the
+      collector.
+    quotes: *id002
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      Unsafe plugin commands and out-of-tree skills need a negative fixture.
+      The skill tests also distinguish empty sections.
+    quotes:
+    - path: crates/seikika-maintainer-facts/src/plugins.rs
+      line: 316
+      text: fn a_shell_command_a_secret_header_and_a_skill_outside_skills_fail() {
+    - path: crates/seikika-maintainer-facts/src/plugins.rs
+      line: 348
+      text: assert_eq!(rec["nameOk"], false);
+summary: >-
+  Read repository-specific maintenance signals. Reviewed the caller
+  boundary and the assertion for a shell command a secret header.

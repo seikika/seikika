@@ -1,0 +1,57 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-connector-port
+rubric: crate-design
+subjectHash: 039aba83505f
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:35:20Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Adapt Port inventory and actions. The crate documentation identifies
+      that boundary and the implementation enters through fn main.
+    quotes:
+    - path: crates/seikika-connector-port/src/main.rs
+      line: 1
+      text: >-
+        //! Port catalog ingestion and delegated self-service actions over
+        Seikika's stdio protocol.
+    - &id001
+      path: crates/seikika-connector-port/src/main.rs
+      line: 397
+      text: async fn main() {
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The program is invoked across a process boundary. Internal modules are
+      not required by consumers.
+    quotes: &id002
+    - *id001
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The action request crosses stdio. The Port workflow representation stays
+      with the adapter.
+    quotes: *id002
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      Two workers competing for one run must submit at most once. Version
+      checks cover a racing workflow update.
+    quotes:
+    - path: crates/seikika-connector-port/tests/contract.rs
+      line: 888
+      text: >-
+        async fn
+        two_connector_processes_racing_for_one_run_submit_at_most_once() {
+    - path: crates/seikika-connector-port/tests/contract.rs
+      line: 895
+      text: assert!(
+summary: >-
+  Adapt Port inventory and actions. Reviewed the caller boundary and the
+  assertion for two connector processes racing.

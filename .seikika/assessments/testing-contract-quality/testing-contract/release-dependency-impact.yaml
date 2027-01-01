@@ -83,13 +83,13 @@ verdicts:
       configuration still needs a person to see it.
     quotes:
     - path: .github/workflows/ci.yml
-      line: 248
+      line: 254
       text: mise run test:release:planning
     - path: .github/workflows/ci.yml
-      line: 249
+      line: 255
       text: mise run test:release:workflows
     - path: .github/workflows/ci.yml
-      line: 250
+      line: 256
       text: mise run test:release:npm-selection
     - path: scripts/test-npm-changesets.py
       line: 212

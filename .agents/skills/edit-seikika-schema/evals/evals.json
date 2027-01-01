@@ -1,0 +1,8 @@
+{
+  "evals": [
+    {
+      "prompt": "The acknowledgment schema now has a title and an HTTPS ID. Is it ready?",
+      "expected": "Use the reference validator to remove the Seikika run ID and require rejection. Distinguish schema replay from live dispatch."
+    }
+  ]
+}

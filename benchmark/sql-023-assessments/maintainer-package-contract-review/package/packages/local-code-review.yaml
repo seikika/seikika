@@ -1,0 +1,86 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/local-code-review
+rubric: maintainer-package-contract-review
+subjectHash: 85a4eb11c266
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:22Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      revision selects review evidence for a commit. The Git revision
+      identifies the object reviewed independently of the evidence producer.
+    quotes:
+    - &id001
+      path: packages/local-code-review/seikika-package.yaml
+      line: 8
+      text: 'revision:'
+    - path: packages/local-code-review/seikika-package.yaml
+      line: 12
+      text: The commit to score, as any Git revision the checkout can resolve. Its
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds revision to review evidence for a commit. Compare that
+      observable across implementations. The two CLIs each evaluated 2
+      assertions with no failures.
+    quotes:
+    - path: packages/local-code-review/README.md
+      line: 117
+      text: '- package: github:seikika/seikika/packages/local-code-review@<revision>'
+    - path: packages/local-code-review/README.md
+      line: 165
+      text: >-
+        Before changing the pin, compare `revision` and review evidence for a
+        commit.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      HEAD ties review to the checkout unless a caller selects a different
+      revision.
+    quotes:
+    - path: packages/local-code-review/seikika-package.yaml
+      line: 10
+      text: 'default: HEAD'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to Git commit
+      IDs and local review records. Compare defaults and results before moving
+      the pin. The two CLIs each evaluated 2 assertions with no failures.
+    quotes:
+    - path: packages/local-code-review/README.md
+      line: 164
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/local-code-review/README.md
+      line: 166
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/local-code-review/README.md
+      line: 170
+      text: >-
+        This check covers Git commit IDs and local review records. Verify other
+        provider versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for review evidence for a
+      commit. A review of an earlier commit cannot establish acceptance of the
+      working tree. Verify the revision and reviewer.
+    quotes:
+    - path: packages/local-code-review/README.md
+      line: 171
+      text: >-
+        A review of an earlier commit cannot establish acceptance of the working
+        tree. Verify the revision and reviewer.
+summary: >-
+  Checked local-code-review against both CLIs. The two CLIs each evaluated
+  2 assertions with no failures.

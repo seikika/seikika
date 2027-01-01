@@ -1,4 +1,5 @@
 [package]
+autobins = false
 name = "seikika-cli"
 description = "Seikika: the `seikika` binary (docs/v1-spec.md §7.7)."
 version.workspace = true
@@ -12,50 +13,81 @@ include = ["/LICENSE", "/README.md", "/src/**", "/tests/**", "/report-dist/**"]
 
 [[bin]]
 name = "seikika"
-path = "src/main.rs"
+path = "src/entry.rs"
+
+[features]
+default = ["portal"]
+portal = [
+    "dep:regex",
+    "dep:seikika-expr",
+    "dep:seikika-model",
+    "dep:seikika-derive",
+    "dep:seikika-languages",
+    "dep:seikika-exec",
+    "dep:seikika-identity",
+    "dep:aws-lc-rs",
+    "dep:seikika-store",
+    "dep:seikika-api",
+    "dep:seikika-authz",
+    "dep:seikika-scaffold",
+    "dep:seikika-serve",
+    "dep:seikika-connect",
+    "dep:seikika-telemetry",
+    "dep:walkdir",
+    "dep:oci-client",
+    "dep:http-auth",
+    "dep:docker_credential",
+    "dep:tar",
+    "dep:flate2",
+    "dep:globset",
+    "dep:whoami",
+]
+datafusion-engine = ["dep:datafusion", "dep:futures-util", "dep:async-trait"]
 
 [dependencies]
+rusqlite = { version = "0.43", default-features = false, features = ["bundled", "hooks", "limits", "functions", "extra_check"] }
+sqlparser = { version = "0.63", features = ["visitor"] }
 clap.workspace = true
 mimalloc.workspace = true
 serde_json.workspace = true
 serde_norway.workspace = true
-regex.workspace = true
-datafusion = { version = "56.1", default-features = false, features = ["sql", "string_expressions", "unicode_expressions", "recursive_protection"] }
-futures-util.workspace = true
-async-trait.workspace = true
+regex = { workspace = true, optional = true }
+datafusion = { optional = true, version = "56.1", default-features = false, features = ["sql", "string_expressions", "unicode_expressions", "recursive_protection"] }
+futures-util = { workspace = true, optional = true }
+async-trait = { workspace = true, optional = true }
 serde.workspace = true
 sha2.workspace = true
-seikika-expr.workspace = true
-seikika-model.workspace = true
-seikika-derive.workspace = true
-seikika-languages.workspace = true
-seikika-exec.workspace = true
-seikika-identity.workspace = true
-aws-lc-rs.workspace = true
-seikika-store = { workspace = true, features = ["postgres", "exec"] }
-seikika-api.workspace = true
-seikika-authz.workspace = true
-seikika-scaffold.workspace = true
-seikika-serve.workspace = true
-seikika-connect = { workspace = true, features = ["facts"] }
-seikika-telemetry.workspace = true
+seikika-expr = { workspace = true, optional = true }
+seikika-model = { workspace = true, optional = true }
+seikika-derive = { workspace = true, optional = true }
+seikika-languages = { workspace = true, optional = true }
+seikika-exec = { workspace = true, optional = true }
+seikika-identity = { workspace = true, optional = true }
+aws-lc-rs = { workspace = true, optional = true }
+seikika-store = { workspace = true, optional = true, features = ["postgres", "exec"] }
+seikika-api = { workspace = true, optional = true }
+seikika-authz = { workspace = true, optional = true }
+seikika-scaffold = { workspace = true, optional = true }
+seikika-serve = { workspace = true, optional = true }
+seikika-connect = { workspace = true, optional = true, features = ["facts"] }
+seikika-telemetry = { workspace = true, optional = true }
 url.workspace = true
-walkdir.workspace = true
+walkdir = { workspace = true, optional = true }
 tempfile.workspace = true
 tokio.workspace = true
 reqwest.workspace = true
-oci-client.workspace = true
-http-auth.workspace = true
-docker_credential.workspace = true
-tar.workspace = true
-flate2.workspace = true
-globset.workspace = true
+oci-client = { workspace = true, optional = true }
+http-auth = { workspace = true, optional = true }
+docker_credential = { workspace = true, optional = true }
+tar = { workspace = true, optional = true }
+flate2 = { workspace = true, optional = true }
+globset = { workspace = true, optional = true }
 
 [target.'cfg(unix)'.dependencies]
 rustix.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-whoami = { version = "2.1", default-features = false, features = ["std"] }
+whoami = { optional = true, version = "2.1", default-features = false, features = ["std"] }
 
 [lints]
 workspace = true
@@ -75,3 +107,171 @@ pkg-fmt = "zip"
 [dev-dependencies]
 seikika-org.workspace = true
 tempfile.workspace = true
+
+# The lite binary only accepts the sql subcommand. Keep sql_core and
+# future tests auto-discovered. These suites invoke portal commands or
+# link optional portal crates, so Cargo must skip their targets in lite.
+
+[[test]]
+name = "assess"
+required-features = ["portal"]
+
+[[test]]
+name = "assess_bundle"
+required-features = ["portal"]
+
+[[test]]
+name = "authoring"
+required-features = ["portal"]
+
+[[test]]
+name = "capability_coverage"
+required-features = ["portal"]
+
+[[test]]
+name = "catalog_check"
+required-features = ["portal"]
+
+[[test]]
+name = "compare"
+required-features = ["portal"]
+
+[[test]]
+name = "component_tree"
+required-features = ["portal"]
+
+[[test]]
+name = "connector_examples"
+required-features = ["portal"]
+
+[[test]]
+name = "dataset_observations"
+required-features = ["portal"]
+
+[[test]]
+name = "dataset_remote"
+required-features = ["portal"]
+
+[[test]]
+name = "dataset_tree"
+required-features = ["portal"]
+
+[[test]]
+name = "dataset_trust"
+required-features = ["portal"]
+
+[[test]]
+name = "datasets"
+required-features = ["portal"]
+
+[[test]]
+name = "describe"
+required-features = ["portal"]
+
+[[test]]
+name = "display"
+required-features = ["portal"]
+
+[[test]]
+name = "evidence"
+required-features = ["portal"]
+
+[[test]]
+name = "federation_threats"
+required-features = ["portal"]
+
+[[test]]
+name = "init"
+required-features = ["portal"]
+
+[[test]]
+name = "input_bundles"
+required-features = ["portal"]
+
+[[test]]
+name = "input_planner"
+required-features = ["portal"]
+
+[[test]]
+name = "input_workers"
+required-features = ["portal"]
+
+[[test]]
+name = "install"
+required-features = ["portal"]
+
+[[test]]
+name = "observations"
+required-features = ["portal"]
+
+[[test]]
+name = "oci"
+required-features = ["portal"]
+
+[[test]]
+name = "org_full_stack"
+required-features = ["portal"]
+
+[[test]]
+name = "package_evidence"
+required-features = ["portal"]
+
+[[test]]
+name = "package_pins"
+required-features = ["portal"]
+
+[[test]]
+name = "ratchet"
+required-features = ["portal"]
+
+[[test]]
+name = "rebellion"
+required-features = ["portal"]
+
+[[test]]
+name = "replay_inputs"
+required-features = ["portal"]
+
+[[test]]
+name = "resolve"
+required-features = ["portal"]
+
+[[test]]
+name = "schema_contract"
+required-features = ["portal"]
+
+[[test]]
+name = "serve"
+required-features = ["portal"]
+
+[[test]]
+name = "sql"
+required-features = ["portal"]
+
+[[test]]
+name = "standards_coverage"
+required-features = ["portal"]
+
+[[test]]
+name = "store_bundle"
+required-features = ["portal"]
+
+[[test]]
+name = "surface_check"
+required-features = ["portal"]
+
+[[test]]
+name = "template"
+required-features = ["portal"]
+
+[[test]]
+name = "test_output"
+required-features = ["portal"]
+
+[[test]]
+name = "tools"
+required-features = ["portal"]
+
+[[example]]
+name = "adoption_mutations"
+required-features = ["portal"]

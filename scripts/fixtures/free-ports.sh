@@ -1,4 +1,5 @@
 # shellcheck shell=bash
+# Source from Bash with /dev/tcp support. Returns nonzero on any occupied address.
 # Sourced by acceptance scripts: require_free_ports HOST:PORT…
 # A server left from an earlier run answers on a fixed port as the new one would, so the script
 # would judge the old build (#960). Call this before anything starts.

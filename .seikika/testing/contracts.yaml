@@ -483,10 +483,13 @@
   implementation:
   - crates/seikika-authz/src/authn.rs
   - crates/seikika-serve/src/server.rs
+  - crates/seikika-dx/src/db.rs
   - crates/seikika-secrets/src/http.rs
   - crates/seikika-exec/src/executor/webhook.rs
   tests:
   - crates/seikika-authz/tests/authn.rs
+  - crates/seikika-serve/src/server.rs
+  - crates/seikika-dx/src/db.rs
   - crates/seikika-secrets/tests/wiremock_remotes.rs
   - crates/seikika-exec/src/executor/webhook.rs
   ci: .github/workflows/ci.yml
@@ -507,6 +510,7 @@
   - crates/seikika-api/src/access.rs
   tests:
   - crates/seikika-serve/tests/authz.rs
+  - crates/seikika-api/src/actions/storage.rs
   - crates/seikika-api/src/http_trace.rs
   ci: .github/workflows/ci.yml
   ciCommands:
@@ -526,10 +530,13 @@
   - scripts/gitlab/harness.sh
   tests:
   - crates/seikika-cli/tests/oci.rs
+  - crates/seikika-exec/src/executor/mod.rs
+  - tests/shell/gitlab-harness.bats
   - crates/seikika-api/src/actions/storage.rs
   ci: .github/workflows/ci.yml
   ciCommands:
     rust-workspace: [mise run test:rust, mise run test:rust:receipts]
+    rust-self-portal: [mise run test:shell]
 
 - id: product-security-dependency-advisories
   title: Dependency advisories on maintained lockfiles
@@ -546,5 +553,8 @@
   ci: .github/workflows/security-monitoring.yml
   ciCommands:
     dependency-advisories:
+      - '"$RUNNER_TEMP/tools/osv-scanner" scan source --offline --no-resolve'
       - '"$RUNNER_TEMP/tools/osv-scanner" scan source --no-resolve'
+      - sha256sum --check --strict "$receipt"
+      - '[[ "$PINNED" == success && "$LIVE" == success ]]'
     action-advisories: ['"$RUNNER_TEMP/tools/zizmor" --strict-collection']

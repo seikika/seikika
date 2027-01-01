@@ -1,0 +1,77 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/self-report.sh
+rubric: maintainer-shell-review
+subjectHash: 1fde0c07aa12
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:07Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. A failed installer still reports which tools remain usable.
+      Only the setup path should alter the CI environment.
+    quotes:
+    - &id001
+      path: scripts/self-report.sh
+      line: 28
+      text: set -euo pipefail
+    - path: scripts/self-report.sh
+      line: 88
+      text: if [[ -n "${GITHUB_PATH:-}" && ${#incomplete[@]} -eq 0 ]]; then
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      A failed installer still reports which tools remain usable. Only the
+      setup path should alter the CI environment.
+    quotes:
+    - path: scripts/self-report.sh
+      line: 18
+      text: >-
+        #        scripts/self-report.sh --setup-only   # install and check the
+        tools, then stop; in GitHub
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke self-report.sh and which setup it
+      requires. Usage: scripts/self-report.sh [REPORT ARGUMENTS...]
+    quotes:
+    - path: scripts/self-report.sh
+      line: 16
+      text: '# Usage: scripts/self-report.sh [REPORT ARGUMENTS...]'
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed self-report.sh through self-report.bats. The passing case
+      checks “setup-only gives the maintainer the pinned formatter and its
+      Python in the same environment”. This covers the local boundary only.
+    quotes:
+    - path: tests/shell/self-report.bats
+      line: 16
+      text: cp "$repo/scripts/self-report.sh" "$checkout/scripts/"
+    - path: tests/shell/self-report.bats
+      line: 32
+      text: >-
+        @test "setup-only gives the maintainer the pinned formatter and its
+        Python in the same environment" {
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      The local SC2016 exception keeps PATH literal until the caller evaluates
+      its environment setup. The directive documents that second expansion.
+    quotes:
+    - path: scripts/self-report.sh
+      line: 94
+      text: >-
+        # shellcheck disable=SC2016 # $PATH expands where the caller evals the
+        line
+summary: >-
+  A failed installer still reports which tools remain usable. Only the
+  setup path should alter the CI environment.

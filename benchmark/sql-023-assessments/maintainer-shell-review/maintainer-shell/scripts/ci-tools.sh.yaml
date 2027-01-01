@@ -1,0 +1,83 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/ci-tools.sh
+rubric: maintainer-shell-review
+subjectHash: 826303e026c9
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:05Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. Tools are staged in a private directory under the target
+      before installation. Rejected checksums cannot count as successful
+      downloads.
+    quotes:
+    - &id001
+      path: scripts/ci-tools.sh
+      line: 17
+      text: set -euo pipefail
+    - path: scripts/ci-tools.sh
+      line: 23
+      text: tmp=$(mktemp -d "$dir/.ci-tools/tmp.XXXXXX")
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      Tools are staged in a private directory under the target before
+      installation. Rejected checksums cannot count as successful downloads.
+    quotes:
+    - path: scripts/ci-tools.sh
+      line: 36
+      text: echo "$sha  $tmp/$tool.tgz" | sha256sum -c - >/dev/null
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke ci-tools.sh and which setup it
+      requires. Install CI's third-party tools from their releases,
+      SHA-256-pinned, instead of compiling them
+    quotes:
+    - path: scripts/ci-tools.sh
+      line: 2
+      text: >-
+        # Install CI's third-party tools from their releases, SHA-256-pinned,
+        instead of compiling them
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed ci-tools.sh through self-report.bats. The passing case checks
+      “setup-only gives the maintainer the pinned formatter and its Python in
+      the same environment”. This covers the local boundary only.
+    quotes:
+    - path: tests/shell/self-report.bats
+      line: 17
+      text: printf '#!/bin/sh\nexit 0\n' >"$checkout/scripts/ci-tools.sh"
+    - path: tests/shell/self-report.bats
+      line: 32
+      text: >-
+        @test "setup-only gives the maintainer the pinned formatter and its
+        Python in the same environment" {
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 261 lines of ci-tools.sh for disable directives. None
+      suppress a diagnostic. The maintained file list includes this path in
+      the warning-level check.
+    quotes:
+    - path: scripts/ci-tools.sh
+      line: 2
+      text: >-
+        # Install CI's third-party tools from their releases, SHA-256-pinned,
+        instead of compiling them
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  Tools are staged in a private directory under the target before
+  installation. Rejected checksums cannot count as successful downloads.

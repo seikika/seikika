@@ -1,104 +1,106 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:notifications
 rubric: page-experience
-subjectHash: adb4b1bb36df
+subjectHash: 26adfdcf9b25
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor:
-  kind: agent
-  name: Codex 0.21 release evidence reviewer
-  model: gpt-6
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
 contributors: [notifications-reviewer-7, Claude Code 0.21.0 release assessor]
-at: 2026-12-31T03:34:01Z
+at: 2027-01-01T07:06:13Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      The maintainer inbox showed Nothing unread and a link to the whole list
-      at 390 and 1280 pixels without horizontal scrolling. The first phone
-      attempt timed out on a busy local server. The isolated phone journey
-      completed. The hosted check of all seven entry pages passed at both
-      widths in job 163722330891.
+      At 390 and 1280 I could distinguish Unread from All and see whether
+      anything needed my attention. For the maintainer account there was
+      nothing unread.
     quotes:
-    - path: npm/ui/src/components/PortalNotifications.vue
-      line: 287
-      text: >-
-        unread. <a href="#notifications?view=all">Show all notifications</a>
-    - path: npm/ui/src/components/PortalNotifications.vue
-      line: 250
-      text: <h3 class="portal-inbox-group">Waiting for your approval</h3>
+      - path: npm/ui/src/components/PortalNotifications.vue
+        line: 235
+        text: |-
+          <a href="#notifications" :aria-current="all || settings || announce ? undefined : 'page'">Unread</a>
+      - path: npm/ui/src/components/PortalNotifications.vue
+        line: 236
+        text: |-
+          <a href="#notifications?view=all" :aria-current="all ? 'page' : undefined">All</a>
+      - path: npm/ui/src/components/PortalNotifications.vue
+        line: 287
+        text: '<p v-else-if="!all">Nothing {{ waiting.length ? "else is " : "" }}unread. <a
+          href="#notifications?view=all">Show all notifications</a></p>'
   - criterion: honest-gaps
     revision: 1
     verdict: pass
     reason: >-
-      The unread inbox and the All view were both empty in the isolated phone
-      session. While another attempt was waiting, the page showed Loading
-      Notifications. A failed refresh has its own warning about missing newer
-      items. The empty local account does not prove correct delivery to a
-      populated account.
+      I checked the source warning and compared the empty Unread view with All
+      and the empty run history. No approvals or request outcomes were visible
+      for this account.
     quotes:
-    - path: npm/ui/src/components/PortalNotifications.vue
-      line: 248
-      text: Requests that wait for your approval could not be checked.
-    - path: npm/ui/src/components/PortalNotifications.vue
-      line: 247
-      text: >-
-        The list could not be updated, so newer notifications may be missing.
+      - path: npm/ui/src/components/PortalNotifications.vue
+        line: 250
+        text: <h3 class="portal-inbox-group">Waiting for your approval</h3>
+      - path: npm/ui/src/components/PortalNotifications.vue
+        line: 286
+        text: >-
+          <p v-else-if="all && !waiting.length">Nothing yet. You will see
+          approvals that wait on you, how your own runs ended, and messages from
+          connected systems. Reminders of campaigns come here too.</p>
+      - path: npm/ui/src/components/PortalNotifications.vue
+        line: 287
+        text: '<p v-else-if="!all">Nothing {{ waiting.length ? "else is " : "" }}unread. <a
+          href="#notifications?view=all">Show all notifications</a></p>'
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
     reason: >-
-      I opened Show all notifications on the phone and All on the desktop.
-      Both led to the complete list. There was no pending request to follow.
-      The component links to a run or entity for those cases, which I checked
-      in source.
+      I followed All from the empty inbox. It explained that approvals,
+      completed requests, messages and campaign reminders appear there.
+      Settings was a separate destination.
     quotes:
-    - path: npm/ui/src/components/PortalNotifications.vue
-      line: 149
-      text: 'const runHref = (n: Notification) =>'
-    - path: npm/ui/src/components/PortalNotifications.vue
-      line: 267
-      text: >-
-        <a v-else-if="n.campaign" :href="'#campaign/' + encodeURIComponent(n.campaign)"
-        @click="open(n)">{{ n.title }}</a>
+      - path: npm/ui/src/components/PortalNotifications.vue
+        line: 236
+        text: |-
+          <a href="#notifications?view=all" :aria-current="all ? 'page' : undefined">All</a>
+      - path: npm/ui/src/components/PortalNotifications.vue
+        line: 287
+        text: '<p v-else-if="!all">Nothing {{ waiting.length ? "else is " : "" }}unread. <a
+          href="#notifications?view=all">Show all notifications</a></p>'
   - criterion: plain-words
     revision: 1
     verdict: pass
     reason: >-
-      Unread, All and Settings identify the controls. Nothing unread describes
-      the current filter. After switching views, Nothing yet describes the
-      entire list. No connector or transport identifier was needed to
-      interpret the first screen.
+      I read “Nothing unread” and “Nothing yet”. The first was about unread
+      notices and the second covered the full history. The page explained what
+      could appear there.
     quotes:
-    - path: npm/ui/src/components/PortalNotifications.vue
-      line: 287
-      text: '<p v-else-if="!all">Nothing {{ waiting.length ? "else is " : "" }}unread. <a href="#notifications?view=all">Show all notifications</a></p>'
-    - path: npm/ui/src/components/PortalNotifications.vue
-      line: 286
-      text: Reminders of campaigns come here too.
-    - path: npm/ui/src/components/PortalNotifications.vue
-      line: 255
-      text: '" asked for this. "'
+      - path: npm/ui/src/components/PortalNotifications.vue
+        line: 286
+        text: >-
+          <p v-else-if="all && !waiting.length">Nothing yet. You will see
+          approvals that wait on you, how your own runs ended, and messages from
+          connected systems. Reminders of campaigns come here too.</p>
+      - path: npm/ui/src/components/PortalNotifications.vue
+        line: 287
+        text: '<p v-else-if="!all">Nothing {{ waiting.length ? "else is " : "" }}unread. <a
+          href="#notifications?view=all">Show all notifications</a></p>'
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      With Enter and a pointer I visited the full list and went Back. Focus
-      returned to the visible link on the phone and desktop. The desktop
-      offered newer data at the time. I did not exercise dismissal of a real
-      message.
+      I opened All with Enter during a partial read. Back returned to Unread
+      and focus was on the All link. No notification was marked or sent.
     quotes:
     - path: npm/ui/src/components/PortalNotifications.vue
-      line: 70
-      text: >-
-        const opened = keptInPlace<Notification[]>("opened notifications", []);
-    - path: npm/ui/src/components/PortalNotifications.vue
-      line: 135
-      text: >-
-        // One that was opened from an older page can stand here already, and
-        keeps its place by age.
+      line: 236
+      text: |-
+        <a href="#notifications?view=all" :aria-current="all ? 'page' : undefined">All</a>
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
 summary: >-
-  Reviewed the 0.21 projection on c98ab763 with #1049 (2566b252), #1026
-  (f666dd6f) and #1051 (406f589b). The empty list is clear and Back
-  restored focus. Loading was slow in one busy session. This account had
-  no live message to act on.
+  Both inbox views explain their scope. The account had neither unread
+  requests nor previous notifications.

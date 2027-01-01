@@ -1,0 +1,57 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-connect-core
+rubric: crate-design
+subjectHash: 4a5ccd4174fb
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:35:19Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Define transport-independent connector rules. The crate documentation
+      identifies that boundary and the implementation enters through
+      MAX_FRAME_BYTES.
+    quotes:
+    - path: crates/seikika-connect-core/src/lib.rs
+      line: 1
+      text: //! The rules of Seikika's connector control channel, without I/O.
+    - &id001
+      path: crates/seikika-connect-core/src/lib.rs
+      line: 32
+      text: 'pub const MAX_FRAME_BYTES: usize = 8 * 1024 * 1024;'
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed an external caller into this API. The stdio adapter reuses
+      the frame bound.
+    quotes: &id002
+    - *id001
+    - path: crates/seikika-connect/src/stdio.rs
+      line: 7
+      text: pub use seikika_connect_core::stdio::MAX_FRAME_BYTES;
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The stdio adapter reuses the frame bound. Implementations choose their
+      own transport.
+    quotes: *id002
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      Deadline expiry must cancel the pending request. The suite separately
+      checks retries do not commit a failed cursor.
+    quotes:
+    - path: crates/seikika-connect-core/tests/probes/postgres.rs
+      line: 163
+      text: fn a_query_past_its_deadline_times_out_and_is_cancelled() {
+    - path: crates/seikika-connect-core/tests/probes/postgres.rs
+      line: 169
+      text: assert_eq!(p.status(&f), Status::TimedOut);
+summary: >-
+  Define transport-independent connector rules. Reviewed the caller
+  boundary and the assertion for a query past its deadline.

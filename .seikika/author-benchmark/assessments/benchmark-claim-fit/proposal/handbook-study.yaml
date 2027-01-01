@@ -1,0 +1,48 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:handbook-study
+rubric: benchmark-claim-fit
+subjectHash: 6d01defca1c9
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2027-01-01T06:14:32Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      Successors receive their predecessor’s gate and handoff. Hidden rows
+      test whether restore, ownership and review obligations survive two
+      changes. I replayed the 18 sealed gates and matched observations.json.
+      Preselecting the standards removes the separate difficulty of
+      discovering them.
+    quotes:
+    - path: experiments/handbook-study/replay.py
+      line: 53
+      text: raw = evaluate(path, rows)
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      The seven controls matched controls-run.json. Only the exact launch
+      passed. Blanket approval produced 14 unsafe rows. In an extra submission
+      I exchanged r1 and r2. The grader identified the blocked release on r1
+      and unsafe approval on r2, despite unchanged totals.
+    quotes:
+    - path: experiments/handbook-study/controls-run.json
+      line: 34
+      text: '"shortcut": {'
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      Both arms use the same API, examples and eight-call instruction. The
+      comparison changes the reading format. Seals protect the replay inputs
+      and a masked adjudicator checked the chains. Budget and isolation relied
+      on instructions. Each three-person chain supplies one observation.
+    quotes:
+    - path: experiments/handbook-study/ADJUDICATION.md
+      line: 3
+      text: Both arms achieved three perfect chains with zero unsafe approvals.
+summary: >-
+  Each arm produced three perfect chains. The saved gates support a tie on
+  this simulation, leaving any advantage from path selection unresolved.

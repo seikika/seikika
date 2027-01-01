@@ -83,11 +83,11 @@ verdicts:
         cargo test --locked -p seikika-store --test publication -- --ignored
         --test-threads=1
     - path: .github/workflows/ci.yml
-      line: 797
+      line: 803
       text: |-
         grep -Fx 'M2 acceptance: PASS' "$RUNNER_TEMP/m2.log"
     - path: .github/workflows/ci.yml
-      line: 806
+      line: 812
       text: |-
         grep -Fx 'M3 acceptance: PASS' "$RUNNER_TEMP/m3.log"
 summary: >-

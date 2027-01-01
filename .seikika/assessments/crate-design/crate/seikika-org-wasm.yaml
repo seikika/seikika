@@ -1,0 +1,54 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-org-wasm
+rubric: crate-design
+subjectHash: 0d455f7ae1e4
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:35:20Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Expose federation scenarios to the browser. The crate documentation
+      identifies that boundary and the implementation enters through pub fn
+      simulate.
+    quotes:
+    - path: crates/seikika-org-wasm/src/lib.rs
+      line: 1
+      text: >-
+        //! The federation playground's engine
+        (docs/design/enterprise-federation.md §6): `seikika-org`
+    - &id001
+      path: crates/seikika-org-wasm/src/lib.rs
+      line: 32
+      text: 'pub fn simulate(text: &[u8]) -> Vec<u8> {'
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: Callers have a documented entry point for this operation.
+    quotes: &id002
+    - *id001
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The wrapper accepts bytes and delegates evaluation to the organization
+      model.
+    quotes: *id002
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      An invalid simulation must return an error through the wrapper.
+      Evaluation has its own malformed input test.
+    quotes:
+    - path: crates/seikika-org-wasm/src/lib.rs
+      line: 139
+      text: fn simulates_and_reports_bad_requests() {
+    - path: crates/seikika-org-wasm/src/lib.rs
+      line: 141
+      text: assert!(out["error"].as_str().unwrap().contains("scenario"));
+summary: >-
+  Expose federation scenarios to the browser. Reviewed the caller boundary
+  and the assertion for simulates and reports bad.

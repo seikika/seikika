@@ -1,0 +1,69 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-decision-coverage
+rubric: scorecard-quality
+subjectHash: 8efa4d3e27ce
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:02Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Decision disposition is one question for the maintainer of Doc. Every
+      in-scope decision needs a guard or a disposition.
+    quotes:
+    - &id003
+      path: .seikika/standards/guards.yaml
+      line: 197
+      text: 'title: Decision dispositions'
+    - &id001
+      path: .seikika/standards/guards.yaml
+      line: 220
+      text: 'check: entity.guard.guards.size() > 0'
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: Every in-scope decision needs a guard or a disposition.
+    quotes: &id002
+    - *id001
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      An older untouched decision stays out. Merely changing prose does not
+      supply a guard reference. Validity of a referenced guard belongs to the
+      companion card.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For disposition the proposed repair targets the input to the predicate.
+      Identify the enduring obligation in docs/decisions/.
+    quotes:
+    - path: .seikika/standards/guards.yaml
+      line: 225
+      text: Identify the enduring obligation in docs/decisions/. Link its adopted
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: Guard references are a binary inventory question.
+    quotes:
+    - path: .seikika/standards/guards.yaml
+      line: 211
+      text: 'levels: [accounted]'
+    - &id004
+      path: .seikika/standards/guards.yaml
+      line: 220
+      text: 'check: entity.guard.guards.size() > 0'
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Every in-scope decision needs a guard or a disposition. The fixture
+      distribution includes accounted 2, none 1. These are fixture results
+      only.
+    quotes: [*id003, *id004]
+summary: Decision disposition. Guard references are a binary inventory question.

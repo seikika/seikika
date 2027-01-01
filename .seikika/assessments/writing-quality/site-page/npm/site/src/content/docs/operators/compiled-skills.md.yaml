@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: 1ef308b3ce32
+subjectHash: c548739f913f
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
 assessor:
   kind: agent
@@ -20,8 +20,8 @@ contributors:
   - Codex v0.13.0 writing assessor
   - Codex 0.17 release assessor
   - Codex 0.19 release assessor
-  - Claude Code 0.20.0 release assessor
-at: 2027-01-01T15:22:34Z
+  - Codex
+at: 2027-01-01T17:49:24Z
 verdicts:
   - criterion: audience-fit
     revision: 1
@@ -49,8 +49,9 @@ verdicts:
       the module computed five. A file over the limit made the check exit 1
       with the rule, the excess and the fix. After a change of the limit, the
       comparison exited 1. This time I also gave the checklist to Open Code
-      Review, and its resolved rules contained the size rule. The trial with
-      fresh agents was not repeated.
+      Review, and its resolved rules contained the size rule. The guide of the
+      package then gained a section on upgrades, and the rehearsal passed
+      again with it. The trial with fresh agents was not repeated.
     quotes:
     - path: npm/site/src/content/docs/operators/compiled-skills.md
       line: 76
@@ -67,12 +68,13 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      With a program built from cd474854 the three publish formats, both
-      compile formats and their comparisons gave the exit codes on the page. A
-      mistyped entity and an unknown scorecard exited 2. Subtraction in place
-      of addition passed the size rule and failed the assertion. The preflight
-      example answered once the tools of this repository were installed. The
-      rehearsal script passed.
+      On the commit before the SQL change of release 0.23 the three publish
+      formats, both compile formats and their comparisons gave the exit codes
+      on the page. A mistyped entity and an unknown scorecard exited 2.
+      Subtraction in place of addition passed the size rule and failed the
+      assertion. The preflight example answered once the tools of this
+      repository were installed. The rehearsal script passed again on
+      eb9fee75.
     quotes:
     - path: npm/site/src/content/docs/operators/compiled-skills.md
       line: 56

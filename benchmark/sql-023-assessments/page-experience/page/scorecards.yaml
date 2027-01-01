@@ -1,0 +1,97 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:scorecards
+rubric: page-experience
+subjectHash: f82d942fc657
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: At both sizes I could see the scorecard count and Code quality highlighted. In the
+      earlier report five of its 31 cards had entities at none, giving me a starting point.
+    quotes:
+      - path: npm/report-ui/src/views/ScorecardIndexView.vue
+        line: 227
+        text: '<div class="head"><h2>{{ meta ? "Meta-scorecards" : "Scorecards" }}</h2><span
+          class="sub">{{ plural(standards.length, "scorecard") + (groups.length > 1 ? " in " +
+          plural(groups.length, "group") : "") }}</span></div>'
+      - path: npm/report-ui/src/views/ScorecardIndexView.vue
+        line: 228
+        text: <p v-if="debt" class="sc-debt"><button type="button" class="link" @click="toDebt">{{
+          debt.group.title }}</button>{{ " has the most scorecards with an entity at none (" +
+          debt.atNone + " of " + debt.group.rows.length + ")." }}</p>
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: I compared the partial read notice and the changing counts. At first 64 work and 19 meta
+      cards made 83. Later the work index had 55 and explicitly linked the nine comparison
+      factors.
+    quotes:
+      - path: npm/report-ui/src/views/ScorecardIndexView.vue
+        line: 227
+        text: '<div class="head"><h2>{{ meta ? "Meta-scorecards" : "Scorecards" }}</h2><span
+          class="sub">{{ plural(standards.length, "scorecard") + (groups.length > 1 ? " in " +
+          plural(groups.length, "group") : "") }}</span></div>'
+      - path: npm/report-ui/src/views/ScorecardIndexView.vue
+        line: 230
+        text: v-if="factors">{{ " The " + plural(factors, "comparison factor") + " against a rival are
+          on " }}<a :href="hrefTo('compare')">the Compare tab</a>.</span></p>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: I opened Skill file quality with Enter, then followed SDLC layers by keyboard and with a
+      click in the later report. Both led to named standards.
+    quotes:
+      - path: npm/report-ui/src/views/ScorecardIndexView.vue
+        line: 187
+        text: 'name: r.name, title: title(props.data, r.name), href: hrefTo("scorecard/" +
+          enc(r.name)),'
+      - path: npm/report-ui/src/views/ScorecardIndexView.vue
+        line: 248
+        text: <h3 v-if="!(groups.length === 1 && !x.g.name)"><a v-if="x.g.name"
+          :href="hrefTo(trackPath(data, x.g.name))">{{ x.g.title }}</a><template v-else>{{
+          x.g.title }}</template><span class="sub">{{ x.sub }}</span></h3>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: I read the explanation that the medal comes from the weakest entity and the comparison
+      factors have their own tab. This made the group totals understandable.
+    quotes:
+      - path: npm/report-ui/src/views/ScorecardIndexView.vue
+        line: 229
+        text: "<p class=\"lede\">{{ \"Each scorecard rates every entity of one kind against levels of
+          rules; the medal is its weakest entity's level, and the bar shows where the rest
+          stand. A standard's medal is about that work. A meta-standard's medal is about whether
+          the standard is well-formed. \" + (Object.keys(data.tracks || {}).length ? \"They are
+          grouped by track, the line of work each one serves. \" : \"\") + \"Open one for its
+          failures, entities and what each level needs.\" }}<span"
+      - path: npm/report-ui/src/views/ScorecardIndexView.vue
+        line: 230
+        text: v-if="factors">{{ " The " + plural(factors, "comparison factor") + " against a rival are
+          on " }}<a :href="hrefTo('compare')">the Compare tab</a>.</span></p>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: I typed rust, opened a matching package contract review with Enter and returned during
+      an incomplete read. The index kept rust and focused the card within the viewport.
+    quotes:
+      - path: npm/report-ui/src/views/ScorecardIndexView.vue
+        line: 234
+        text: <CollectionView v-model:layout="layout" v-model:query="search" noun="scorecards"
+          :shown="shownRows" :total="totalRows" search-label="Find a scorecard by name, id, kind
+          or how it's decided">
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: The index distinguishes standards on work from those on the model and directs readers
+  to the group with the most low ratings.

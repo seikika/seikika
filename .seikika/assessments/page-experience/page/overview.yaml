@@ -1,88 +1,141 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:overview
 rubric: page-experience
-subjectHash: be2e2c74b3f7
+subjectHash: f74aba9ede2f
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor:
-  kind: agent
-  name: Claude Code 0.21.0 release assessor
-  model: claude-opus-5-6
-contributors: [overview-reviewer-7]
-at: 2026-12-27T20:45:44Z
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:08:26Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      Opened Home as maintainer at 1280x800 and 390x844. Before any scrolling
-      both widths say "60 of 107 entities your teams own by name fail a rule",
-      what is in order, and how old the reading is. The page took five to
-      seven seconds to settle, and once more than 25 while the portal was
-      starting. The phone needs no sideways scrolling.
+      I opened the overview at 1280 and 390. The desktop called out one failed
+      read, and the phone showed the team scope and age of the read. Both gave
+      a reason to inspect the snapshot.
     quotes:
-    - path: npm/ui/src/attention.ts
-      line: 88
-      text: >-
-        your teams own by name ${failing.length === 1 ? "fails" : "fail"} a
-        rule`
+      - path: npm/ui/src/components/PortalAttention.vue
+        line: 62
+        text: >-
+          const sources = computed<Attention[]>(() => props.operates &&
+          props.unreadable ? [{ key: "sources", label: props.unreadable === 1 ?
+          "One source could not be read" : `${props.unreadable} sources could not
+          be read`,
+      - path: npm/ui/src/components/PortalTeams.vue
+        line: 135
+        text: "<p v-if=\"teams.length\" class=\"sub\">You are in <template v-for=\"(id, i) in teams\"
+          :key=\"id\">{{ i ? \", \" : \"\" }}<a :href=\"'#entity/' + encodeURIComponent(id)\">{{
+          titleOf(data, id) }}</a></template>. A team’s page lists its members and everything it
+          owns.<template v-for=\"{ id, count } in byDefault\" :key=\"id\">{{ \" \" }}{{
+          titleOf(data, id) }} also answers for <a href=\"#catalog\">{{ count.toLocaleString()
+          }} {{ count === 1 ? \"entity\" : \"entities\" }}</a> that {{ count === 1 ? \"names\" :
+          \"name\" }} no owner. {{ count === 1 ? \"It is\" : \"They are\" }} not in this
+          list.</template></p>"
   - criterion: honest-gaps
     revision: 1
     verdict: pass
     reason: >-
-      Compared Home with the check map: both say 507 failed, 150 not run, 144
-      not assessed, 2 waived and 14,145 passed. Home names the three line
-      coverage scorecards that have no results and says they are not counted.
-      While sources were being read it said so, and a line at the top said
-      that lists and counts were incomplete. By its source the repository's
-      level waits until then.
+      I compared the initial source warning with Operations and the later
+      notice. One source could not be read. The team section explicitly
+      excluded the 10,738 records with no named owner that were counted in the
+      catalog.
     quotes:
-    - path: npm/report-ui/src/views/ReportBriefing.vue
-      line: 81
-      text: no results yet and
-    - path: npm/report-ui/src/views/ReportBriefing.vue
-      line: 87
-      text: Its level appears here once the sources have been read.
+      - path: npm/ui/src/components/PortalAttention.vue
+        line: 63
+        text: >-
+          href: "#operations", tag: "Portal", tone: "danger", detail:
+          props.unreadable === 1 ? "What it would add is missing from every page.
+          Operations names it and says what went wrong." : "What they would add is
+          missing from every page. Operations names each one and what went wrong."
+          }] : []);
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 80
+        text: <p>One result per rule and entity across {{ plural(brief.rows.length, 'scorecard') }}.
+          Entities that a scorecard does not apply to are left out. <template
+          v-if="brief.sum.unknown">“Not run” stays in the count because the check applies but
+          its evidence is missing.</template></p>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
     reason: >-
-      Followed the team, a scorecard that fails, one without results, the most
-      failures and the check map with the keyboard, and each opened a page
-      about that thing. The team page has Open an issue. The headline moves
-      the reader to the table that names the rules.
+      I followed Seikika maintainers and reached its team page. The separate
+      problem notice named Operations, where the failed task runner read had a
+      diagnostic.
     quotes:
-    - path: npm/ui/src/components/PortalTeams.vue
-      line: 135
-      text: A team’s page lists its members and everything it owns.
+      - path: npm/ui/src/components/PortalTeams.vue
+        line: 135
+        text: "<p v-if=\"teams.length\" class=\"sub\">You are in <template v-for=\"(id, i) in teams\"
+          :key=\"id\">{{ i ? \", \" : \"\" }}<a :href=\"'#entity/' + encodeURIComponent(id)\">{{
+          titleOf(data, id) }}</a></template>. A team’s page lists its members and everything it
+          owns.<template v-for=\"{ id, count } in byDefault\" :key=\"id\">{{ \" \" }}{{
+          titleOf(data, id) }} also answers for <a href=\"#catalog\">{{ count.toLocaleString()
+          }} {{ count === 1 ? \"entity\" : \"entities\" }}</a> that {{ count === 1 ? \"names\" :
+          \"name\" }} no owner. {{ count === 1 ? \"It is\" : \"They are\" }} not in this
+          list.</template></p>"
+      - path: npm/ui/src/components/PortalAttention.vue
+        line: 63
+        text: >-
+          href: "#operations", tag: "Portal", tone: "danger", detail:
+          props.unreadable === 1 ? "What it would add is missing from every page.
+          Operations names it and says what went wrong." : "What they would add is
+          missing from every page. Operations names each one and what went wrong."
+          }] : []);
   - criterion: plain-words
     revision: 1
     verdict: pass
     reason: >-
-      Read the first two screens at both widths. The headline, the panel, its
-      row count and caption and the results all say "entities". The order of
-      the levels, what None means and what a meta-standard column scores are
-      each said in a sentence. Rows carry names, not ids.
+      I read “One source could not be read” and “What it would add is missing
+      from every page”. The consequence of the error was understandable
+      without a connector identifier.
     quotes:
-    - path: npm/ui/src/components/PortalTeams.vue
-      line: 162
-      text: "' owned entities'"
-    - path: npm/ui/src/attention.ts
-      line: 88
-      text: '"entity" : "entities"} your teams own by name'
+    - path: npm/ui/src/components/PortalAttention.vue
+      line: 62
+      text: >-
+        const sources = computed<Attention[]>(() => props.operates &&
+        props.unreadable ? [{ key: "sources", label: props.unreadable === 1 ?
+        "One source could not be read" : `${props.unreadable} sources could not
+        be read`,
+    - path: npm/ui/src/components/PortalAttention.vue
+      line: 63
+      text: >-
+        href: "#operations", tag: "Portal", tone: "danger", detail:
+        props.unreadable === 1 ? "What it would add is missing from every page.
+        Operations names it and says what went wrong." : "What they would add is
+        missing from every page. Operations names each one and what went wrong."
+        }] : []);
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      With the keyboard at both widths, opened the team, two scorecards, the
-      most failures and the check map and went Back: the focus was on the same
-      link in view each time. The headline moves the focus to the heading of
-      the table. Following a link puts the focus on the heading of the new
-      page.
+      I used Enter on Seikika maintainers and Back during a source update on
+      the phone. While the team section reloaded I saw focus on Needs your
+      attention. Once the link returned, focus moved back to Seikika
+      maintainers.
     quotes:
-    - path: npm/report-ui/src/ReportApp.vue
-      line: 552
-      text: if (patient && links.length < of) return false;
+      - path: npm/ui/src/components/PortalTeams.vue
+        line: 135
+        text: "<p v-if=\"teams.length\" class=\"sub\">You are in <template v-for=\"(id, i) in teams\"
+          :key=\"id\">{{ i ? \", \" : \"\" }}<a :href=\"'#entity/' + encodeURIComponent(id)\">{{
+          titleOf(data, id) }}</a></template>. A team’s page lists its members and everything it
+          owns.<template v-for=\"{ id, count } in byDefault\" :key=\"id\">{{ \" \" }}{{
+          titleOf(data, id) }} also answers for <a href=\"#catalog\">{{ count.toLocaleString()
+          }} {{ count === 1 ? \"entity\" : \"entities\" }}</a> that {{ count === 1 ? \"names\" :
+          \"name\" }} no owner. {{ count === 1 ? \"It is\" : \"They are\" }} not in this
+          list.</template></p>"
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 547
+        text: if (restored?.isConnected) return !patient;
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 568
+        text: "rows.observe(view, { childList: true, subtree: true });"
 summary: >-
-  Home answers at once in one vocabulary, its counts agree with the check
-  map, it says when the portal is still reading, and it returns the reader
-  to the right link.
+  The overview explains incomplete coverage and team responsibility. The
+  team link regains focus when the returning page finishes loading.

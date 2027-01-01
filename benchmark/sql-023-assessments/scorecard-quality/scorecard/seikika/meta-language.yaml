@@ -1,0 +1,74 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/meta-language
+rubric: scorecard-quality
+subjectHash: 4b832776c771
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:03Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Language standards reach is one question for the maintainer of Language.
+      A missing inventory must differ from an empty list of files without
+      standards.
+    quotes:
+    - &id003
+      path: packages/meta-scoring/fragments/languages.yaml
+      line: 3
+      text: 'title: Programming language standards'
+    - &id001
+      path: packages/meta-scoring/fragments/languages.yaml
+      line: 31
+      text: has(entity.filesWithoutStandards) && entity.filesWithoutStandards !=
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      A missing inventory must differ from an empty list of files without
+      standards.
+    quotes: &id002
+    - *id001
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      Omitting the uncovered field does not count as covering every file. The
+      quality of the chosen standards remains a separate concern.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For has-standards the proposed repair targets the input to the
+      predicate. Resolve an example path with `seikika resolve PATH --portal
+      .seikika`.
+    quotes:
+    - path: packages/meta-scoring/fragments/languages.yaml
+      line: 40
+      text: Resolve an example path with `seikika resolve PATH --portal .seikika`.
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: An inventory with no uncovered files is an all-or-nothing statement.
+    quotes:
+    - path: packages/meta-scoring/fragments/languages.yaml
+      line: 23
+      text: 'levels: [bronze]'
+    - &id004
+      path: packages/meta-scoring/fragments/languages.yaml
+      line: 31
+      text: has(entity.filesWithoutStandards) && entity.filesWithoutStandards !=
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      A missing inventory must differ from an empty list of files without
+      standards. The fixture distribution includes bronze 5, none 4. These are
+      fixture results only.
+    quotes: [*id003, *id004]
+summary: >-
+  Language standards reach. An inventory with no uncovered files is an
+  all-or-nothing statement.

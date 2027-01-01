@@ -95,3 +95,14 @@ fixes, or use a semgrep rule that matches the code's structure.
 
 - [docs/design/ratchets.md](../../docs/design/ratchets.md): the ratchet, measures and campaign starts
 - [docs/reference/workspace-connector.md](../../docs/reference/workspace-connector.md): `counts` and `matchLines`
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `pattern` and matches per file.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/pattern-count/tests` and inspect the 6 fixture checks.
+This check covers Text pattern and file globs. Verify other provider versions separately.
+A match can be in a comment. Review the matched source and excluded files before attributing a defect.

@@ -1,0 +1,8 @@
+{
+  "evals": [
+    {
+      "prompt": "An install command works on my machine. What goes in the new guide and PR?",
+      "expected": "Run the example from the stated starting point. Record command, version, result and limits in the PR and keep command and output separate."
+    }
+  ]
+}

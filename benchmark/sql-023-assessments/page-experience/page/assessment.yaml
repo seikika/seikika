@@ -1,0 +1,106 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:assessment
+rubric: page-experience
+subjectHash: a61a1e67d90f
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened the catalog judgment at 390 and 1280. The subject, Page
+      experience rubric, assessor and recording date appeared before the
+      evidence.
+    quotes:
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 309
+        text: '<p class="assessment-kicker">{{ run.isReview ? "Review" : "Assessment" }} against the'
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 315
+        text: "<span v-if=\"run.assessor\">{{ run.isReview ? 'Reviewed by' : 'Assessed by' }} {{
+          run.assessor }}</span>"
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 323
+        text: >-
+          <AssessmentSubject :data="(data as CatalogReport)" :id="run.subjectId"
+          :subject="run.subject" :name="run.isReview ? undefined :
+          run.subjectTitle" :review="run.isReview" />
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I saw the loading warning and then compared the five passing criteria
+      with the saved catalog assessment. The separate independent review
+      section explains what a missing review can establish.
+    quotes:
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 353
+        text: >-
+          <p v-if="!paths.length && !evidenceLinks.length"
+          class="assessment-muted">No record path, citations, or links were
+          published for this assessment.</p>
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 375
+        text: >-
+          <p v-if="reviewState === unavailableReview"
+          class="assessment-muted">This snapshot does not establish whether an
+          independent reviewer checked the verdict.</p>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened the catalog subject with Enter and with the pointer. The link
+      resolved to the application page record. The evidence section gave the
+      assessment path in the checkout.
+    quotes:
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 323
+        text: >-
+          <AssessmentSubject :data="(data as CatalogReport)" :id="run.subjectId"
+          :subject="run.subject" :name="run.isReview ? undefined :
+          run.subjectTitle" :review="run.isReview" />
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 358
+        text: <li v-for="path in paths" :key="path"><code>{{ path }}</code></li>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      “Assessed by” and “Subject” identify the two parties. The internal
+      page:catalog key follows the display name and kind, so it need not be
+      decoded.
+    quotes:
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 309
+        text: '<p class="assessment-kicker">{{ run.isReview ? "Review" : "Assessment" }} against the'
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 315
+        text: "<span v-if=\"run.assessor\">{{ run.isReview ? 'Reviewed by' : 'Assessed by' }} {{
+          run.assessor }}</span>"
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      After opening the subject and going Back, focus was on its catalog link
+      again. I did not need to retrace the rubric navigation.
+    quotes:
+    - path: npm/report-ui/src/AssessmentView.vue
+      line: 323
+      text: >-
+        <AssessmentSubject :data="(data as CatalogReport)" :id="run.subjectId"
+        :subject="run.subject" :name="run.isReview ? undefined :
+        run.subjectTitle" :review="run.isReview" />
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
+summary: >-
+  The catalog assessment identifies its reviewer, subject, criteria and
+  evidence. The five decisions can be distinguished from the page’s own
+  quality scores.

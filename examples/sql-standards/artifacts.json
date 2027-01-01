@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "-e",
+    "process.stdout.write(process.argv[1])",
+    "[{\"id\":\"repository:checkout-web\",\"commit_id\":\"def\",\"sbom_commit\":\"abc\",\"critical\":0},{\"id\":\"repository:ledger\",\"commit_id\":\"abc\",\"sbom_commit\":\"abc\",\"critical\":1},{\"id\":\"repository:payments-api\",\"commit_id\":\"def\",\"sbom_commit\":\"def\",\"critical\":0}]"
+  ],
+  "columns": {
+    "id": "text",
+    "commit_id": "text",
+    "sbom_commit": "text",
+    "critical": "integer"
+  }
+}

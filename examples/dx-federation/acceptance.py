@@ -1756,8 +1756,11 @@ limits: {{requestsPerMinute: 2}}
         code, _, err = t.fitting(f"{base}?sslmode=verify-full", "verify", "--as", "reader")
         assert code == 2 and "certificate" in err and "ro-pw" not in err, (code, err)
         untrusted = err.strip()
-        # The default, require, encrypts without checking the certificate.
+        # An omitted mode must reject the same untrusted certificate.
         code, _, err = t.fitting(base, "verify", "--as", "reader")
+        assert code == 2 and "certificate" in err and "ro-pw" not in err, (code, err)
+        # An explicit choice still allows encryption without identity verification.
+        code, _, err = t.fitting(f"{base}?sslmode=require", "verify", "--as", "reader")
         assert code == 0, err
         # libpq's spelling of the same: the system's roots, not a file named system.
         code, _, err = t.fitting(f"{base}?sslmode=verify-full&sslrootcert=system", "verify")

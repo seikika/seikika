@@ -97,6 +97,12 @@ jobs:
           Friction reports: the script's lookup rules, its issue form and its
           design doc agree (D01M96BRJD6A4VTSAFRW5QRPRPT)
         run: mise run check:friction
+      - name: Verify the dated SQL release assessment inventory
+        working-directory: benchmark/sql-023-assessments
+        run: |
+          test "$(wc -l < SHA256SUMS)" -eq 163
+          diff -u <(cut -c67- SHA256SUMS) <(find . -type f -name '*.yaml' -printf '%P\n' | LC_ALL=C sort)
+          sha256sum --check --strict --quiet SHA256SUMS
       - name: Assessment planner, result validation and admission fixtures
         run: mise run test:assessment-pr
       - name: Standard rebellion simulation oracles and workload measurements
@@ -1132,7 +1138,7 @@ jobs:
     # Optimized code can fail to compile where the debug build passes (#933). This covers the CLI and
     # the crates it uses, on Linux. The connectors' own code is first optimized for a release.
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 100
     env: {CARGO_INCREMENTAL: "0"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1143,7 +1149,25 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with: {key: release-build, save-if: "${{ github.ref == 'refs/heads/main' }}"}
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - name: Check the published 0.22 comparison binary
+        run: |
+          name=seikika-cli-x86_64-unknown-linux-gnu
+          archive="$RUNNER_TEMP/$name.tar.xz"
+          curl -fsSL --retry 3 -o "$archive" "https://github.com/seikika/seikika/releases/download/v0.22.0/$name.tar.xz"
+          echo "c2d8e480d9a563cdb7327fbcba42639f63331c1aa87e2fa017d64fd818edf6f7  $archive" | sha256sum -c -
+          tar -xJf "$archive" -C "$RUNNER_TEMP" "$name/seikika"
+          echo "SEIKIKA_BASELINE_022=$RUNNER_TEMP/$name/seikika" >> "$GITHUB_ENV"
       - run: mise run check:release-build
+        env:
+          SEIKIKA_TRIALS_DIR: ${{ runner.temp }}
+      - name: Preserve release benchmark samples on success or failure
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-benchmarks
+          path: ${{ runner.temp }}/seikika-trials.*.json
+          if-no-files-found: ignore
+          retention-days: 14
   scale-gate:
     needs: changes
     if: ${{ needs.changes.outputs.scale-gate != 'false' }}

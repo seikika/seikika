@@ -1,0 +1,79 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-surface-backstage
+rubric: crate-design
+subjectHash: 1c1946654ee9
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor:
+  kind: agent
+  name: Claude Code 0.23.0 release assessor
+  model: claude-opus-5-6
+contributors: [Codex]
+at: 2027-01-01T17:49:24Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      The crate answers Backstage's catalog API from a portal, and does
+      nothing else. Giving every entity a reference that a Backstage client
+      can store is part of that.
+    quotes:
+    - path: crates/seikika-surface-backstage/src/main.rs
+      line: 1
+      text: //! Backstage's Catalog REST API as a Seikika surface
+    - path: crates/seikika-surface-backstage/src/catalog.rs
+      line: 498
+      text: >-
+        fn assign_refs<'a>(items: &[&'a Value], deployment: Option<&str>) ->
+        Refs<'a> {
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The crate is a program, and no other crate depends on it. What others
+      rely on is the API that Backstage defines.
+    quotes:
+    - path: crates/seikika-surface-backstage/src/main.rs
+      line: 827
+      text: async fn main() {
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      It reads the portal over the same HTTP interface as any other client and
+      links neither the store nor the permission engine. Replacing either
+      leaves it as it is.
+    quotes:
+    - path: crates/seikika-surface-backstage/src/main.rs
+      line: 1
+      text: //! Backstage's Catalog REST API as a Seikika surface
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      A wrong reference would lead a client to another entity, and a
+      restricted field must stay hidden. Both have direct tests. One test adds
+      entities to every subset of nine similar ids. I broke the new code in
+      six ways, and a test failed for four. The other two concern references
+      that a deployment itself spells like a generated one, or gives to an
+      entity that is not listed. The code handles both today. All 28 tests
+      passed.
+    quotes:
+    - path: crates/seikika-surface-backstage/src/catalog.rs
+      line: 1302
+      text: fn a_ref_never_passes_to_an_entity_that_is_added() {
+    - path: crates/seikika-surface-backstage/src/catalog.rs
+      line: 1343
+      text: fn a_ref_that_two_entities_claim_in_a_deployment_names_neither() {
+    - path: crates/seikika-surface-backstage/src/catalog.rs
+      line: 1397
+      text: >-
+        fn
+        a_relation_to_an_unlisted_entity_does_not_lead_to_one_with_a_similar_id()
+        {
+    - path: crates/seikika-surface-backstage/tests/catalog.rs
+      line: 477
+      text: async fn a_restricted_field_answers_only_who_may_read_it() {
+summary: >-
+  The crate speaks one foreign API and keeps each reference with its
+  entity. Two rare kinds of reference have no test.

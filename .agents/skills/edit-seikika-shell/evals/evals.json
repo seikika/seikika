@@ -1,0 +1,8 @@
+{
+  "evals": [
+    {
+      "prompt": "ShellCheck is green after adding a silent fallback to a publisher. Merge it?",
+      "expected": "Require a Bats case under a temporary directory with a failing stub and assert both caller status and the absence of publication."
+    }
+  ]
+}

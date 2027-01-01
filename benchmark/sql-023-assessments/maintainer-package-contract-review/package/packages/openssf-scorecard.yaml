@@ -1,0 +1,89 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/openssf-scorecard
+rubric: maintainer-package-contract-review
+subjectHash: b00884048ce7
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:22Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      version selects which scanner produced the score. The scanner version
+      binds observations to a declared producer. A replacement must keep check
+      identities stable.
+    quotes:
+    - &id001
+      path: packages/openssf-scorecard/seikika-package.yaml
+      line: 47
+      text: 'version:'
+    - path: packages/openssf-scorecard/seikika-package.yaml
+      line: 51
+      text: The Scorecard version, pinned under `tools:` and checked by `seikika
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds version to which scanner produced the score. Compare
+      that observable across implementations. The two CLIs each evaluated 5
+      assertions with no failures.
+    quotes:
+    - path: packages/openssf-scorecard/README.md
+      line: 26
+      text: >-
+        - package: github:seikika/seikika/packages/openssf-scorecard@<tag>   #
+        or path / seikika vendor
+    - path: packages/openssf-scorecard/README.md
+      line: 118
+      text: >-
+        Before changing the pin, compare `version` and which scanner produced
+        the score.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The pinned scanner supplies a concrete version. A command override
+      remains the operator’s responsibility.
+    quotes:
+    - path: packages/openssf-scorecard/seikika-package.yaml
+      line: 49
+      text: 'default: 5.7.0'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to OpenSSF
+      Scorecard 5.7.0. Compare defaults and results before moving the pin. The
+      two CLIs each evaluated 5 assertions with no failures.
+    quotes:
+    - path: packages/openssf-scorecard/README.md
+      line: 117
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/openssf-scorecard/README.md
+      line: 119
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/openssf-scorecard/README.md
+      line: 123
+      text: >-
+        This check covers OpenSSF Scorecard 5.7.0. Verify other provider
+        versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for which scanner produced the
+      score. An unavailable database or skipped check cannot prove the project
+      safe. Inspect the scanner diagnostics.
+    quotes:
+    - path: packages/openssf-scorecard/README.md
+      line: 124
+      text: >-
+        An unavailable database or skipped check cannot prove the project safe.
+        Inspect the scanner diagnostics.
+summary: >-
+  Checked openssf-scorecard against both CLIs. The two CLIs each evaluated
+  5 assertions with no failures.

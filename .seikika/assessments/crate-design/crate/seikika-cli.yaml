@@ -1,13 +1,135 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 32fe8b3cdce4
+subjectHash: 98f53a49b096
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor:
-  kind: agent
-  name: Claude Code 0.23.0 release assessor
-  model: claude-opus-5-6
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T15:13:37Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      After merging cd474854 into 6c815d37 the CLI owns the SQL command, its
+      private session and adapters. Its role matches the binary and standards
+      tooling in the spec. The query engine is substantial but has no consumer
+      outside this command. Revisit the boundary if the server adopts SQL.
+    quotes:
+    - {path: crates/seikika-cli/src/main.rs, line: 30, text: mod sql;}
+    - path: crates/seikika-cli/src/main.rs
+      line: 1
+      text: // The `seikika` binary (docs/v1-spec.md §7.7).
+    - path: docs/v1-spec.md
+      line: 101
+      text: >-
+        | `seikika-cli` | The `seikika` binary: its subcommands, and the
+        standards tooling (reports, assessments, package installation) |
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The brief lists one binary and no downstream Rust consumers. The command
+      exposes CLI options, rows, metrics and snapshots. The site reference and
+      CLI guide describe this interface. I found no other crate importing CLI
+      internals.
+    quotes:
+    - path: crates/seikika-cli/Cargo.toml
+      line: 16
+      text: path = "src/entry.rs"
+    - path: crates/seikika-cli/src/report.rs
+      line: 29
+      text: pub(crate) mod portable;
+    - path: crates/seikika-cli/src/main.rs
+      line: 55
+      text: >-
+        For machine-readable command and MCP tool descriptions, run seikika
+        describe.
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The private Backend trait separates planning and execution from source
+      access, budgets and capture decisions. Both built-in engines replay the
+      same portable results and reject a changed Unicode result. Process
+      adapters have a versioned contract restricted to physical inputs. The
+      CLI uses Seikika's store, server and authorization APIs. It embeds the
+      report bundle without exposing UI types to a downstream crate.
+    quotes:
+    - path: crates/seikika-cli/src/sql/backend.rs
+      line: 70
+      text: pub(super) trait Backend {
+    - path: crates/seikika-cli/tests/sql_core.rs
+      line: 119
+      text: fn interchangeable_execution_and_cross_replay() {
+    - path: crates/seikika-cli/tests/sql_core.rs
+      line: 237
+      text: fn replay_never_masks_dialect_differences() {
+    - path: crates/seikika-cli/src/main.rs
+      line: 41
+      text: use seikika_serve::server;
+    - path: crates/seikika-cli/src/verify.rs
+      line: 101
+      text: let model = seikika_authz::fga_dsl::to_json(&dsl)?;
+    - path: crates/seikika-cli/src/report.rs
+      line: 1529
+      text: seikika_store::oldest_observation(&inputs)
+    - path: crates/seikika-cli/src/report.rs
+      line: 2158
+      text: include_str!("../report-dist/seikika-report.js")
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      The main risks are unauthorized reads, incorrect checks after type
+      coercion, incomplete replay and unsafe package migration. The integrated
+      Standard binary passed all 44 SQL tests. I ran all nine package pin
+      tests with default features and all eight optimized Lite tests. Cargo
+      reports 41 integration targets. Only sql_core can run without the
+      portal. The new package_pins target requires install and the model
+      crate, which Lite omits.
+    quotes:
+    - path: crates/seikika-cli/Cargo.toml
+      line: 220
+      text: name = "package_pins"
+    - path: crates/seikika-cli/tests/package_pins.rs
+      line: 145
+      text: fn install_renews_an_old_pin_and_frozen_only_warns() {
+    - path: crates/seikika-cli/tests/sql.rs
+      line: 1100
+      text: fn count_and_exists_on_ctes_preserve_physical_read_grants() {
+    - path: crates/seikika-cli/tests/sql_core.rs
+      line: 147
+      text: fn operator_adapter_cannot_request_sources_or_change_the_projection() {
+    - path: crates/seikika-cli/tests/sql_core.rs
+      line: 255
+      text: fn sqlite_comparisons_preserve_precision_and_unknown_values() {
+    - path: crates/seikika-cli/tests/sql.rs
+      line: 1017
+      text: fn empty_aggregate_still_requires_subquery_evidence() {
+    - path: crates/seikika-cli/tests/sql.rs
+      line: 1041
+      text: fn comparisons_respect_view_and_registered_column_types() {
+    - path: crates/seikika-cli/tests/sql.rs
+      line: 1134
+      text: fn corrupted_counts_cannot_become_a_clean_check() {
+    - path: crates/seikika-cli/tests/sql.rs
+      line: 1153
+      text: fn checks_capture_exposes_every_standard_to_downstream_queries() {
+    - path: benchmark/sql-packaging.mts
+      line: 275
+      text: >-
+        const negativeControls = Object.fromEntries([2, 3, 4].map(i =>
+        [variants[i], decisions(i)]));
+    - path: scripts/check-cli-size.sh
+      line: 141
+      text: >-
+        cargo test --locked --profile dist -p seikika-cli --no-default-features
+        --tests
+summary: >-
+  Engine types stay private. The new package installation suite runs with
+  portal support and the portable SQL suite still runs on Lite.
 contributors:
+  - Codex SQL launch reviewer
   - Claude Code 0.20.0 release assessor
   - Codex release 0.5 assessor
   - Codex release crate and stage assessor
@@ -32,90 +154,3 @@ contributors:
   - Codex 0.20 startup review
   - Claude Code 0.21.0 release assessor
   - Codex 0.21 release evidence reviewer
-  - Codex SQL launch reviewer
-at: 2027-01-01T15:10:52Z
-verdicts:
-  - criterion: one-responsibility
-    revision: 1
-    verdict: pass
-    reason: >-
-      The crate is the program and the standards tooling, as the spec says.
-      Package installation and the lock file are part of that role. The format
-      of a pin lives in the model crate, and this crate decides when to write
-      one.
-    quotes:
-    - path: crates/seikika-cli/src/main.rs
-      line: 1
-      text: //! The `seikika` binary (docs/v1-spec.md §7.7).
-    - path: docs/v1-spec.md
-      line: 101
-      text: >-
-        | `seikika-cli` | The `seikika` binary: its subcommands, and the
-        standards tooling (reports, assessments, package installation) |
-  - criterion: small-contract
-    revision: 1
-    verdict: pass
-    reason: >-
-      The crate has one binary and no Rust consumers. Commands, exit codes and
-      the lock file are what others rely on. The lock file now has a published
-      schema, and a program that meets a later format refuses it.
-    quotes:
-    - path: crates/seikika-cli/Cargo.toml
-      line: 15
-      text: path = "src/main.rs"
-    - path: crates/seikika-model/src/schema.rs
-      line: 19
-      text: >-
-        pub const LOCK_SCHEMA: &str =
-        include_str!("../schema/lock.schema.json");
-  - criterion: replaceable-defaults
-    revision: 1
-    verdict: pass
-    reason: >-
-      The engine behind the SQL command stays in a private module, and the
-      server comes in through its own crate. No other crate calls this one, so
-      replacing either changes this crate alone.
-    quotes:
-    - path: crates/seikika-cli/src/sql/engine.rs
-      line: 275
-      text: pub(super) struct Database {
-    - path: crates/seikika-cli/src/main.rs
-      line: 41
-      text: use seikika_serve::server;
-  - criterion: tests-match-risk
-    revision: 1
-    verdict: pass
-    reason: >-
-      The riskiest path changed since the last review is what install accepts
-      and writes. I broke it in nine ways, such as renewing a pin under
-      --frozen or from a mirror, and a test failed for eight. The ninth
-      removes a comparison that the next line makes again. The tests run the
-      real program against a Git repository and a registry. The SQL tests
-      cover hidden fields and the wrong checkout, and the serve tests cover a
-      portal that lacks what protects it.
-    quotes:
-    - path: crates/seikika-cli/tests/package_pins.rs
-      line: 127
-      text: fn a_moved_tag_with_rearranged_files_is_refused() {
-    - path: crates/seikika-cli/tests/package_pins.rs
-      line: 145
-      text: fn install_renews_an_old_pin_and_frozen_only_warns() {
-    - path: crates/seikika-cli/tests/package_pins.rs
-      line: 232
-      text: fn a_lock_that_0_20_0_wrote_is_read_and_renewed() {
-    - path: crates/seikika-cli/tests/oci.rs
-      line: 721
-      text: fn the_mirror_serves_pinned_github_packages_and_is_untrusted() {
-    - path: crates/seikika-cli/tests/sql.rs
-      line: 340
-      text: >-
-        fn
-        restricted_child_fields_can_be_listed_but_cannot_decide_a_standard_or_preview()
-        {
-    - path: crates/seikika-cli/tests/serve.rs
-      line: 618
-      text: fn a_shared_portal_without_what_protects_it_does_not_start() {
-summary: >-
-  The program keeps its role, and what install accepts is tested with the
-  real program. I judged SQL by its tests and the code, not on a large
-  catalog.

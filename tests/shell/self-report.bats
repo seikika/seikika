@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/self-report.bats from the checkout root with Bash and standard Unix
+# tools. The suite exercises cargo, curl, git, python3, sha256sum, tar, zip. Exit 0 means every
+# case passed. Inspect the named case on failure.
 
 bats_require_minimum_version 1.5.0
 
@@ -173,4 +176,34 @@ SH
   [[ "$output" == *"Python oracle failed"* ]]
   [[ "$output" == *"No module named 'jsonschema'"* ]]
   [[ "$output" == *"--require-hashes -r"*"examples/reference-portal/tools/requirements.txt"* ]]
+}
+
+@test "a failed frozen install stops site regeneration before build or publish" {
+  printf '#!/bin/sh\necho "$*"\nexit 34\n' >"$BATS_TEST_TMPDIR/pnpm"
+  chmod +x "$BATS_TEST_TMPDIR/pnpm"
+  PATH="$BATS_TEST_TMPDIR:$PATH" run bash "$BATS_TEST_DIRNAME/../../scripts/regen-site-report.sh"
+  [ "$status" -eq 34 ]
+  [ "$output" = "install --frozen-lockfile" ]
+}
+
+@test "tool panels restore startup logging and stop when the portal exits before readiness" {
+  mkdir -p "$checkout/examples/tool-panels/catalog" "$SEIKIKA_BIN_DIR/examples"
+  cp "$repo/scripts/tool-panels-acceptance.sh" "$checkout/scripts/"
+  touch "$checkout/examples/tool-panels/seikika.yaml"
+  printf '#!/bin/sh\nexit 0\n' >"$SEIKIKA_BIN_DIR/cargo"
+  printf '#!/bin/sh\necho http://127.0.0.1:1\n' >"$SEIKIKA_BIN_DIR/examples/mock-tools"
+  cp "$SEIKIKA_BIN_DIR/examples/mock-tools" "$SEIKIKA_BIN_DIR/examples/mock-argocd"
+  cat >"$SEIKIKA_BIN_DIR/seikika" <<'MOCK'
+#!/bin/sh
+if [ "$1" = serve ]; then
+  echo "log level $RUST_LOG"
+  echo "http://127.0.0.1:1"
+  exit 27
+fi
+MOCK
+  printf '#!/bin/sh\nexit 7\n' >"$SEIKIKA_BIN_DIR/curl"
+  chmod +x "$SEIKIKA_BIN_DIR/"{cargo,seikika,curl,examples/mock-*}
+  run env PATH="$SEIKIKA_BIN_DIR:$PATH" RUST_LOG=error bash "$checkout/scripts/tool-panels-acceptance.sh"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"the portal did not become ready: log level info"* ]]
 }

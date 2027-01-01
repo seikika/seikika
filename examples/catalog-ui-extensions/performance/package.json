@@ -8,8 +8,8 @@
     "test": "node lighthouse.mjs"
   },
   "devDependencies": {
-    "lighthouse": "13.6.0",
-    "puppeteer-core": "25.16.0"
+    "lighthouse": "13.9.1",
+    "puppeteer-core": "26.3.0"
   },
   "engines": {
     "node": ">=24"

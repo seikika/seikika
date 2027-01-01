@@ -113,7 +113,8 @@ onMounted(async () => {
       </p>
       <CodeEditor id="fed-yaml" v-model="yaml" language="yaml" labelledby="fed-yaml-label" :problems="problems"
         height="min(72vh, 52rem)" />
-      <div class="fed-banner" :data-s="status === 'error' ? 'error' : ''" role="status" aria-live="polite">
+      <div class="fed-banner" :data-scenario="status === 'ready' && evaluated === yaml ? result.name : undefined"
+        :data-s="status === 'error' ? 'error' : ''" role="status" aria-live="polite">
         <template v-if="status === 'loading'">{{ message }}</template>
         <template v-else-if="status === 'error'">{{ message }}</template>
         <template v-else>

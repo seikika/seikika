@@ -6,6 +6,20 @@ pub use seikika_serve::manifest::manifest_from;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+/// Overlap compilation of the embedded schema with reading the portal from
+/// disk. Validation always requests the same OnceLock, even if spawning a
+/// worker is unavailable. Only the first load needs a worker.
+pub(crate) fn with_schema<T>(load: impl FnOnce() -> T) -> T {
+    static START: std::sync::Once = std::sync::Once::new();
+    std::thread::scope(|scope| {
+        START.call_once(|| {
+            let _ =
+                std::thread::Builder::new().spawn_scoped(scope, seikika_model::schema::manifest);
+        });
+        load()
+    })
+}
+
 /// A validated local portal and the state derived from its fixtures.
 pub struct Local {
     pub root: PathBuf,

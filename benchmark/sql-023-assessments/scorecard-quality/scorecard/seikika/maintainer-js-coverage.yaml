@@ -1,0 +1,75 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-js-coverage
+rubric: scorecard-quality
+subjectHash: 8aea40263faf
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:02Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      JavaScript line coverage is one question for the maintainer of
+      PackageJson. The node:test report must have a bounded percentage before
+      uncovered lines count.
+    quotes:
+    - &id004
+      path: .seikika/standards/coverage.yaml
+      line: 179
+      text: 'title: JavaScript line coverage'
+    - &id001
+      path: .seikika/standards/coverage.yaml
+      line: 205
+      text: entity.coverageTool == 'node:test' && entity.linePercent >= 0 &&
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      The node:test report must have a bounded percentage before uncovered
+      lines count.
+    quotes: &id002
+    - *id001
+    - &id003
+      path: .seikika/standards/coverage.yaml
+      line: 221
+      text: 'check: entity.uncoveredLineCount == 0'
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      An attractive rounded percentage cannot hide a single unexecuted line.
+      No assertion-quality claim follows from executing code.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For reported the proposed repair targets the input to the predicate. Run
+      the package's suite with node --test --experimental-test-coverage, as
+      .github/workflows/ci.yml already runs node --test..
+    quotes:
+    - path: .seikika/standards/coverage.yaml
+      line: 211
+      text: Run the package's suite with node --test --experimental-test-coverage,
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: Obtaining the report precedes complete line execution.
+    quotes:
+    - path: .seikika/standards/coverage.yaml
+      line: 199
+      text: 'levels: [bronze, silver]'
+    - *id003
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The node:test report must have a bounded percentage before uncovered
+      lines count. The fixture distribution includes bronze 3, none 1, silver
+      1. These are fixture results only.
+    quotes: [*id004, *id003]
+summary: >-
+  JavaScript line coverage. Obtaining the report precedes complete line
+  execution.

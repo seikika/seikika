@@ -1,0 +1,82 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:overview.study
+rubric: page-experience
+subjectHash: d999891302ce
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: unsure
+    reason: At both widths I could read that this report has no reader study. The local data had no
+      ratings or study artifact to inspect.
+    quotes:
+      - path: npm/report-ui/src/lib/routes.ts
+        line: 272
+        text: if (view === "study" && !D.readerEvidence) return "This report has no reader study. Open a
+          snapshot that includes study results.";
+      - path: npm/report-ui/src/views/ReaderEvidence.vue
+        line: 28
+        text: <h3>Reader ratings · out of four</h3>
+    suggestion: Use a report containing the actual study and compare the shown ratings and caveats
+      with its linked task evidence.
+    since: 2027-01-01
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: The startup warning covered incomplete totals. The first build showed current
+      engineering checks here. The revised message explicitly identifies the missing reader
+      evidence.
+    quotes:
+      - path: npm/report-ui/src/lib/routes.ts
+        line: 272
+        text: if (view === "study" && !D.readerEvidence) return "This report has no reader study. Open a
+          snapshot that includes study results.";
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: I followed Browse the catalog from the unavailable page by keyboard and pointer. It
+      opened the inventory. The explanation tells me which report I need to continue.
+    quotes:
+      - path: npm/report-ui/src/lib/routes.ts
+        line: 272
+        text: if (view === "study" && !D.readerEvidence) return "This report has no reader study. Open a
+          snapshot that includes study results.";
+      - path: npm/report-ui/src/components/NotFound.vue
+        line: 15
+        text: <p><a :href="hrefTo('overview')">Go to the overview</a>{{ " · " }}<a
+          :href="hrefTo('catalog')">Browse the catalog</a></p>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: “This report has no reader study” is plain and tells me why the ratings are absent. The
+      next sentence names the snapshot I need.
+    quotes:
+      - path: npm/report-ui/src/lib/routes.ts
+        line: 272
+        text: if (view === "study" && !D.readerEvidence) return "This report has no reader study. Open a
+          snapshot that includes study results.";
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: After opening the catalog I used Back. At both widths the requested address returned
+      with keyboard focus on Browse the catalog. This state offered no filters.
+    quotes:
+      - path: npm/report-ui/src/components/NotFound.vue
+        line: 15
+        text: <p><a :href="hrefTo('overview')">Go to the overview</a>{{ " · " }}<a
+          :href="hrefTo('catalog')">Browse the catalog</a></p>
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: The hosted report acknowledges the missing study. The evidence and ratings need a
+  publication containing them.

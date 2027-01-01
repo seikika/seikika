@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/gitlab-acceptance.bats from the checkout root with Bash and standard Unix
+# tools. The suite exercises bash, sed. Exit 0 means every case passed. Inspect the named case
+# on failure.
 
 setup() {
   driver="$BATS_TEST_TMPDIR/trap.sh"

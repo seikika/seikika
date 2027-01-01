@@ -1,0 +1,80 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/test-action-install.sh
+rubric: maintainer-shell-review
+subjectHash: 2fb8fb5fe4af
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:07Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. The test creates a local archive with a deliberately wrong
+      checksum and a temporary tool directory.
+    quotes:
+    - &id001
+      path: scripts/test-action-install.sh
+      line: 5
+      text: set -euo pipefail
+    - {path: scripts/test-action-install.sh, line: 8, text: work=$(mktemp -d)}
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The test creates a local archive with a deliberately wrong checksum and
+      a temporary tool directory.
+    quotes:
+    - path: scripts/test-action-install.sh
+      line: 9
+      text: trap 'rm -rf "$work"' EXIT
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke test-action-install.sh and which
+      setup it requires. Run scripts/test-action-install.sh from a checkout
+      with Bash, tar and xz. It supplies a
+    quotes:
+    - path: scripts/test-action-install.sh
+      line: 2
+      text: >-
+        # Run scripts/test-action-install.sh from a checkout with Bash, tar and
+        xz. It supplies a
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed test-action-install.sh through release-installer.bats. The
+      passing case checks “the action install smoke test catches an invalid
+      archive digest”. This covers the local boundary only.
+    quotes:
+    - path: tests/shell/release-installer.bats
+      line: 119
+      text: run bash "$BATS_TEST_DIRNAME/../../scripts/test-action-install.sh"
+    - path: tests/shell/release-installer.bats
+      line: 118
+      text: >-
+        @test "the action install smoke test catches an invalid archive digest"
+        {
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 45 lines of test-action-install.sh for disable directives.
+      None suppress a diagnostic. The maintained file list includes this path
+      in the warning-level check.
+    quotes:
+    - path: scripts/test-action-install.sh
+      line: 2
+      text: >-
+        # Run scripts/test-action-install.sh from a checkout with Bash, tar and
+        xz. It supplies a
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  The test creates a local archive with a deliberately wrong checksum and
+  a temporary tool directory.

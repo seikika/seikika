@@ -1,0 +1,85 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/repository-catalog
+rubric: maintainer-package-contract-review
+subjectHash: baaa0c4969e4
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:23Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      connector selects repository identities. The connector and instance
+      select records owned by a particular catalog source.
+    quotes:
+    - &id001
+      path: packages/repository-catalog/seikika-package.yaml
+      line: 6
+      text: 'connector:'
+    - path: packages/repository-catalog/seikika-package.yaml
+      line: 8
+      text: "description: Name of the portal's GitLab or GitHub connector entry."
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds connector to repository identities. Compare that
+      observable across implementations. The two CLIs each evaluated 2
+      assertions with no failures.
+    quotes:
+    - path: packages/repository-catalog/README.md
+      line: 11
+      text: '- package: packages/repository-catalog'
+    - path: packages/repository-catalog/README.md
+      line: 44
+      text: Before changing the pin, compare `connector` and repository identities.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The producer and instance need explicit identities to avoid merging
+      unrelated records.
+    quotes:
+    - path: packages/repository-catalog/seikika-package.yaml
+      line: 16
+      text: 'default: project'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to project
+      records from the configured connector. Compare defaults and results
+      before moving the pin. The two CLIs each evaluated 2 assertions with no
+      failures.
+    quotes:
+    - path: packages/repository-catalog/README.md
+      line: 43
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/repository-catalog/README.md
+      line: 45
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/repository-catalog/README.md
+      line: 49
+      text: >-
+        This check covers project records from the configured connector. Verify
+        other provider versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for repository identities.
+      Private projects outside the credential scope may be absent. Compare the
+      observed list with an independent roster.
+    quotes:
+    - path: packages/repository-catalog/README.md
+      line: 50
+      text: >-
+        Private projects outside the credential scope may be absent. Compare the
+        observed list with an independent roster.
+summary: >-
+  Checked repository-catalog against both CLIs. The two CLIs each
+  evaluated 2 assertions with no failures.

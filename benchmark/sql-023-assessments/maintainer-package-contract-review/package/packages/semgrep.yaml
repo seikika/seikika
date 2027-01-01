@@ -1,0 +1,89 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/semgrep
+rubric: maintainer-package-contract-review
+subjectHash: e60e59dbb682
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:23Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      config selects rules applied to the selected source. The configuration
+      selects the policy for Semgrep. Results identify findings in the target
+      tree.
+    quotes:
+    - &id001
+      path: packages/semgrep/seikika-package.yaml
+      line: 34
+      text: 'type: string'
+    - path: packages/semgrep/seikika-package.yaml
+      line: 35
+      text: "description: semgrep's `--config`, e.g. .semgrep/rules/no-raw-sql.yaml."
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds config to rules applied to the selected source.
+      Compare that observable across implementations. The two CLIs each
+      evaluated 3 assertions with no failures.
+    quotes:
+    - path: packages/semgrep/README.md
+      line: 38
+      text: >-
+        - package: github:seikika/seikika/packages/semgrep@<tag>   # or a
+        relative path
+    - path: packages/semgrep/README.md
+      line: 84
+      text: >-
+        Before changing the pin, compare `config` and rules applied to the
+        selected source.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The default target is the checkout. A policy must be selected by the
+      caller.
+    quotes:
+    - path: packages/semgrep/seikika-package.yaml
+      line: 38
+      text: 'default: .'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to Semgrep
+      configuration and findings. Compare defaults and results before moving
+      the pin. The two CLIs each evaluated 3 assertions with no failures.
+    quotes:
+    - path: packages/semgrep/README.md
+      line: 83
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/semgrep/README.md
+      line: 85
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/semgrep/README.md
+      line: 89
+      text: >-
+        This check covers Semgrep configuration and findings. Verify other
+        provider versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for rules applied to the
+      selected source. An unsupported language or excluded path may produce no
+      matches. Inspect scanned files separately.
+    quotes:
+    - path: packages/semgrep/README.md
+      line: 90
+      text: >-
+        An unsupported language or excluded path may produce no matches. Inspect
+        scanned files separately.
+summary: >-
+  Checked semgrep against both CLIs. The two CLIs each evaluated 3
+  assertions with no failures.

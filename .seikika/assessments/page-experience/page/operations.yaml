@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:operations
 rubric: page-experience
-subjectHash: 1d1767a76df0
+subjectHash: 0839777d0d04
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor:
   kind: agent
@@ -10,17 +10,16 @@ assessor:
 contributors:
   - operations-reviewer-7
   - Claude Code 0.21.0 release assessor
-  - Codex 0.21 release evidence reviewer
-at: 2027-01-01T15:10:52Z
+  - Codex independent portal reviewer
+at: 2027-01-01T17:49:24Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      I ran this portal with some tools missing and opened the page at 1280
-      and 390 pixels. It opens with the number of problems, and then names
-      each source that could not be read, why, and what is missing because of
-      it. Neither width scrolled sideways.
+      With some tools missing, the page began with 10 problems found at 1280
+      and 390 pixels, and then named each source that could not be read.
+      Neither width scrolled sideways.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
       line: 355
@@ -32,10 +31,9 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      Sources that could not be read, sources that delivered nothing so far
-      and sources that gave a warning were three separate statements. Each
-      said when it was last tried. Skipped test and coverage jobs were listed
-      as missing and not as empty.
+      Sources that failed, sources that delivered nothing so far and sources
+      with a warning are told apart. Each says what it affects and when it was
+      last tried.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
       line: 354
@@ -47,57 +45,54 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      For a source that could not be read, the page says to correct it where
-      the portal runs and names seikika doctor, which checks them all. Broken
-      links come with a count, three examples and the relation in the
-      configuration that makes them. The rest of those links is not listed.
+      The page says to correct a source where the portal runs and names
+      seikika doctor. The button for entities left out moved me to their
+      explanation, which says when to leave it and when to act. Broken links
+      come with a count and three examples, and not as a full list.
     suggestion: List all broken links, each with the entity that names it.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 367
-      text: >-
-        something to read, under <code>connectors</code> in the portal’s
-        <code>seikika.yaml</code>.
+      line: 355
+      text: Review entities left out of the catalog</button>
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 357
+      text: <code>seikika doctor</code> checks every connector at once.
   - criterion: plain-words
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      Some things were left out of the catalog, which can be meant, is still
-      hard to read. Sentences switch between things, items, entities and ids.
-      The one new sentence since the last review adds the word prefix, with no
-      example of one beside it. Errors of tools stand between the sentences as
-      they came, such as EOF while parsing a value. I read the new sentence in
-      the code and did not see it on the page.
+      The sentence on exclusions says what it means now, and the error of a
+      tool that fails is behind Connector diagnostic. The sentences that I saw
+      speak of entities. Four that appear less often still say items, and the
+      cause of a source that could not start is not folded away.
     suggestion: >-
-      Say entities in all the sentences about problems. Put the first id
-      beside a sentence about ids. Keep the error of a tool behind a
-      disclosure, below the sentence that says what to do.
-    since: 2026-12-27
+      Say entities in the four sentences that still say items, and fold the
+      cause of a source that could not start away like the others.
     quotes:
     - path: npm/ui/src/diagnostics.ts
       line: 3
       text: >-
-        Some items name others that are not in the catalog, so those links are
-        not shown.
+        Some entities link to entities missing from the catalog. Those links are
+        hidden.
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 362
+      text: <summary>Connector diagnostic</summary>
     - path: npm/ui/src/diagnostics.ts
       line: 14
       text: >-
         Some ids have another prefix than the permission model uses for their
         kind, so the portal hides those items.
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 393
-      text: which entities of a kind exist
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      I opened Which ones, and where with Enter and with the pointer at both
-      widths. It stayed open for the next six seconds while the page kept
-      reading, and closed when I asked.
+      I opened a connector diagnostic and the details of the broken links with
+      Enter. Both stayed open for five seconds while the page kept reading,
+      and closed when I asked, at both widths.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
       line: 371
       text: <KeptDetails :name="code" summary="Which ones, and where">
 summary: >-
-  The page starts with what is wrong and says what to do. Its words for
-  entities still change from one sentence to the next.
+  The page starts with what is wrong and says what to do, in words that an
+  operator can follow. Full lists of broken links are missing.

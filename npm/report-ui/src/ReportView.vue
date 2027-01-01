@@ -255,6 +255,13 @@ const headerFacts = computed(() => {
 });
 const MAILBOX = /^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/;
 const ownerLabel = computed(() => entity.value?.owner ? entityNamer(props.data)(entity.value.owner) : undefined);
+const rubricQuestions = computed(() => {
+  const item = entity.value;
+  if (item?.kind !== "Rubric") return undefined;
+  const detail = props.data.metaDetails?.[item.id];
+  return (props.data.rubrics?.[item.id] ??
+    (detail?.kind === "Rubric" ? props.data.rubrics?.[detail.name] : undefined))?.criteria;
+});
 const visibleSpec = computed(() => {
   const full = pageSpec.value;
   // Everybody knows what a team and a person are, and the field list repeats the page, except a person's.
@@ -268,8 +275,14 @@ const visibleSpec = computed(() => {
       : section.question?.replace(", and how is it doing?", entity.value?.kind === "Group" ? ", and who is on it?" : "?"),
     blocks: section.blocks?.filter(block => !("facts" in block && headerFacts.value.length) && !("about" in block && person)),
   })) } : full;
+  if (spec?.template === "model" && entity.value?.kind === "Rubric" && !pageExtension.value) {
+    // Readers opening a rubric need its questions before its own quality scores.
+    const own = spec.sections.find(section => section.id === "own");
+    if (own) return { ...spec, sections: [own, ...spec.sections.filter(section => section !== own)] };
+  }
   return spec && definition.value ? modelSections(spec,panel.value) : spec;
 });
+const compactCatalog = typeof matchMedia === "function" && matchMedia("(max-width: 600px)").matches;
 const draftFilters = ref<Query>();
 provide(standardFilters,draftFilters);
 watch(() => props.route, () => { draftFilters.value = undefined; });
@@ -296,7 +309,7 @@ const scoredBy = computed(() => {
 </script>
 
 <template>
-  <EntityConnections v-if="mapId && entity" :id="mapId" :key="mapId" :data="data" :summary="summary"
+  <EntityConnections v-if="mapId && entity" :id="mapId" :key="mapId" :filter="route.query?.q" :data="data" :summary="summary"
     :name="entity.title" :scope="route.query?.scope" :previous="previousMap" :origin="route.query?.entity" />
   <div v-else-if="entity" class="entity-shell" :class="{ 'has-roster': pageSpec && !goal }">
   <KindRoster v-if="pageSpec && !goal" :id="entity.id" :key="entity.kind" :data="data" :summary="summary" :kind="entity.kind" :role="rosterRole" />
@@ -308,6 +321,7 @@ const scoredBy = computed(() => {
     <template #header-actions><a class="sk-button" :href="entityMapHref(entity.id, route.query?.scope)">View connections</a></template>
     <template #breadcrumbs><EntityCrumbs :id="entity.id" :data="data" :summary="summary" /></template>
     <template #meta>
+      <p v-if="rubricQuestions?.length"><strong>First of {{ rubricQuestions.length }} criteria</strong><br />{{ rubricQuestions[0].question }}</p>
       <div v-if="goal" class="campaign-progress">
         <a :href="hrefTo(goal.meta ? 'campaigns?role=meta' : 'campaigns')">{{ goal.meta ? "Meta-standard campaigns" : "Campaigns" }}</a>
         <strong v-if="goal.plan"> · {{ goal.plan.met }} of {{ goal.plan.total }} meet the goal · target {{ goal.plan.target }}% · {{ goal.plan.needed ? fmt(goal.plan.needed) + " more needed" : "On target" }}</strong>
@@ -322,11 +336,11 @@ const scoredBy = computed(() => {
         <template v-if="workspace() && displayId !== entity.title"> · <code>{{ displayId }}</code></template>
         <span v-else-if="data.snapshot != null" class="asof"> · as of snapshot <code>{{ data.snapshot }}</code></span>
       </div>
-      <ItemChecks v-if="scoredBy.length && !decision && !definition" :id="entity.id" :data="data" :scope="route.query?.scope" />
+      <ItemChecks v-if="scoredBy.length && !decision && !definition && !rubricQuestions" :id="entity.id" :data="data" :scope="route.query?.scope" />
       <EntityLanguages :id="entity.id" :data="data" :kind="entity.kind" />
       <VerificationDecision v-if="decision" :result="decision" detail />
       <span v-if="goal && !data.publicCatalog && scoredBy.length">Campaign quality</span>
-      <EntityLevelChips v-if="!decision && !data.publicCatalog && !definition" :id="entity.id" :data="data" :summary="summary" :no-totals="Boolean(pageSpec)" />
+      <EntityLevelChips v-if="!decision && !data.publicCatalog && !definition && !rubricQuestions" :id="entity.id" :data="data" :summary="summary" :no-totals="Boolean(pageSpec)" />
     </template>
     <StandardViews v-if="definition" :id="standardId" :data="data" :def="definition" :query="route.query" model />
     <component :is="decision ? 'details' : 'div'" v-if="pageSpec && blockContext" :key="entity.id" ref="facts" class="entity-body" :class="{ 'projection-details': decision }">
@@ -344,6 +358,11 @@ const scoredBy = computed(() => {
         <template #before><slot :id="entity.id" name="entity-tools" :source="data.entitySources?.[entity.id]?.source" :snapshot="data.snapshot" /></template>
       </EntityBody>
     </component>
+    <section v-if="rubricQuestions && scoredBy.length" aria-label="Rubric quality">
+      <h3>Rubric quality</h3>
+      <ItemChecks :id="entity.id" :data="data" :scope="route.query?.scope" />
+      <EntityLevelChips v-if="!data.publicCatalog" :id="entity.id" :data="data" :summary="summary" :no-totals="Boolean(pageSpec)" />
+    </section>
     <EntityFacts v-if="!pageSpec" :id="entity.id" :data="data" :kind="entity.kind" />
     <CatalogLayout v-if="!pageSpec" :entity-id="entity.id" :kind="entity.kind">
       <template #context>
@@ -382,8 +401,8 @@ const scoredBy = computed(() => {
     </section>
   </div>
   <div v-else-if="catalogKind" class="view">
-    <component :is="workspace() ? 'details' : 'div'" class="report-advanced" :open="workspace() && expression ? true : undefined">
-    <summary v-if="workspace()">Filter with an expression</summary>
+    <component :is="workspace() || compactCatalog ? 'details' : 'div'" class="report-advanced" :open="expression ? true : undefined">
+    <summary v-if="workspace() || compactCatalog">Filter with an expression</summary>
     <form class="report-filters report-catalog-filter" @submit.prevent="submitFilter(draft)">
       <label>
         <span>CEL filter over <code>entity</code></span>
@@ -427,13 +446,13 @@ const scoredBy = computed(() => {
     <CheckHistory :key="data.portal" :data="data" />
   </div>
   <div v-else-if="overview && !data.publicCatalog && !data.sources && route.query?.view === 'network'" class="view">
-    <RelationshipPaths :key="route.query?.edge" :data="data" :selection="route.query?.edge" />
+    <RelationshipPaths :key="route.query?.edge" :data="data" :selection="route.query?.edge" :filter="route.query?.q" />
   </div>
   <div v-else-if="overview && data.readerEvidence && route.query?.view === 'study'" class="view">
     <ReaderEvidence :study="data.readerEvidence" />
   </div>
   <FederationSummary v-else-if="overview && !data.publicCatalog && data.publishedCards &&
-    (route.query?.view === 'practices' || route.query?.view === 'sources' || route.query?.source || compareFirst)"
+    (route.query?.view === 'practices' || route.query?.view === 'sources' || route.query?.source || (!route.query?.view && route.query?.card) || compareFirst)"
     :data="data" :query="route.query" :route="route.query?.source || route.query?.view === 'sources' ? route : undefined" />
   <div v-else-if="overview" class="view report-overview">
     <a v-if="data.publishedCards && !data.publicCatalog" :href="hrefTo('overview?view=practices' + (route.query?.scope ? '&scope=' + encodeURIComponent(route.query.scope) : ''))">Compare published checks</a>

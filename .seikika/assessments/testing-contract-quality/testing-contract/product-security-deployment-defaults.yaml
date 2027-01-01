@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: 050c194bbd67
+subjectHash: 582ddafde199
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -26,8 +26,8 @@ contributors:
   - Claude Code production readiness reviewer
   - Codex 0.20 startup review
   - Codex 0.21 panel release assessor
-  - Codex 0.21 release evidence reviewer
-at: 2027-01-01T15:10:52Z
+  - Codex
+at: 2027-01-01T17:49:24Z
 verdicts:
   - criterion: risk-coverage
     revision: 1

@@ -1,0 +1,88 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/repo-adoption
+rubric: maintainer-package-contract-review
+subjectHash: a588f0f72602
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:23Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      portalName selects which portal owns adoption. The portal identity binds
+      the adoption result to the consumer.
+    quotes:
+    - &id001
+      path: packages/repo-adoption/seikika-package.yaml
+      line: 6
+      text: 'portalName:'
+    - path: packages/repo-adoption/seikika-package.yaml
+      line: 8
+      text: >-
+        description: Local portal.name to receive this checkout's language
+        inventory.
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds portalName to which portal owns adoption. Compare that
+      observable across implementations. The two CLIs each evaluated 22
+      assertions with no failures.
+    quotes:
+    - path: packages/repo-adoption/README.md
+      line: 41
+      text: '- package: packages/repo-adoption'
+    - path: packages/repo-adoption/README.md
+      line: 181
+      text: >-
+        Before changing the pin, compare `portalName` and which portal owns
+        adoption.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The portal name must be supplied and review scope initially includes
+      every subject.
+    quotes:
+    - path: packages/repo-adoption/seikika-package.yaml
+      line: 11
+      text: 'default: "true"'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to Seikika
+      portal names. Compare defaults and results before moving the pin. The
+      two CLIs each evaluated 22 assertions with no failures.
+    quotes:
+    - path: packages/repo-adoption/README.md
+      line: 180
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/repo-adoption/README.md
+      line: 182
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/repo-adoption/README.md
+      line: 186
+      text: >-
+        This check covers Seikika portal names. Verify other provider versions
+        separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for which portal owns
+      adoption. Registration does not establish routine use. Verify the
+      current repository and review evidence.
+    quotes:
+    - path: packages/repo-adoption/README.md
+      line: 187
+      text: >-
+        Registration does not establish routine use. Verify the current
+        repository and review evidence.
+summary: >-
+  Checked repo-adoption against both CLIs. The two CLIs each evaluated 22
+  assertions with no failures.

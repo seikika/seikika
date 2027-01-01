@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:search
 rubric: page-experience
-subjectHash: 1d1767a76df0
+subjectHash: 0839777d0d04
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor:
   kind: agent
@@ -10,17 +10,16 @@ assessor:
 contributors:
   - search-reviewer-7
   - Claude Code 0.21.0 release assessor
-  - Codex 0.21 release evidence reviewer
-at: 2027-01-01T15:10:52Z
+  - Codex independent portal reviewer
+at: 2027-01-01T17:49:24Z
 verdicts:
 - criterion: answers-first
   revision: 1
   verdict: pass
   reason: >-
-    A search for seikika-api put the crate first at 1280 and 390 pixels,
-    above the files with that name in their path. The kind and a description
-    tell it from the module and the unit with the same title. Neither width
-    scrolled sideways.
+    A search for seikika-api put the crate first at 1280 and 390 pixels. The
+    kind and a description tell it from the module and the unit with the
+    same title. Neither width scrolled sideways.
   quotes:
   - path: npm/ui/src/components/PortalLiveView.vue
     line: 338
@@ -30,9 +29,8 @@ verdicts:
   verdict: pass
   reason: >-
     The page said that it shows the best 50 of 102 matches and how to narrow
-    them. For a name that nobody has, both sections said that nothing
-    matches. The code has another sentence for the time while sources are
-    still being read.
+    them, with the number for each kind. The code has another sentence for
+    the time while sources are still being read.
   quotes:
   - path: npm/ui/src/components/PortalLiveView.vue
     line: 326
@@ -53,39 +51,34 @@ verdicts:
       Try fewer or other words, or <a href="#catalog">browse the catalog</a>.
 - criterion: plain-words
   revision: 1
-  verdict: fail
+  verdict: pass
   reason: >-
-    The results use names and kinds that a contributor knows. The busy state
-    does not. I gave the page the answer that the server sends when somebody
-    has too many searches waiting. Both sections then had the heading
-    too-many-filters, although the reader had set no filter. The sentence
-    below it says what to do.
-  suggestion: >-
-    Use a heading such as Search is busy. Keep Retry beside it and leave the
-    server code in diagnostic details.
-  since: 2026-12-31
+    The results use names and kinds that a contributor knows. I gave the
+    page the answer that the server sends when somebody has too many
+    searches waiting. Both sections said Too many requests, asked me to wait
+    a few seconds and offered Retry. The internal code no longer shows.
   quotes:
-  - path: crates/seikika-api/src/turns.rs
-    line: 102
-    text: '"too-many-filters",'
   - path: npm/ui/src/components/PortalStatus.vue
     line: 34
-    text: <strong v-else>{{ result.body?.title ??
+    text: <strong v-else-if="result.status === 429">Too many requests</strong>
+  - path: npm/ui/src/components/PortalStatus.vue
+    line: 36
+    text: >-
+      <p v-if="result.status === 429">Wait a few seconds, then try again.</p>
 - criterion: keeps-place
   revision: 1
   verdict: pass
   reason: >-
     After I opened the first result and went back, the query was still there
-    and the focus was on the same link. This held for Enter and the pointer,
-    at both widths. I read in the code that the chosen kind is kept too, and
-    did not try it this time.
+    and the focus was on the same link, for Enter and the pointer at both
+    widths. I read in the code that the chosen kind is kept too.
   quotes:
   - path: npm/ui/src/components/PortalLiveView.vue
     line: 289
     text: onlyKind.value = history.state?.kept?.["search kind"] ?? "";
-  - path: npm/ui/src/components/PortalStatus.vue
-    line: 16
-    text: onUnmounted(() => giveBack?.(props.next));
+  - path: npm/report-ui/src/ReportApp.vue
+    line: 558
+    text: 'link.focus({ preventScroll: true });'
 summary: >-
-  A name leads to the right entity at both widths. A busy search still
-  shows an internal code as its heading.
+  A name leads to the right entity at both widths, and a busy search says
+  to wait.

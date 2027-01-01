@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/chart.bats from the checkout root with Bash and standard Unix tools. The
+# suite exercises helm, python3. Exit 0 means every case passed. Inspect the named case on
+# failure.
 
 setup() {
   # GitHub's runners have Helm. Elsewhere, also under ci-local.py, a missing Helm is a skipped test.

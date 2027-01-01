@@ -1,0 +1,81 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:overview.practices
+rubric: page-experience
+subjectHash: 3daa25194a78
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: unsure
+    reason: I requested published practices at 1280 and 390. The notice now explains the absence of
+      checks to compare. I saw no cross-project results on which to judge ordering.
+    quotes:
+      - path: npm/report-ui/src/lib/routes.ts
+        line: 276
+        text: return "This report has no published checks to compare. Open a federation report to see
+          its sources.";
+      - path: npm/report-ui/src/views/FederationSummary.vue
+        line: 98
+        text: "<h2>{{ checks ? 'Compare published checks' : 'What did the checks find?' }}</h2>"
+    suggestion: Open actual publications with unequal coverage and compare the first rows with
+      source-level counts.
+    since: 2027-01-01
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: I checked the loading warning, then compared this view with the sources selector. Both
+      now identify a missing federation instead of showing local check counts as a comparison.
+    quotes:
+      - path: npm/report-ui/src/lib/routes.ts
+        line: 276
+        text: return "This report has no published checks to compare. Open a federation report to see
+          its sources.";
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: I followed Browse the catalog from the unavailable page by keyboard and pointer. It
+      opened the inventory. The explanation tells me which report I need to continue.
+    quotes:
+      - path: npm/report-ui/src/lib/routes.ts
+        line: 276
+        text: return "This report has no published checks to compare. Open a federation report to see
+          its sources.";
+      - path: npm/report-ui/src/components/NotFound.vue
+        line: 15
+        text: <p><a :href="hrefTo('overview')">Go to the overview</a>{{ " · " }}<a
+          :href="hrefTo('catalog')">Browse the catalog</a></p>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: “No published checks to compare” is understandable on either screen. The absent
+      comparison rows leave the vocabulary for skipped results untested.
+    quotes:
+      - path: npm/report-ui/src/lib/routes.ts
+        line: 276
+        text: return "This report has no published checks to compare. Open a federation report to see
+          its sources.";
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: After opening the catalog I used Back. At both widths the requested address returned
+      with keyboard focus on Browse the catalog. This state offered no filters.
+    quotes:
+      - path: npm/report-ui/src/components/NotFound.vue
+        line: 15
+        text: <p><a :href="hrefTo('overview')">Go to the overview</a>{{ " · " }}<a
+          :href="hrefTo('catalog')">Browse the catalog</a></p>
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: The comparison entry now explains the need for published checks. Differences in
+  coverage remain untested.

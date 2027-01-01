@@ -53,3 +53,14 @@ Authoring a further package: [package-author-sdlc.md](../../docs/design/package-
 (CEL: no `join()`, use `.map`; consumer pin = git tag that contains the package).
 
 Test the package with `seikika test packages/github-actions/tests`.
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `p90Seconds` and latency and failure thresholds.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/github-actions/tests` and inspect the 12 fixture checks.
+This check covers GitHub Actions workflow runs. Verify other provider versions separately.
+Jobs that never reached a decision cannot demonstrate reliability. Verify branch selection and sample size.

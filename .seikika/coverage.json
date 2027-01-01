@@ -3,6 +3,7 @@
   "portal": "seikika",
   "fileTypeReviewExclude": ["experiments/**"],
   "fileTypeReviews": {
+    "SHA256SUMS": "The SQL release audit uses a GNU coreutils checksum manifest. The rust job in ci.yml compares the sorted inventory of 163 YAML records with the manifest paths and runs sha256sum --check --strict. A changed record fails digest validation and a missing or extra path fails the inventory comparison. Review the evidence at its recorded revision before accepting a replacement manifest.",
     ".lean": "mise run openclausespec:proof checks the standalone models with Lean 4.19.0 (Apache-2.0) and treats warnings as errors. CI checks changes to the proof and the model it describes. The models state their own assumptions. Reference tests check the Python implementation separately.",
     ".ini": "Vale reads .vale.ini for check:writing and test:writing. CI exercises the selected profiles against real paths. Review other INI consumers separately.",
     ".cfg": "The high-availability example ships one HAProxy configuration (examples/high-availability/haproxy.cfg). haproxy -c accepts it and rejects a misspelled keyword (HAProxy 2.8.30, run by hand). The example also served traffic through HAProxy 3.2 while instances were stopped. CI does not run either check, so repeat haproxy -c after an edit. Review other .cfg formats separately.",

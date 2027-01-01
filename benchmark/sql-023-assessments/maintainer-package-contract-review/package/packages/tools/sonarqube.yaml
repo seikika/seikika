@@ -1,0 +1,95 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/tools/sonarqube
+rubric: maintainer-package-contract-review
+subjectHash: 77d8175cef1b
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:24Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      select selects quality gate and analysis measures. A project key is
+      meaningful regardless of the HTTP client.
+    quotes:
+    - &id001
+      path: packages/tools/sonarqube/seikika-package.yaml
+      line: 21
+      text: 'type: string'
+    - path: packages/tools/sonarqube/seikika-package.yaml
+      line: 23
+      text: has(entity.annotations) && 'sonarqube.org/project-key' in
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds select to quality gate and analysis measures. Compare
+      that observable across implementations. Both CLIs loaded the minimal
+      include. There are no fixture assertions here. Use the panel acceptance
+      suite to check requests.
+    quotes:
+    - path: packages/tools/sonarqube/README.md
+      line: 12
+      text: '- package: github:seikika/seikika/packages/tools/sonarqube@REVISION'
+    - path: packages/tools/sonarqube/README.md
+      line: 35
+      text: >-
+        Before changing the pin, compare `select` and quality gate and analysis
+        measures.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: unsure
+    reason: >-
+      The panel starts on Component entities. Its public facet controls access
+      within the visible catalog. Review this against the upstream account’s
+      permissions. A shared account can read more than individual viewers.
+      Actual visibility depends on the deployment.
+    quotes:
+    - path: packages/tools/sonarqube/seikika-package.yaml
+      line: 49
+      text: 'type: string'
+    - *id001
+    suggestion: >-
+      Test a viewer without upstream access before publishing this facet. Use
+      an owner or operator facet for restricted results.
+    since: 2027-01-01
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to SonarQube
+      Community Build 26.12. Compare defaults and results before moving the
+      pin. Both CLIs loaded the minimal include. There are no fixture
+      assertions here. Use the panel acceptance suite to check requests.
+    quotes:
+    - path: packages/tools/sonarqube/README.md
+      line: 34
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/tools/sonarqube/README.md
+      line: 36
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/tools/sonarqube/README.md
+      line: 41
+      text: >-
+        This check covers SonarQube Community Build 26.12. Verify other provider
+        versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for quality gate and analysis
+      measures. The latest analysis can predate the change. Compare revisions
+      before relying on the gate.
+    quotes:
+    - path: packages/tools/sonarqube/README.md
+      line: 42
+      text: >-
+        The latest analysis can predate the change. Compare revisions before
+        relying on the gate.
+summary: >-
+  Checked sonarqube against both CLIs. Both CLIs loaded the minimal
+  include. There are no fixture assertions here. Use the panel acceptance
+  suite to check requests.

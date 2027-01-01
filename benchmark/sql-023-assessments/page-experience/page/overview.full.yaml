@@ -1,0 +1,99 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:overview.full
+rubric: page-experience
+subjectHash: f74aba9ede2f
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: I opened the full view at 1280 and 390. The status identified the weakest track and the
+      repository level. Later the report named Third-party actions pinned as the reason bronze
+      was the ceiling.
+    quotes:
+      - path: npm/report-ui/src/ReportView.vue
+        line: 460
+        text: <Briefing v-if="!data.publicCatalog && brief.sum.total" v-model:inventory="printInventory"
+          :brief="brief" :data="work.data"
+      - path: npm/report-ui/src/ReportView.vue
+        line: 466
+        text: <GroupStandings v-if="!compact" :data="data" :summary="summary" />
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 76
+        text: <div>Checks passed<small>{{ fmt(brief.sum.pass) }} of {{ fmt(brief.sum.total)
+          }}</small></div>
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: I compared the loading warning and snapshot 85 with the check map. Its 9,901 checks
+      included 9,245 passed, 371 failed, 152 not run, 131 not assessed and two waived.
+    quotes:
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 80
+        text: <p>One result per rule and entity across {{ plural(brief.rows.length, 'scorecard') }}.
+          Entities that a scorecard does not apply to are left out. <template
+          v-if="brief.sum.unknown">“Not run” stays in the count because the check applies but
+          its evidence is missing.</template></p>
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 81
+        text: '<p v-if="silent.length">{{ plural(silent.length, "scorecard") }} {{ silent.length === 1 ?
+          "has" : "have" }} no results yet and {{ silent.length === 1 ? "is" : "are" }} not
+          counted:'
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: I clicked the 371 failed tally and repeated with Enter. It opened the check map with
+      failures selected. The catalog section also led to seikika-action-playground.
+    quotes:
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 76
+        text: <div>Checks passed<small>{{ fmt(brief.sum.pass) }} of {{ fmt(brief.sum.total)
+          }}</small></div>
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 106
+        text: <p v-if="focus"><a class="investigate" :href="mapHref({scope}, brief.lead.name, priority,
+          focus[0])">{{ action[priority] }} “{{ ruleTitle(brief.lead.name, focus[0]) }}” in {{
+          title(data, brief.lead.name) }} · {{ plural(focus[1].length, 'entity', 'entities') }}
+          →</a></p>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: I read the explanation of one result per rule and entity. “Not run” and “Not assessed”
+      remained separate counts and the status explained what capped the repository level.
+    quotes:
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 80
+        text: <p>One result per rule and entity across {{ plural(brief.rows.length, 'scorecard') }}.
+          Entities that a scorecard does not apply to are left out. <template
+          v-if="brief.sum.unknown">“Not run” stays in the count because the check applies but
+          its evidence is missing.</template></p>
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 87
+        text: <p>Its level appears here once the sources have been read.</p>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: I searched for Crate in the full report and opened seikika-action-playground while a
+      source was unread. Back restored Crate and put focus on that crate in the same section.
+    quotes:
+      - path: npm/report-ui/src/views/CatalogKinds.vue
+        line: 212
+        text: "<CollectionView v-model:layout=\"layout\" :query=\"query\" noun=\"kinds\"
+          :shown=\"view.shown\" :total=\"view.total\" :search-label=\"preview ? 'Search kinds or
+          entities, scorecards and rules' : 'Search kinds or entities'\"
+          @update:query=\"changed\">"
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: The continuous report ties the repository rating to its weakest standard and reconciles
+  the outcome totals with the check map.

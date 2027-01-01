@@ -1,0 +1,85 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/sre
+rubric: maintainer-package-contract-review
+subjectHash: 5b358ee6c7a1
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:23Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      freshness selects the maximum age of service observations. The freshness
+      interval constrains an observation and is independent of the metric
+      query.
+    quotes:
+    - &id001
+      path: packages/sre/seikika-package.yaml
+      line: 26
+      text: 'freshness:'
+    - path: packages/sre/seikika-package.yaml
+      line: 29
+      text: 'description: Refresh interval for the health evidence connector.'
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds freshness to the maximum age of service observations.
+      Compare that observable across implementations. The two CLIs each
+      evaluated 6 assertions with no failures.
+    quotes:
+    - path: packages/sre/README.md
+      line: 18
+      text: '- package: github:seikika/seikika/packages/sre@<tag>'
+    - path: packages/sre/README.md
+      line: 99
+      text: >-
+        Before changing the pin, compare `freshness` and the maximum age of
+        service observations.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      Production, critical service status and five minutes favor current
+      evidence. The caller supplies the service and producer.
+    quotes:
+    - {path: packages/sre/seikika-package.yaml, line: 28, text: 'default: 5m'}
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to SRE
+      observation records. Compare defaults and results before moving the pin.
+      The two CLIs each evaluated 6 assertions with no failures.
+    quotes:
+    - path: packages/sre/README.md
+      line: 98
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/sre/README.md
+      line: 100
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/sre/README.md
+      line: 104
+      text: >-
+        This check covers SRE observation records. Verify other provider
+        versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for the maximum age of service
+      observations. A missing health observation cannot establish
+      availability. Review age and burn independently.
+    quotes:
+    - path: packages/sre/README.md
+      line: 105
+      text: >-
+        A missing health observation cannot establish availability. Review age
+        and burn independently.
+summary: >-
+  Checked sre against both CLIs. The two CLIs each evaluated 6 assertions
+  with no failures.
