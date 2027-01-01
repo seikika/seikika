@@ -1,0 +1,31 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: sql
+  title: SQL readiness
+  owner: group:maintainers
+  seikika: "0.1"
+include: [standards.yaml]
+tracks:
+  - name: evidence
+    title: Evidence
+    owner: group:maintainers
+    description: Decide when to halt an SQL rollout on missing evidence or unsafe reads.
+    links:
+    - title: SQL rollout procedure
+      url: https://github.com/seikika/seikika/blob/main/docs/design/sql-readiness.md
+connectors:
+  - name: probes
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      localOnly: true
+      jobs:
+        - name: sql-readiness
+          command: [target/debug/examples/sql_readiness]
+          kinds: [probe]
+          parse: ndjson
+    records: [probe]
+    refresh: {probe: [external_ids]}
+    freshness: {probe: 1h}
+tests: [checks.test.yaml]

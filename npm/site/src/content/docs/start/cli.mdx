@@ -6,6 +6,7 @@ sidebar:
 draft: false
 ---
 
+import AvailableDocs from '../../../components/AvailableDocs.astro';
 import CliReference from '../../../components/CliReference.vue';
 import { loadCliCatalog } from '../../../lib/cli-describe';
 
@@ -16,3 +17,55 @@ Look up a command, its flags, and the Model Context Protocol (MCP) tool it calls
 Run `seikika --version` and use `seikika COMMAND --help` for the options your installation supports. See [Install Seikika](/start/install/) to get the CLI or the [HTTP API reference](/users/api/) to call a portal from an HTTP client.
 
 <CliReference commands={catalog.commands} client:load />
+
+<AvailableDocs sourceFiles={['crates/seikika-cli/src/sql/session.rs']}>
+
+<h2 id="sql">Query a Git checkout</h2>
+
+From a Git checkout, count the paths in its index. This query needs no
+credentials or portal. The zero request budget prevents HTTP reads.
+
+```sh
+seikika sql --budget 0 --workspace . 'SELECT count(*) AS tracked FROM workspace.files'
+```
+
+Look for the count under `rows[0].tracked`, with `http_reads` set to 0 and
+`incomplete` set to false. Untracked files do not count. If the command is
+missing, run `seikika --version`. The `sql` command requires 0.22.0 or later.
+
+<h2 id="sql-migration">Move a saved SQL check to DataFusion</h2>
+
+Use this procedure if you have a capture from the prerelease SQLite command.
+Run `seikika sql --help` first. If it lacks `--migrate`, use the checkout
+build that includes the [migration tests](https://github.com/seikika/seikika/blob/main/crates/seikika-cli/tests/sql.rs).
+
+Keep the old binary and original file together. Replay a trusted capture
+with `seikika sql --replay FILE`. If the JSON result matches, you can keep
+using that file. A failed standard still returns exit code 1.
+
+This example uses Bash at the root of a Seikika checkout with a built CLI.
+The fixture uses SQLite's `ifnull`. Replace it with `coalesce` and write the
+result to a new private directory.
+
+```bash
+export PATH="$PWD/target/debug:$PATH"
+old=crates/seikika-cli/tests/fixtures/sqlite-v1.json
+new=$(mktemp -d)/check.json
+sql="SELECT 'repository:payments-api' AS subject, coalesce(NULL,1) AS passed"
+seikika sql --migrate "$old" --capture "$new" "$sql"
+seikika sql --replay "$new"
+```
+
+Both commands should return `offline: true`, zero HTTP reads and a passing
+`legacy` check. Try replacing 1 with 0 and choose another new filename.
+The CLI should exit with code 2 and leave that file absent. If results
+differ, check aliases, casts and row order before changing a standard.
+A match verifies this snapshot only.
+
+For several reads of the same inputs, use `--batch` with a JSON array of
+queries. For an existing Zero ETL tool, use `--source` with a trusted command
+definition. The program runs with your local permissions. The
+[SQL guide](https://github.com/seikika/seikika/blob/main/crates/seikika-cli/README.md)
+covers source permissions, budgets and federated reads.
+
+</AvailableDocs>

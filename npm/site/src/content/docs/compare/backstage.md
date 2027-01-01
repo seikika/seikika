@@ -21,12 +21,12 @@ Backstage is an open-source framework for composing a portal application with pl
 |---|---|---|
 | Catalog | `catalog-info.yaml`, catalog providers, and a standard entity model | Portal-defined kinds and fields populated by connectors |
 | Configuration | A TypeScript application, plugins, and `app-config` | A portal manifest and versioned packages |
-| Developer workflows | Software Templates, TechDocs, and plugins | Repository reports, scorecards, and configured self-service actions. From 0.20, an action [creates a repository from a template](/operators/create-service/) on GitHub. In the Next edition, it can also [run a Backstage template file](https://seikika.com/next/operators/backstage-templates/) |
-| Documentation | TechDocs builds sites with MkDocs. API pages support OpenAPI, AsyncAPI, and GraphQL | Seikika 0.20 displays [TechDocs folders and OpenAPI files](/operators/documentation/) without a build. MkDocs plugins do not run |
-| Kubernetes | The plugin shows a component's workloads, logs and metrics, and reads clusters when a page opens | Seikika 0.20 shows [a component's workloads](/operators/kubernetes/) from the same annotations, with events, current CPU and memory use, and logs if the operator allows them. It has no shell |
-| Sign-in | A sign-in page with built-in providers and resolvers | A proxy or identity provider in front of the portal, which checks its token. From 0.20, the portal [signs people in](/operators/browser-sign-in/) with one OpenID Connect provider |
+| Developer workflows | Software Templates, TechDocs, and plugins | Repository reports, scorecards, and configured self-service actions. An action [creates a repository from a template](/operators/create-service/) on GitHub. It can also [run a Backstage template file](/operators/backstage-templates/) |
+| Documentation | TechDocs builds sites with MkDocs. API pages support OpenAPI, AsyncAPI, and GraphQL | Seikika displays [TechDocs folders and OpenAPI files](/operators/documentation/) without a build. MkDocs plugins do not run |
+| Kubernetes | The plugin shows a component's workloads, logs and metrics, and reads clusters when a page opens | Seikika shows [a component's workloads](/operators/kubernetes/) from the same annotations, with events, current CPU and memory use, and logs if the operator allows them. It has no shell |
+| Sign-in | A sign-in page with built-in providers and resolvers | A proxy or identity provider in front of the portal, which checks its token. The portal [signs people in](/operators/browser-sign-in/) with one OpenID Connect provider |
 | Permissions | A policy written in TypeScript | An OpenFGA authorization model with tests |
-| Integrations | A broad plugin and provider ecosystem | First-party connectors and a protocol for custom connectors. Seikika 0.20 shows [builds, incidents, errors and code quality](/operators/tool-panels/) from twelve tools on the pages of a component and its team, and a tech radar. Few of the other plugins have an equivalent |
+| Integrations | A broad plugin and provider ecosystem | First-party connectors and a protocol for custom connectors. Seikika shows [builds, incidents, errors and code quality](/operators/tool-panels/) from twelve tools on the pages of a component and its team, and a tech radar. Few of the other plugins have an equivalent |
 | Deployment | Build, configure, and run the portal app | Run the CLI for one repo or deploy a shared service with Postgres |
 
 See [Backstage's feature overview](https://backstage.io/docs/overview/what-is-backstage/), [Backstage deployment docs](https://backstage.io/docs/deployment/), and [Build a portal](/operators/).
@@ -42,9 +42,9 @@ Choose Backstage when your teams rely on templates with scaffolder actions of yo
 
 ## Move the catalog to Seikika
 
-[Move from Backstage to Seikika](/operators/migrate-from-backstage/) takes one Backstage catalog from import to cutover. From 0.20, a portal can [read the catalog files itself](/operators/catalog-files/). Clients that call Backstage's catalog API can keep calling it, because Seikika [answers the same API for reads](/connectors/backstage/surface/).
+[Move from Backstage to Seikika](/operators/migrate-from-backstage/) takes one Backstage catalog from import to cutover. A portal can [read the catalog files itself](/operators/catalog-files/). Clients that call Backstage's catalog API can keep calling it, because Seikika [answers the same API for reads](/connectors/backstage/surface/).
 
-Plugins, sign-in providers and permission policies do not carry over. In the latest release you rebuild templates as [self-service actions](/operators/actions/). The Next edition [runs template files that publish to GitHub](https://seikika.com/next/operators/backstage-templates/). You rebuild policies as an [authorization model](/operators/access/), and sign-in with a proxy or [an identity provider](/operators/browser-sign-in/). Seikika 0.20 [reads TechDocs folders as they are](/operators/documentation/), without MkDocs plugins.
+Plugins, sign-in providers and permission policies do not carry over. Seikika can [run supported Backstage templates](/operators/backstage-templates/). Check which steps it supports before you migrate. For other workflows, configure [self-service actions](/operators/actions/). You rebuild policies as an [authorization model](/operators/access/), and sign-in with a proxy or [an identity provider](/operators/browser-sign-in/). Seikika [reads TechDocs folders as they are](/operators/documentation/), without MkDocs plugins.
 
 ## Compare the effort to set up a portal
 

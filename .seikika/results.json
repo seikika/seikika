@@ -3332,6 +3332,9 @@
         },
         "level": "bronze"
       },
+      "benchmark:sql-operator": {
+        "level": "gold"
+      },
       "benchmark:standard-skills": {
         "failing": {
           "sound-method": 1
@@ -4343,6 +4346,9 @@
       "dependency:cargo:crypto_box": {
         "level": "gold"
       },
+      "dependency:cargo:datafusion": {
+        "level": "gold"
+      },
       "dependency:cargo:docker_credential": {
         "level": "gold"
       },
@@ -5176,6 +5182,9 @@
       "doc:docs/design/source-of-truth.md": {
         "level": "silver"
       },
+      "doc:docs/design/sql-readiness.md": {
+        "level": "silver"
+      },
       "doc:docs/design/standard-rebellion.md": {
         "level": "silver"
       },
@@ -5327,6 +5336,9 @@
         "level": "silver"
       },
       "doc:examples/fixture-sensitivity/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/github-fleet/README.md": {
         "level": "silver"
       },
       "doc:examples/github-org-federation/README.md": {
@@ -5596,6 +5608,9 @@
       "doc:experiments/spec-ab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/sql-operator/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/standard-skills/README.md": {
         "level": "silver"
       },
@@ -5722,6 +5737,9 @@
       "example:examples/cloudflare-containers/production-monitor/README.md": {
         "level": "gold"
       },
+      "example:examples/cloudflare-containers/sql-staging/README.md": {
+        "level": "gold"
+      },
       "example:examples/cncf-portfolio/README.md": {
         "level": "gold"
       },
@@ -5753,6 +5771,9 @@
         "level": "gold"
       },
       "example:examples/fixture-sensitivity/README.md": {
+        "level": "gold"
+      },
+      "example:examples/github-fleet/README.md": {
         "level": "gold"
       },
       "example:examples/github-org-federation/README.md": {
@@ -6188,6 +6209,9 @@
         "level": "gold"
       },
       "example:experiments/spec-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/sql-operator/README.md": {
         "level": "gold"
       },
       "example:experiments/standard-skills/README.md": {
@@ -7259,6 +7283,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/federate-actions.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/github-agentic-workflows.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/how-it-works.mdx": {
@@ -8446,6 +8473,9 @@
         "level": "gold"
       },
       "task:mise:test:shell": {
+        "level": "gold"
+      },
+      "task:mise:test:sql": {
         "level": "gold"
       },
       "task:mise:test:starter-portal": {
@@ -14325,6 +14355,9 @@
           "exercised": 1
         },
         "level": "bronze"
+      },
+      "command:sql": {
+        "level": "silver"
       },
       "command:template-import": {
         "level": "silver"

@@ -96,10 +96,10 @@ portal:
   name: acme
   title: Acme developer portal
   owner: group:default/platform
-  seikika: "0.21"
+  seikika: "0.22"
 
 include:
-  - package: github:seikika/seikika/packages/backstage@v0.21.0
+  - package: github:seikika/seikika/packages/backstage@v0.22.0
 
 connectors:
   - name: backstage

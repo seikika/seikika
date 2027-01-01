@@ -108,7 +108,7 @@ export default defineConfig({
               'operators/secrets', 'operators/actions', ...(showTemplates ? ['operators/create-service'] : []), ...(showBackstageTemplates ? ['operators/backstage-templates'] : []), 'operators/federate-actions',
               ...(showNotifications ? ['operators/notifications'] : []),
               'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
-              'operators/compiled-skills/playground', 'operators/assessments',
+              'operators/compiled-skills/playground', 'operators/assessments', 'operators/github-agentic-workflows',
               'operators/surfaces', ...(showCatalogFiles ? ['operators/catalog-files'] : []),
               ...(showCodeHosts ? ['operators/code-hosts'] : []),
               ...(showBackstageMove ? ['operators/how-it-works', 'operators/migrate-from-backstage'] : []),

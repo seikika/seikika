@@ -46,6 +46,12 @@
         },
         "level": "bronze"
       },
+      "source:scripts/check-sql-readiness.mjs": {
+        "failing": {
+          "converted": null
+        },
+        "level": "silver"
+      },
       "source:scripts/check-ui-packages.mjs": {
         "failing": {
           "converted": null

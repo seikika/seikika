@@ -1,0 +1,80 @@
+apiVersion: seikika.com/v1alpha1
+portal: {name: fleet, owner: group:platform, seikika: "0.20"}
+connectors:
+  - name: drills
+    package: builtin:runner
+    runtime: in-image
+    records: [snapshot]
+kinds:
+  - name: Service
+    identityFrom: [connector:drills]
+    sources: {default: [connector:drills]}
+    fields:
+      hash: {type: string}
+      revision: {type: string}
+      ci: {type: string}
+      restore: {type: string}
+      incident: {type: string}
+      test: {type: string}
+      runbook: {type: string}
+    map:
+    - from: drills/snapshot
+      id: "'service:' + record.repo"
+      set: >-
+        {'hash': record.hash, 'revision': record.revision, 'ci': record.ci,
+         'restore': record.restore, 'incident': record.incident,
+         'test': record.test, 'runbook': record.runbook}
+tracks: [{name: reliability, title: Service reliability, owner: group:platform}]
+scorecards:
+  - name: readiness
+    kind: Service
+    owner: group:platform
+    title: Release checks
+    description: Check CI and recovery for the selected revision of every service.
+    track: reliability
+    levels: [ready]
+    rules:
+    - name: tested
+      level: ready
+      check: "entity.ci == 'unknown' ? null : entity.ci == 'success'"
+      evidence: "[entity.revision, entity.ci]"
+      rationale: A run for a different commit leaves this change untested.
+      fix: Rerun the required suite on the selected commit and resolve failures.
+    - name: restored
+      level: ready
+      check: "entity.restore == 'unknown' ? null : entity.restore == 'equal'"
+      evidence: "[entity.revision, entity.restore]"
+      rationale: A successful restore job can still lose data.
+      fix: Compare the recovered bytes with the source and rerun the drill.
+campaigns:
+  - name: release-checks
+    owner: group:platform
+    track: reliability
+    title: Check every service
+    includes: [{scorecard: readiness, atLeast: ready}]
+rubrics:
+  - name: response
+    kind: Service
+    criteria:
+    - name: regression
+      revision: 1
+      evidenceFields: [incident, test, ci]
+      question: Does the test exercise the incident and assert the affected outcome?
+      guidance: Compare the trigger and assertion. Use unsure when evidence is missing.
+      examples:
+      - verdict: pass
+        case: Retry a timed-out charge and assert a single debit.
+      - {verdict: fail, case: Check only that the first charge succeeds.}
+    - name: cutover
+      revision: 1
+      evidenceFields: [runbook, restore]
+      question: >-
+        Can an operator decide whether to switch traffic and recover from a
+        mismatch?
+      guidance: >-
+        Look for a data check before switching and a safe fallback. Use unsure
+        for missing instructions.
+      examples:
+      - verdict: pass
+        case: Check restored balances and keep the old primary on mismatch.
+      - {verdict: fail, case: Switch traffic as soon as the job exits.}

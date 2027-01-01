@@ -1,12 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: 14203145a4f4
+subjectHash: b18745199bd5
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor:
-  kind: agent
-  name: Codex 0.21 release evidence reviewer
-  model: gpt-6
+assessor: {kind: agent, name: Codex 0.22 release assessor, model: GPT-6}
 contributors:
   - Claude Code 0.21.0 release assessor
   - Claude Code 0.20.0 release assessor
@@ -26,125 +23,109 @@ contributors:
   - Claude Code production readiness reviewer
   - Codex 0.20 startup review
   - Codex 0.21 panel release assessor
-at: 2026-12-31T03:34:02Z
+  - Codex 0.21 release evidence reviewer
+at: 2026-12-31T16:38:34Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      Readers must see an authorized snapshot or a refusal. The concurrency
-      suite stalls publication, changes grants and probes replicas under
-      revocation. The panel tests cover hidden ownership. The new batch
-      assertions also check two projections against a shared snapshot and
-      require a hidden field to be absent.
+      The PostgreSQL test holds an ingest write open, starts a second writer
+      and checks that the watermark stays behind the uncommitted version. The
+      second writer can block. M3 challenges entity visibility during
+      revocation and tests a restricted SQL reader across two child endpoints.
     quotes:
-    - path: crates/seikika-serve/tests/authz.rs
-      line: 2509
-      text: assert_eq!(get(&of("/runs"), "erin").await.0, 404);
-    - path: crates/seikika-serve/tests/authz.rs
-      line: 2569
-      text: '"restricted" => assert_eq!(body["items"]["redacted"], true),'
     - path: crates/seikika-store/tests/publication.rs
       line: 68
       text: async fn watermark_covers_every_committed_writer() {
     - path: crates/seikika-store/tests/publication.rs
-      line: 151
-      text: async fn publication_head_and_permissions_advance_atomically() {
+      line: 131
+      text: assert_eq!(after.version, ingest_version.max(native_version));
+    - path: scripts/m3-acceptance.sh
+      line: 103
+      text: echo "SQL treated hidden rules as complete" >&2
+    - path: scripts/m3-acceptance.sh
+      line: 108
+      text: >-
+        jq -e '.incomplete and .http_reads == 2 and [.rows[].portal] ==
+        ["east","west"] and
+    - path: scripts/m3-acceptance.sh
+      line: 162
+      text: '[ ! -s "$WORK/revoked.json" ]'
     - path: crates/seikika-store/tests/publication.rs
-      line: 718
+      line: 108
       text: >-
-        async fn
-        work_in_a_database_that_falls_silent_ends_soon_and_new_work_goes_on() {
-    - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 429
+        while !native.is_finished() && !waiting_for_lock(&db,
+        "watermark-native").await {
+    - path: crates/seikika-store/tests/publication.rs
+      line: 133
+      text: before_release.version < ingest_version,
+    - path: scripts/m3-acceptance.sh
+      line: 289
       text: >-
-        async fn no_instance_shows_a_revoked_entity_while_permissions_change()
-        {
-    - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 692
-      text: >-
-        async fn
-        an_instance_that_lags_answers_from_no_permissions_that_were_replaced() {
-    - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 530
-      text: async fn history_counts_only_what_the_caller_may_see() {
-    - path: crates/seikika-store/tests/served_policies.rs
-      line: 64
-      text: async fn a_replaced_policy_returns_only_with_an_approval() {
-    - path: crates/seikika-serve/tests/authz.rs
-      line: 273
-      text: async fn entity_read_retries_on_the_replacement_snapshot() {
-    - path: crates/seikika-serve/tests/authz.rs
-      line: 692
-      text: >-
-        async fn entity_reads_report_unavailable_permissions_instead_of_denial()
-        {
-    - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 739
-      text: async fn only_an_administrator_may_plan_a_change() {
+        contract revocation seikika-api snapshot_checks
+        no_instance_shows_a_revoked_entity_while_permissions_change
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      The membership oracle comes from a separate history, with positive and
-      negative cases. A token revoked on one replica must fail on both.
-      Matching snapshot strings in a batch are useful but insufficient on
-      their own. The assertions for a redacted assignment and a denied action
-      would catch leaked data despite matching version labels. They cannot
-      distinguish two equally stale denials.
+      Returning any error would be too weak. The restricted query must return
+      both named children, two reads and redaction in every row. The revoked
+      query must yield HTTP 401 and empty output. The failed publication case
+      separately checks the observed version against the previous one. The
+      snapshot test checks visible entities against independent membership
+      history at the version returned. A redaction flag alone cannot exclude
+      leakage of individual fields.
     quotes:
-    - path: crates/seikika-api/tests/restricted_catalog.rs
-      line: 461
-      text: assert_eq!(entity["snapshot"], published["snapshot"]);
-    - path: crates/seikika-api/tests/restricted_catalog.rs
-      line: 463
-      text: assert!(entity.get("assigned").is_none());
+    - path: scripts/m3-acceptance.sh
+      line: 108
+      text: >-
+        jq -e '.incomplete and .http_reads == 2 and [.rows[].portal] ==
+        ["east","west"] and
+    - path: scripts/m3-acceptance.sh
+      line: 109
+      text: >-
+        all(.rows[]; (.failing | fromjson | .redacted == true))'
+        "$WORK/erin.json" >/dev/null
+    - path: scripts/m3-acceptance.sh
+      line: 163
+      text: grep -q 'HTTP 401' "$WORK/revoked.err"
+    - path: scripts/m3-acceptance.sh
+      line: 191
+      text: if [ "$seen" != "$V" ]; then
+    - path: crates/seikika-api/tests/snapshot_checks.rs
+      line: 417
+      text: let allowed = self.was_member(*version);
     - path: crates/seikika-api/tests/snapshot_checks.rs
       line: 419
       text: '!sees || allowed,'
-    - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 477
-      text: seen > 50 && served - seen > 50,
-    - path: scripts/m3-acceptance.sh
-      line: 159
-      text: if [ "$seen" != "$V" ]; then
-    - path: scripts/m3-acceptance.sh
-      line: 136
-      text: 'echo " revoked token: 401 on both replicas"'
-    - path: scripts/m3-acceptance.sh
-      line: 236
-      text: 'echo "a replaced policy returned: $refused"'
-    - path: crates/seikika-authz/tests/graph.rs
-      line: 303
-      text: async fn random_portals_are_answered_as_openfga_answers_them() {
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      The cross-process tests coordinate real connections to PostgreSQL and
-      hold a publication in flight. The batch test exercises the HTTP handler
-      in process. It complements the replica test but cannot establish
-      behavior during database promotion or every interleaving of grant
-      changes and batched reads.
+      I traced both commands after the acceptance split. M2 explicitly runs
+      the ignored publication suite against PostgreSQL. M3 waits for the
+      second replica to reach the ingested snapshot. Both completion checks
+      remain on the service worker. This exercises a real publication race but
+      cannot establish continuity across database failover.
     quotes:
-    - path: crates/seikika-store/tests/publication.rs
-      line: 733
-      text: line.cut();
-    - path: scripts/m3-acceptance.sh
-      line: 26
+    - path: scripts/m2-acceptance.sh
+      line: 157
       text: >-
-        require_free_ports "$API" "$REPLICA_API" "$ROLLOUT_API"
-        "$ROLLOUT_API_OLD"
+        cargo test --locked -p seikika-store --test publication -- --ignored
+        --test-threads=1
     - path: scripts/m3-acceptance.sh
-      line: 257
-      text: >-
-        contract revocation seikika-api snapshot_checks
-        no_instance_shows_a_revoked_entity_while_permissions
-    - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 381
-      text: let portals = [first, instance().await];
+      line: 101
+      text: as dave -f "$REPLICA_URL/v1/snapshot?min_snapshot=$V" >/dev/null
+    - path: .github/workflows/ci.yml
+      line: 797
+      text: |-
+        grep -Fx 'M2 acceptance: PASS' "$RUNNER_TEMP/m2.log"
+    - path: .github/workflows/ci.yml
+      line: 806
+      text: |-
+        grep -Fx 'M3 acceptance: PASS' "$RUNNER_TEMP/m3.log"
 summary: >-
-  Reviewed the 0.21 projection on c98ab763 with #1049 (2566b252), #1026
-  (f666dd6f) and #1051 (406f589b). The batch checks supplement the
-  concurrent publication tests. Matching version labels alone would miss
-  unauthorized data.
+  The service tests now challenge SQL redaction and revocation on top of
+  the publication checks. Live deployment capacity and production grant
+  coverage remain open.
