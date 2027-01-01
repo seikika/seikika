@@ -102,10 +102,10 @@ verdicts:
       line: 117
       text: 'expires_at: grant.expires_at.map(|at| at.max(0).cast_unsigned()),'
     - path: crates/seikika-serve/src/server.rs
-      line: 104
+      line: 94
       text: >-
-        // A scope this build doesn't know narrows the token to nothing rather
-        than widening it.
+        /// Map a stored token grant to an auth grant. A scope this build
+        doesn't know narrows the token
     - path: crates/seikika-store/src/pg.rs
       line: 1317
       text: >-

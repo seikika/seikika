@@ -52,7 +52,9 @@ verdicts:
         this one, and the program
     - path: crates/seikika-api/Cargo.toml
       line: 3
-      text: MCP and UI host arrive in M4.
+      text: >-
+        Seikika: the server — snapshot loop, REST API, MCP bridge and UI host
+        (docs/v1-spec.md §6.1, §7.2).
   - criterion: small-contract
     revision: 1
     verdict: fail

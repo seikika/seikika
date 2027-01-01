@@ -23,8 +23,7 @@ verdicts:
       and how a removal is announced.
     quotes:
     - path: npm/site/src/content/docs/start/cli.mdx
-      text: >-
-        The reference comes from the CLI's own help and command catalog.
+      text: The CLI supplies the help text and command list on this page.
     - path: docs/design/saved-files-contract.md
       text: >-
         status 0, 1 and 2 keep their meaning. JSON output only gains fields.
@@ -58,8 +57,7 @@ verdicts:
       the pretended portal.
     quotes:
     - path: .seikika/contracts/surfaces.yaml
-      text: >-
-        `test`, `report`, `plan` and `assess check`, and of no other command.
+      text: "`test`, `report`, `plan`, `assess check` and seven commands that read a"
     - path: crates/seikika-cli/src/client.rs
       text: >-
         serde_json::to_string_pretty(&r["structuredContent"]).unwrap_or_default()

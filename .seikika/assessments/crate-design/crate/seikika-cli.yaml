@@ -142,8 +142,10 @@ verdicts:
       line: 273
       text: return Err(format!("{path} with {attempt} got {status}"));
     - path: crates/seikika-cli/tests/input_bundles.rs
-      line: 497
-      text: Replace with an audience check when remote publication ships
+      line: 498
+      text: >-
+        here just confirm the flag requires its URL value rather than reading
+        fixtures.
 summary: >-
   Reviewed the CLI at e2b80a81 with SQL kept behind the binary interface.
   This assessment covers crate design. Capacity requires a separate

@@ -59,8 +59,7 @@ verdicts:
       text: >-
         catalog::set_snapshot_age(age.as_secs_f64());
     - path: crates/seikika-api/tests/metric_meaning.rs
-      text: >-
-        async fn a_connectors_lag_and_its_allowed_age_are_in_seconds() {
+      text: async fn lags_and_ages_are_in_seconds() {
   - criterion: change-has-a-path
     revision: 2
     verdict: fail

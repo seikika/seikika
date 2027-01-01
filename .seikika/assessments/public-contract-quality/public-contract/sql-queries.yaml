@@ -27,10 +27,10 @@ verdicts:
     quotes:
     - path: crates/seikika-cli/README.md
       text: >-
-        **`seikika sql` is a preview.** These parts can change in any release:
+        **`seikika sql` is a preview.** Any part of it can change in any
+        release:
     - path: .seikika/contracts/surfaces.yaml
-      text: >-
-        Intended: a saved query, source file or capture gives the same answer in
+      text: None yet. The command is a preview, and any part of it can change in any
   - criterion: visible-behavior-is-listed
     revision: 2
     verdict: fail
