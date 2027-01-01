@@ -385,7 +385,8 @@ catalog fails proves nothing:
 core keeps no Backstage vocabulary, and a Port surface can follow the same contract. The surface
 reads `/v1/entities?include=relations` a page at a time instead of one request per entity, keeps
 each caller's catalog while the snapshot is unchanged, serves Backstage's own kinds by default, and
-gives a second id that sanitizes to a taken ref a hash suffix. On 2026-12-07 the 11 claims of
+gives ids that sanitize to the same ref a hash suffix each, so that the bare ref names nobody and
+never passes from one entity to another that is added. On 2026-12-07 the 11 claims of
 `check.cjs` (all but the control) held against it, served by `seikika serve` over the three
 stand-in deployments; `scripts/backstage-acceptance.sh` runs them when `BACKSTAGE_NODE_PATH` names
 a Backstage install. Design and protocol: [surfaces.md](./surfaces.md).
@@ -421,7 +422,7 @@ clients and plugins send, and names the reason for every difference. It led to t
   concurrent writers.
 - **Names can collide.** The proof-of-concept shim and the Backstage module turn Seikika ids into
   Backstage names by replacing characters Backstage forbids, so two ids that differ only in those
-  characters become one ref. The built surface gives the second a hash suffix (§7); the Backstage
+  characters become one ref. The built surface gives each of them a hash suffix (§7); the Backstage
   module still collides.
 - **An independent review of the code** (Open Code Review, delegate mode) found that the provider
   host reported an empty, complete snapshot when no provider registered, that the outage claim

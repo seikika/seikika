@@ -150,10 +150,12 @@ pub struct Ci {
     pub driver: Box<dyn CiDriver>,
     /// For a federated dispatch: the child action's name.
     pub federated: Option<String>,
-    /// For a federated dispatch: the parent's clone of the child, where a change the child
-    /// proposed is looked for on its base.
+    /// For a federated dispatch: the server's own clone of the child (under run-clones, built and
+    /// configured by the server), where a change the child proposed is looked for on its base. It
+    /// is never the directory the connector reported, so the recheck's git does not read a
+    /// `.git/config` a connector controls.
     pub clone: Option<PathBuf>,
-    /// For a federated dispatch: the child's own preview, in that clone, which gives the
+    /// For a federated dispatch: the child's own preview, which gives the
     /// approvers and effects the grant binds.
     pub preview: Option<Arc<dyn Executor>>,
 }

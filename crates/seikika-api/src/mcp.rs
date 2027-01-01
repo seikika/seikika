@@ -269,6 +269,8 @@ async fn changes_since(
         .filter(|(k, e)| b.get(*k).is_none_or(|old| old.fields != e.fields))
         .map(|(k, _)| k.as_str())
         .chain(b.keys().filter(|k| !a.contains_key(*k)).map(String::as_str))
+        // Nor were these named while they were in the catalog.
+        .filter(|k| !before.misfiled.contains(*k))
         .collect();
     changed.sort_unstable();
     let Ok(caller) = state.caller(h).await else {
@@ -1525,6 +1527,24 @@ fn rpc_error(status: StatusCode, code: i64, message: String) -> Response {
     (status, axum::Json(error)).into_response()
 }
 
+/// The answer to `initialize`. What the portal does not set is left out: the protocol has no null
+/// there, and official clients refuse to connect to a server that sends one.
+fn greeting(manifest: &seikika_model::Manifest, params: &Value) -> Value {
+    let mut hello = json!({
+        "protocolVersion": params["protocolVersion"].as_str().unwrap_or(PROTOCOL),
+        "capabilities": {"tools": {"listChanged": false}},
+        "serverInfo": {"name": "seikika", "version": env!("CARGO_PKG_VERSION")},
+    });
+    if let Some(title) = &manifest.portal.title {
+        hello["serverInfo"]["title"] = json!(title);
+    }
+    let instructions = manifest.mcp.as_ref().and_then(|m| m.get("instructions"));
+    if let Some(text) = instructions.filter(|text| text.is_string()) {
+        hello["instructions"] = text.clone();
+    }
+    hello
+}
+
 /// `POST /mcp`
 pub async fn handle(
     State(state): State<Arc<AppState>>,
@@ -1555,12 +1575,7 @@ pub async fn handle(
         return r;
     }
     let result = match msg.method.as_str().unwrap_or_default() {
-        "initialize" => Ok(json!({
-            "protocolVersion": msg.params["protocolVersion"].as_str().unwrap_or(PROTOCOL),
-            "capabilities": {"tools": {"listChanged": false}},
-            "serverInfo": {"name": "seikika", "title": state.manifest.portal.title, "version": env!("CARGO_PKG_VERSION")},
-            "instructions": state.manifest.mcp.as_ref().and_then(|m| m.get("instructions")).cloned().unwrap_or(Value::Null),
-        })),
+        "initialize" => Ok(greeting(&state.manifest, &msg.params)),
         "ping" => Ok(json!({})),
         "tools/list" => Ok(json!({"tools": builtin_tools(&state.config.capabilities)})),
         "tools/call" => {
@@ -1572,9 +1587,12 @@ pub async fn handle(
                 &name,
                 if is_error { "error" } else { "ok" },
             );
-            Ok(
-                json!({"content": [{"type": "text", "text": text}], "structuredContent": structured, "isError": is_error}),
-            )
+            let mut result =
+                json!({"content": [{"type": "text", "text": text}], "isError": is_error});
+            if structured.is_object() {
+                result["structuredContent"] = structured;
+            }
+            Ok(result)
         }
         m => Err(json!({"code": -32601, "message": format!("method not found: {m}")})),
     };
@@ -1644,6 +1662,19 @@ mod refresh_diff_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::access::tests::{allowing, snapshot};
+
+    #[tokio::test]
+    async fn a_refresh_does_not_name_a_hidden_entity_that_it_removed() {
+        let state = allowing();
+        let before = snapshot("1.a", &["component:a", "component:b", "cmp:c"], &["cmp:c"]);
+        let after = snapshot("2.a", &["component:a"], &[]);
+        state.current.send_replace(Some(after));
+        let mut headers = HeaderMap::new();
+        headers.insert("x-seikika-user", "ann".parse().unwrap());
+        let changes = changes_since(&state, &headers, Some(&before), "component:a").await;
+        assert_eq!(changes["entities"], json!(["component:b"]), "{changes}");
+    }
 
     #[test]
     fn a_refresh_says_what_it_did_and_what_it_did_not() {

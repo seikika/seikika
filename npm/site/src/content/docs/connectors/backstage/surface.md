@@ -99,6 +99,8 @@ Each entity carries `seikika.com/id`, the portal's snapshot, and the source of e
 
 A relation from an owner, system, domain, parent or dependency stays when its target is not in the catalog. With `deployment`, so does a relation to an API that Backstage names and does not have.
 
+Backstage's names allow fewer characters than Seikika's IDs, so `component:acme/pay+api` is served as `component:acme/pay-api`. From the release after 0.22.0, when a caller sees several entities whose IDs lead to the same reference, each gets its own ending, such as `pay-api-e15242fb`, and the reference without an ending answers `404`. Adding an entity with a similar ID can therefore end a reference that a client has stored, and nothing reports it yet. With `deployment`, an entity takes the reference it has in that Backstage, even from another entity that had it before, so map `backstageRef` only from a source you trust.
+
 References in `spec` are written in full, and a filter accepts them in full or as short as a descriptor may write them. With `deployment`, answers and filters use the spelling of the descriptor, as Backstage does.
 
 If Backstage requires a field the portal lacks, the surface fills in `unknown` and lists the field in `seikika.com/defaulted`.

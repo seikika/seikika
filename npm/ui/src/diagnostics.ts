@@ -11,6 +11,7 @@ const SAID: Record<string, { what: string; next: string }> = {
   "entity.conflict": { what: "Two kinds claim the same entity.", next: "Give the entities of each kind their own ids." },
   "map.no-match": { what: "Some records fit none of the rules that make items out of them.", next: "Add a rule for them, or leave them out in one." },
   "map.unknown-field": { what: "A rule sets a field that its kind does not have.", next: "Declare the field, or correct its name." },
+  "map.id-wrong-prefix": { what: "Some ids have another prefix than the permission model uses for their kind, so the portal hides those items.", next: "Correct the id in the mapping." },
   "map.error": { what: "A rule that makes items out of records failed for some records.", next: "Correct the rule." },
   "computed.error": { what: "A field that is worked out from others failed for some entities.", next: "Correct its expression." },
   "tuples.error": { what: "A permission rule failed for some items, so it grants nothing for them.", next: "Correct the rule." },

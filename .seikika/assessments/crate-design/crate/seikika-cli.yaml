@@ -1,19 +1,19 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 18e66848b4d4
+subjectHash: 98f53a49b096
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2027-01-01T14:22:28Z
+at: 2027-01-01T15:13:37Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
-      At 424f6fe1 the CLI owns the SQL command, its private session and
-      adapters. Its role matches the binary and standards tooling in the spec.
-      The query engine is substantial but has no consumer outside this
-      command. Revisit the boundary if the server adopts SQL.
+      After merging cd474854 into 6c815d37 the CLI owns the SQL command, its
+      private session and adapters. Its role matches the binary and standards
+      tooling in the spec. The query engine is substantial but has no consumer
+      outside this command. Revisit the boundary if the server adopts SQL.
     quotes:
     - {path: crates/seikika-cli/src/main.rs, line: 30, text: mod sql;}
     - path: crates/seikika-cli/src/main.rs
@@ -80,14 +80,20 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The highest risks are reading without permission, changing a gate
-      through numeric coercion and trusting incomplete capture evidence.
-      Direct tests cover CTE grants, mixed types, corrupt counts, empty
-      inputs, adapter scope and replay. I ran 37 SQL tests on Standard and on
-      each Complete engine, plus the applicable core tests on each binary.
-      Cargo metadata lists 40 integration targets. The packaging benchmark
-      passed 19 controls on each portal engine configuration.
+      The main risks are unauthorized reads, incorrect checks after type
+      coercion, incomplete replay and unsafe package migration. The integrated
+      Standard binary passed all 44 SQL tests. I ran all nine package pin
+      tests with default features and all eight optimized Lite tests. Cargo
+      reports 41 integration targets. Only sql_core can run without the
+      portal. The new package_pins target requires install and the model
+      crate, which Lite omits.
     quotes:
+    - path: crates/seikika-cli/Cargo.toml
+      line: 220
+      text: name = "package_pins"
+    - path: crates/seikika-cli/tests/package_pins.rs
+      line: 145
+      text: fn install_renews_an_old_pin_and_frozen_only_warns() {
     - path: crates/seikika-cli/tests/sql.rs
       line: 1100
       text: fn count_and_exists_on_ctes_preserve_physical_read_grants() {
@@ -120,9 +126,8 @@ verdicts:
         cargo test --locked --profile dist -p seikika-cli --no-default-features
         --tests
 summary: >-
-  The CLI keeps the query engine private. The optimized builds passed 44
-  tests on Standard, 45 on Complete and eight on Lite. Selecting
-  DataFusion explicitly also passed the 37 portal SQL tests.
+  Engine types stay private. The new package installation suite runs with
+  portal support and the portable SQL suite still runs on Lite.
 contributors:
   - Codex SQL launch reviewer
   - Claude Code 0.20.0 release assessor

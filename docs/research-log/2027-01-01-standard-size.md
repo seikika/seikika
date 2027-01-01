@@ -201,7 +201,7 @@ condition. Both runs finished the 800 Standard calls faster in total.
 The first report median rose from 63.19 to 64.88 ms and fell on repeat.
 Retain the tails when comparing results from the release runner.
 
-Both [Cloudflare staging readers](../../benchmark/sql-023-stage.json)
+Both [Cloudflare staging readers](../../benchmark/sql-023-stage-review.json)
 ran the Standard executable from that comparison in the same image.
 The two callers completed 100 checks twice with zero failures and a
 peak of 204,161,024 bytes. Median latency rose from 216 ms on the
@@ -214,6 +214,26 @@ times. This comparison cannot isolate the cause of the increase.
 Both runs stayed within the
 [staging limits](../../examples/cloudflare-containers/sql-staging/README.md).
 This test covers SQLite on the staging fixture only.
+
+### Check integration with main
+
+I built the combined tree of `6c815d37` and `cd474854` after main changed
+package installation, the CLI help and the hosted UI.
+Standard measured 45,991,056 bytes and its archive measured 14,027,792.
+All 44 SQL tests and six readiness checks passed. The subsequent Cargo
+change declares the portal requirement for the new package pin test.
+I compared Cargo metadata across that change. Every non-test target,
+feature and dependency matched.
+
+The [integrated staging receipt](../../benchmark/sql-023-stage.json)
+identifies both readers and the shared image. Immediately after credential
+rotation, a request to the restricted reader with an extra SQL
+parameter returned 401 instead of the expected 404. The cause is unknown.
+Two complete reruns using the same tokens returned 404 for that request
+and 401 for both retired grants. Each ran 100 warm checks with two
+callers. Median latency varied from 275 to 807 ms and p95 from 905 to
+1,011 ms. The highest observed peak was 204,861,440 bytes. Verify the
+new grants and the refusal status before moving traffic after a rotation.
 
 ## Reproduce the profile
 

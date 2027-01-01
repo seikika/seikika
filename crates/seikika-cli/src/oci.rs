@@ -256,6 +256,9 @@ pub fn unpack(layer: &[u8], into: &Path) -> Result<usize, String> {
                 "{shown}: an image whiteout; build the package in one layer"
             ));
         }
+        if rel.components().any(|c| c.as_os_str() == ".git") {
+            return Err(format!("{shown}: a package layer holds no .git"));
+        }
         use tar::EntryType as T;
         match entry.header().entry_type() {
             T::Directory => {
@@ -440,6 +443,7 @@ mod tests {
             ),
             (layer(&[ok, ("fragments", T::Symlink, b"")]), "Symlink"),
             (layer(&[ok, ("a/.wh.b", T::Regular, b"")]), "whiteout"),
+            (layer(&[ok, (".git/config", T::Regular, b"")]), "no .git"),
         ] {
             let err = unpack(&bad, &dir("bad")).unwrap_err();
             assert!(err.contains(why), "{err}");

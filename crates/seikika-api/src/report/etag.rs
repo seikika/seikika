@@ -281,6 +281,7 @@ mod tests {
         };
         let state = crate::app_state(manifest, document, store, None, config);
         state.current.send_replace(Some(Arc::new(Published {
+            misfiled: Default::default(),
             snapshot_id: "1.fixture".into(),
             permission_generation: 0,
             derived: Default::default(),
@@ -413,6 +414,7 @@ mod tests {
         };
         let state = crate::app_state(manifest, &document, store, None, config);
         state.current.send_replace(Some(Arc::new(Published {
+            misfiled: Default::default(),
             snapshot_id: "1.fixture".into(),
             permission_generation: 0,
             derived: Default::default(),
@@ -478,6 +480,7 @@ mod key_tests {
 
     fn published(epoch: &str) -> Published {
         Published {
+            misfiled: Default::default(),
             snapshot_id: "1.fixture".into(),
             permission_generation: 0,
             derived: Default::default(),

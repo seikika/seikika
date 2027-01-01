@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: sql:engine
 rubric: sql-rollout
-subjectHash: 5ef101af3469
+subjectHash: 2fb420d23363
 rubricHash: 1ca083359347c3394355ae6ca7fb9fc65e58d41b7330ea4c1fabba68de332c77
 assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2027-01-01T14:04:58Z
+at: 2027-01-01T15:09:10Z
 verdicts:
   - criterion: federation
     revision: 2
@@ -15,7 +15,9 @@ verdicts:
       grants returned exactly five full and two restricted subjects with one
       snapshot per alias. Replaying made zero requests. Both retired grants
       returned 401. Substituting the full token at the reader was denied
-      without a partial result.
+      without a partial result. The first extra-query check returned 401
+      instead of 404 after rotation. It refused the request. Both complete
+      reruns returned 404 with the same credentials.
     quotes:
     - path: crates/seikika-cli/tests/sql.rs
       line: 1017
@@ -29,31 +31,32 @@ verdicts:
     - path: benchmark/sql-023-stage.json
       line: 38
       text: '"retired_grant_status": ['
+    - {path: benchmark/sql-023-stage.json, line: 58, text: '"actual": 401,'}
   - criterion: capacity
     revision: 2
     verdict: pass
     reason: >-
-      Cloudflare staging served two callers on the standard SQLite image. The
-      first 100 warm checks took 36.92 s, with median 804 ms, p95 1295 ms,
-      maximum 1991 ms and peak 204161024 bytes. Another 100 took 40.49 s with
-      the same median and peak and p95 909 ms. First requests took 3175 and
-      5314 ms. Both runs meet the 45 s first, 2 s median, 5 s p95 and 768 MiB
-      limits. Latency rose from the earlier deployment.
+      On Cloudflare staging, two callers made 100 warm checks in 22.31 s and
+      another 100 in 41.61 s. The medians were 275 and 807 ms, the p95 values
+      were 905 and 1011 ms, and the peak was 204861440 bytes. First checks
+      took 5545 and 1556 ms. Both runs met the 45 s first, 2 s median, 5 s p95
+      and 768 MiB limits. The reader rejected one request with an unexpected
+      status before the load tests.
     quotes:
     - path: benchmark/sql-023-stage.json
       line: 3
       text: >-
         "cli_sha256":
-        "732ce44303c30f6dd48acfd3d6ed04ffd810ce1f1af3524124a287af38973194",
+        "38dd1c81049f155ac1ad02daabb0cb31498c41bd4ca38d9ca628e1990108d323",
     - path: benchmark/sql-023-stage.json
       line: 4
       text: >-
         "image":
-        "sha256:9e56f9c4841ecd9161e57fbc1e2e27a5fe9bdacdfb0197cc99b22625abda1ec4",
-    - {path: benchmark/sql-023-stage.json, line: 25, text: '"p95_ms": 1295,'}
+        "sha256:24ad8f8ae866a537746816fd2b878d502765ff1db58b20b71ae38a9067d6e9de",
+    - {path: benchmark/sql-023-stage.json, line: 25, text: '"p95_ms": 905,'}
     - path: benchmark/sql-023-stage.json
       line: 27
-      text: '"peak_bytes": 204161024,'
+      text: '"peak_bytes": 204861440,'
     - path: examples/cloudflare-containers/sql-staging/README.md
       line: 28
       text: >-

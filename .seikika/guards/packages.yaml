@@ -35,3 +35,35 @@ records:
     basis: measured
     check: crates/seikika-cli/src/oci.rs
     scope: [crates/seikika-cli/src/oci.rs]
+  - id: package-pin-names-one-package
+    name: every_vector_has_its_published_pin
+    decision: D01MB4YR74ZENFKR5YQDYFASKR1
+    decisionDoc: docs/decisions/D01MB4YR74ZENFKR5YQDYFASKR1.md
+    statement: >-
+      A package's pin is the digest that the package identity reference
+      specifies, as a second implementation computed it.
+    basis: measured
+    check: crates/seikika-model/tests/package_pins.rs
+    scope: [crates/seikika-model/src/package/pin.rs]
+  - id: rearranged-package-refused
+    name: a_moved_tag_with_rearranged_files_is_refused
+    decision: D01MB4YR74ZENFKR5YQDYFASKR1
+    decisionDoc: docs/decisions/D01MB4YR74ZENFKR5YQDYFASKR1.md
+    statement: >-
+      A package whose files were rearranged under the same tag fails install
+      and load, also when the old pin format would have matched.
+    basis: measured
+    check: crates/seikika-cli/tests/package_pins.rs
+    scope:
+    - crates/seikika-model/src/package/pin.rs
+    - crates/seikika-cli/src/install.rs
+  - id: old-pin-renewed-from-its-origin
+    name: an_old_pin_is_not_renewed_when_two_packages_match_it
+    decision: D01MB4YR74ZENFKR5YQDYFASKR1
+    decisionDoc: docs/decisions/D01MB4YR74ZENFKR5YQDYFASKR1.md
+    statement: >-
+      An old pin is replaced only when the origin serves the same package as
+      the cache holds.
+    basis: measured
+    check: crates/seikika-cli/tests/package_pins.rs
+    scope: [crates/seikika-cli/src/install.rs]

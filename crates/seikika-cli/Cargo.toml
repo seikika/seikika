@@ -217,6 +217,10 @@ name = "package_evidence"
 required-features = ["portal"]
 
 [[test]]
+name = "package_pins"
+required-features = ["portal"]
+
+[[test]]
 name = "ratchet"
 required-features = ["portal"]
 

@@ -5284,6 +5284,9 @@
       "doc:docs/plan.md": {
         "level": "silver"
       },
+      "doc:docs/reference/package-identity.md": {
+        "level": "silver"
+      },
       "doc:docs/reference/runner-connector.md": {
         "level": "silver"
       },
@@ -6864,7 +6867,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 822
+          "lines-covered": 793
         },
         "level": "bronze"
       },
@@ -6886,6 +6889,9 @@
         "level": "gold"
       },
       "json-schema:crates/seikika-model/schema/entity-view.schema.json": {
+        "level": "gold"
+      },
+      "json-schema:crates/seikika-model/schema/lock.schema.json": {
         "level": "gold"
       },
       "json-schema:crates/seikika-model/schema/manifest.schema.json": {

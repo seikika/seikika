@@ -173,6 +173,81 @@ async fn the_moved_policy_decides_what_each_person_reads_and_runs() {
     }
 }
 
+/// Gives the restricted component an id whose prefix is not the type of its kind.
+fn slip(manifest: &mut seikika_model::Manifest) {
+    for kind in manifest.kinds.iter_mut().filter(|k| k.name == "Component") {
+        for rule in &mut kind.map {
+            rule.id = format!(
+                "record.slug == 'acme/fraud-rules' ? 'Component:acme/fraud-rules' : ({})",
+                rule.id
+            );
+        }
+    }
+}
+
+/// OpenFGA knows an entity by its id alone, so the id has to say the type of the entity's kind.
+#[tokio::test]
+async fn an_id_whose_prefix_is_not_its_kinds_type_is_hidden() {
+    let Some(s) = start_changed(seikika_api::Config::default(), slip).await else {
+        return;
+    };
+    let others = [
+        "component:acme/build-tools",
+        COMPONENT,
+        "component:acme/sandbox",
+    ];
+    for user in [ADA, JUN, SAM] {
+        assert_eq!(listed(&s, user, "Component").await, others, "{user}");
+        for uri in ["/v1/entities/{}", "/v1/entities/{}/graph", "/e/{}"] {
+            let uri = uri.replace("{}", "Component:acme%2Ffraud-rules");
+            assert_eq!(get(&s, user, &uri).await.0, 404, "{user} {uri}");
+        }
+        let (_, found) = get(&s, user, "/v1/entities?q=fraud").await;
+        assert!(!found.contains("fraud-rules"), "{user}: {found}");
+    }
+    let snapshot = s.snapshot().unwrap();
+    let mut told = snapshot.derived.diagnostics.iter();
+    assert!(told.any(|d| d.code == "map.id-wrong-prefix"));
+    // The model has no type for a domain, so its own prefix is as open as before.
+    assert_eq!(listed(&s, SAM, "Domain").await, ["domain:acme/retail"]);
+}
+
+/// The model would let its owner act on this one, by the rules of another type.
+#[tokio::test]
+async fn an_id_with_another_restricted_prefix_offers_no_action() {
+    let wrong = "resource:acme/fraud-rules";
+    let slip = |manifest: &mut seikika_model::Manifest| {
+        slip(manifest);
+        for kind in manifest.kinds.iter_mut().filter(|k| k.name == "Component") {
+            for rule in &mut kind.map {
+                // Not written as a prefix, which would choose that type.
+                let id = "'resource' + ':acme/fraud-rules'";
+                rule.id = rule.id.replace("'Component:acme/fraud-rules'", id);
+            }
+        }
+        for action in &mut manifest.actions {
+            action.permission = "can_refresh".into();
+        }
+    };
+    let Some(s) = start_changed(seikika_api::Config::default(), slip).await else {
+        return;
+    };
+    assert!(s.snapshot().unwrap().derived.entities.contains_key(wrong));
+    let missing = "resource:acme/no-rules";
+    for user in [ADA, JUN] {
+        let preview = async |id: &str| {
+            let body = json!({"entity": id, "inputs": {}});
+            let uri = "/v1/actions/retire-component/previews";
+            let (status, answer) = call(&s, user, Method::POST, uri, &body).await;
+            (status, answer.replace(wrong, missing))
+        };
+        assert_eq!(preview(COMPONENT).await.0, 200, "{user}");
+        let refused = preview(wrong).await;
+        assert!(refused.0 >= 400, "{user}: {refused:?}");
+        assert_eq!(refused, preview(missing).await, "{user}");
+    }
+}
+
 #[tokio::test]
 async fn what_the_policy_hides_is_named_nowhere() {
     let Some(s) = start().await else { return };
@@ -501,6 +576,50 @@ mod graphql {
         }
         assert!(!metrics.contains(RESTRICTED));
         assert!(!metrics.contains(SAM));
+    }
+
+    /// Alone and in a group, the answer is the one for an entity that does not exist.
+    #[tokio::test]
+    async fn an_id_with_the_wrong_prefix_reads_as_missing() {
+        let Some(s) = start_changed(seikika_api::Config::default(), slip).await else {
+            return;
+        };
+        let (hidden, missing) = ("Component:acme/fraud-rules", "Component:acme/no-rules");
+        assert!(s.snapshot().unwrap().derived.entities.contains_key(hidden));
+        let reads = |id: &str| {
+            json!([
+                {"operationName":"EntityTools","variables":{"id":id,"rated":true}},
+                {"operationName":"EntityHistory","variables":{"id":id}},
+                {"operationName":"Ownership","variables":{"id":id}},
+                {"operationName":"PortalStatus"},
+            ])
+        };
+        let ask = async |user: &str, body: &Value| {
+            call(&s, user, Method::POST, "/v1/graphql", body).await
+        };
+        for user in [ADA, JUN, SAM] {
+            let group = ask(user, &reads(hidden)).await;
+            assert_eq!(group.0, 200, "{user}: {}", group.1);
+            assert!(!group.1.contains("fraud"), "{user}: {}", group.1);
+            let of_group: Vec<Value> = serde_json::from_str(&group.1).unwrap();
+            let nobody = ask(user, &reads(missing)).await.1;
+            let nobody: Vec<Value> = serde_json::from_str(&nobody).unwrap();
+            assert_eq!(of_group[..3], nobody[..3], "{user}");
+            assert_eq!(of_group[0], json!({"data":{"entity":null}}));
+            assert!(of_group[3]["data"]["portalStatus"].is_object());
+            for at in 0..3 {
+                // A refusal repeats the id it was asked for.
+                let (status, body) = ask(user, &reads(hidden)[at]).await;
+                let alone = (status, body.replace(hidden, missing));
+                assert_eq!(alone, ask(user, &reads(missing)[at]).await, "{user} {at}");
+            }
+            for name in ["Search", "PortalHome", "Radar"] {
+                let body = json!({"operationName":name,"variables":{"q":"fraud"}});
+                let (status, found) = ask(user, &body).await;
+                assert_eq!(status, 200, "{user} {name}: {found}");
+                assert!(!found.contains("fraud"), "{user} {name}: {found}");
+            }
+        }
     }
 
     #[tokio::test]

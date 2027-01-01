@@ -148,9 +148,9 @@ choices that a route in core would have made are its own:
 - **Kinds.** By default it serves Backstage's own kinds. A portal's other kinds, and Seikika's own
   (`Field`, `Rule`, `Scorecard`…), would appear in a Backstage frontend as noise; `kinds: "*"`
   serves them.
-- **Names.** Backstage's names allow fewer characters than Seikika ids. A second id that
-  sanitizes to a taken ref gets a hash suffix instead of colliding, which closes the collision the
-  proof of concept left open.
+- **Names.** Backstage's names allow fewer characters than Seikika ids. Ids that
+  sanitize to the same ref each get a hash suffix, and the ref without one names nobody. Clients
+  store refs, so none passes from one entity to another that is added.
 - **Relations.** Built once for the whole view, from each entity's outbound edges and its id-valued
   fields, with Backstage's types both ways; only entities in the caller's view are related.
 - **Filters.** Backstage's search table: every scalar under its dotted path, lowercased, so a filter
