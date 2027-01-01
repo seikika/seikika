@@ -74,57 +74,7 @@ Use **portal** for a configured catalog, **repo portal** for the local reporting
 
 ## Editorial library
 
-Before drafting, read the surrounding paragraphs and choose an example below that fits the reader's situation. Borrow the editorial decision and use the facts of your own page. These preferences guide revisions. They add no pass or fail criteria to a review.
-
-### Help a reader get started
-
-> You probably already have engineering standards. Some are written down in your contributing guide, some are enforced by your CI pipeline, and some live in the heads of your more experienced engineers. Read your contributing guide, look through your CI configuration, and ask your more experienced engineers what they look for in a code review.
-
-The editor chose the opening from one draft and the ending from another. “Start by finding out what they are” left the reader to work out where to look. In a tutorial, welcome readers with something they recognize. Save reassurances about what they can skip for the next sentence.
-
-### Give a question a purpose
-
-> After a production incident, your team agrees that every database migration needs a rollback plan. For the first few weeks, reviewers remember to ask for one. Six months from now, how will you know whether the team is still following that agreement? How much work would it take to find out?
-
-The last question gives the reader a reason to consider automation. Follow it with a way to investigate. Skip questions the page has already answered. If a reader needs a command or a field definition, give it to them directly.
-
-In an interactive example, let the reader explain a surprising result. “The Rust suite has eleven passing tests. The tests haven't changed, so why did the decision change?” Give the reader a way to compare the two requirements.
-
-### Name what the reader will do
-
-“Try OpenClauseSpec” leaves the reader guessing whether to install a tool, write a rule or open a demo. “Apply the same release rule to Python and Rust test results” tells them what they can do when they follow the link.
-
-Name the item the reader can trace. In a report about a broken link, “Where did the missing filename come from?” tells the reader what to look for. “Follow one fact” leaves them to work that out. When two repairs are possible, spell out both and say which one the exercise uses.
-
-### Show why a team would use a feature
-
-The editor preferred the [full-stack checkout example](/concepts/federation/) to the cloud infrastructure example. The security team looks for vulnerabilities across all products. The checkout team needs to see every check that affects one release. Those two needs give the reader a reason to consider separate portals.
-
-Look for an existing project example that explains the choice. If a simpler approach would work, say when. Check the details against the example before using them in the story.
-
-### Introduce a term in context
-
-> Save the results of that first scan. This is your **baseline**. Seikika compares subsequent scans against your baseline to catch regressions. We call this comparison a **ratchet**.
-
-Keep the explanation in the story even if you add a callout for later reference. In a first campaign, “If one of ten repositories stops reporting, you still count all ten” explains what happens. In a calculation reference, “denominator” helps readers locate the exact quantity.
-
-### Explain what happened
-
-> You've changed a coding standard and updated the documentation. Your agent instructions and review checklist are now stale.
-
-“Before they go stale” puts the consequence in the future. “Yesterday's instructions” suggests a date the story never established. Check the sequence and use specific details when they explain a cause or change a decision. Name the tool that collected evidence, the rule that evaluated it and the person who decides what to do when those roles matter.
-
-### Help someone investigate a failure
-
-> You're halfway through a rollout and the dashboard goes quiet. Check whether the collector reported zero errors or stopped sending data.
-
-The editor rejected a joke about a reassuring dashboard. Give someone handling an incident a calm way to distinguish plausible causes. Preserve uncertainty until the evidence settles it.
-
-### Review the whole passage
-
-Read the revision with the paragraphs on either side. Could “open a pull request” ask someone to create one when you meant “read the comments on a recently merged pull request”? Check that the example matters to this audience. Skim nearby pages for repeated stories and openings. Keep a good passage intact.
-
-For an unsettled choice, show two versions with the same context and facts. Accept either, neither, or a combination. Save the chosen wording, the alternative and the editor's reason with the closest example. Keep untested interpretations separate. See the [editorial decisions and trial notes](https://github.com/seikika/seikika/blob/main/docs/research-log/2027-01-01-editorial-library.md).
+Read the surrounding paragraphs. Choose a situation from the [editorial examples](https://seikika.com/maintainers/writing/#editorial-examples) that fits the reader. For example, “Apply the same release rule to Python and Rust test results” tells readers what “Try OpenClauseSpec” leaves them to guess. Use an existing example to show why a decision matters. Give readers a concrete next step.
 
 ## Write plain sentences
 

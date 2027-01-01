@@ -4,7 +4,7 @@ date: 2027-01-01
 
 # Editorial library
 
-The [editorial library in the writing guide](../../npm/site/src/content/docs/maintainers/writing.md#editorial-library) is the source for drafting and review. The [recipe](../../.seikika/writing-skill.json) copies it into the skill and review checklist. Keep examples there short. Use this record when a new case calls for the reasoning behind a choice.
+The [editorial library in the writing guide](../../npm/site/src/content/docs/maintainers/writing.md#editorial-library) is the source for drafting and review. The [recipe](../../.seikika/writing-skill.json) copies the opening guidance into the skill and review checklist. Keep the full examples in the guide. Use this record when a new case calls for the reasoning behind a choice.
 
 ## Decisions from the first twenty comparisons
 

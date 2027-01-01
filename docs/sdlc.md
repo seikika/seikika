@@ -5,7 +5,7 @@
 
 A change to a rule can involve four teams. One maintains Seikika, another publishes the package, a third runs the portal and a fourth uses the result to ship software. A single team can play several of these roles.
 
-Each group plans, builds, tests, deploys and monitors its own work. Agents in tools such as Claude Code do much of that work. When you describe a software development lifecycle (SDLC), name the group you mean.
+Each group plans, builds, tests, deploys and monitors its own work. Agents in tools such as Claude Code do much of that work. When you describe a software development lifecycle, name the group you mean.
 
 | Layer | Who | What they build | Where it's designed | State today |
 |---|---|---|---|---|

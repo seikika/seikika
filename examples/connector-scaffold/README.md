@@ -1,6 +1,6 @@
 # Connector scaffold
 
-To build a stdio connector, copy this directory and rename the crate. Point `seikika-connect` at a released Seikika checkout or use a local path dependency.
+Copy this directory, rename the crate, and point `seikika-connect` at a released Seikika checkout or use a local path dependency.
 
 See the [control protocol](../../docs/design/connector-control.md) and the [connector authoring guide](../../docs/decisions/D01M83FFM2K6XS4EAVHVP92TBDZ.md) for the decisions behind the scaffold.
 

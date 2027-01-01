@@ -50,7 +50,11 @@ Use **portal** for a configured catalog, **repo portal** for the local reporting
 
 ## Editorial library
 
-Before drafting, read the surrounding paragraphs and choose an example below that fits the reader's situation. Borrow the editorial decision and use the facts of your own page. These preferences guide revisions. They add no pass or fail criteria to a review.
+Read the surrounding paragraphs. Choose a situation from the [editorial examples](https://seikika.com/maintainers/writing/#editorial-examples) that fits the reader. For example, “Apply the same release rule to Python and Rust test results” tells readers what “Try OpenClauseSpec” leaves them to guess. Use an existing example to show why a decision matters. Give readers a concrete next step.
+
+## Editorial examples
+
+Borrow the editorial decision and use the facts of your own page. These preferences guide revisions. They add no pass or fail criteria to a review.
 
 ### Help a reader get started
 

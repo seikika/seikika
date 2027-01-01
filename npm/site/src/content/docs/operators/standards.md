@@ -5,7 +5,7 @@ sidebar:
   order: 11
 ---
 
-Suppose you want every repository to reach silver. A **scorecard** tells you how each repository measures up. A **campaign** tracks progress toward silver across the whole set. A **track** groups related scorecards and campaigns in the report.
+Keep a **scorecard** for an ongoing standard. Suppose you want every repository to reach silver. The scorecard tells you how each repository measures up. A **campaign** tracks progress toward silver across the whole set. A **track** groups related scorecards and campaigns in the report.
 
 ## Share a requirement across teams
 
