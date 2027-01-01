@@ -92,6 +92,7 @@ runs the portal. Adding one, or a package that has one, is a decision like addin
 | What may a package bring? | Files in the package's own directory, but for hidden ones. The page of a package that names others is left out, with a warning |
 | Who gets the files? | Signed-in readers. With development sign-in, whoever reaches the server, because they can name any user there. The server starts that way only on the loopback address, unless `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK` is set |
 | Why not load each when it is needed? | A component says in its own code which kinds it draws, so the portal has to load a bundle to know. It would not contain a hostile bundle either, which could ask for every kind |
+| And a package that was downloaded? | Its pages load only with a current pin in `seikika.lock`, which `seikika install` writes. Without one they are left out, with a warning |
 
 An address can carry any `query`, and anyone can send a reader a link. A page treats it as text a stranger wrote.
 

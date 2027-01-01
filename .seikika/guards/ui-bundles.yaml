@@ -34,3 +34,13 @@ records:
     scope:
     - crates/seikika-model/src/load.rs
     - crates/seikika-model/src/validate.rs
+  - id: downloaded-bundles-need-a-pin
+    name: a_downloaded_bundle_needs_a_current_pin
+    decision: D01MB4YQ3Y10T6MCGN50DF3PJBF
+    decisionDoc: docs/decisions/D01MB4YQ3Y10T6MCGN50DF3PJBF.md
+    statement: >-
+      The UI bundle of a downloaded package is served only while seikika.lock
+      holds a pin in the current format that matches the package.
+    basis: measured
+    check: crates/seikika-model/src/load.rs
+    scope: [crates/seikika-model/src/load.rs]

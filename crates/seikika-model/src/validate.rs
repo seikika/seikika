@@ -181,11 +181,8 @@ pub fn left_out_of_the_ui(m: &Manifest, file: &str) -> Vec<Diagnostic> {
         }
     }
     for (i, bundle) in ui.bundles.iter().enumerate() {
-        if bundle.leaves_its_package() {
-            found.push((
-                format!("/ui/bundles/{i}/path"),
-                "the package names hidden files or files outside its own directory".into(),
-            ));
+        if let Some(reason) = bundle.left_out() {
+            found.push((format!("/ui/bundles/{i}/path"), reason.into()));
         }
     }
     found.extend(ui.pages().1);
