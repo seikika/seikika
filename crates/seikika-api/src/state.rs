@@ -48,6 +48,17 @@ fn warn_of_failed_rules(derived: &Derived, before: Option<&Published>) {
     }
 }
 
+/// What the database keeps about a recompute beside the snapshot.
+fn summary_of(derived: &Derived, elapsed: Duration) -> Value {
+    json!({
+        "entities": derived.entities.len(),
+        "tuples": derived.tuples.len(),
+        "orphans": derived.orphans.len(),
+        "diagnostics": derived.diagnostics.len(),
+        "recompute_ms": elapsed.as_millis() as u64,
+    })
+}
+
 /// Say in the log what a new snapshot could not map, once for each problem.
 fn log_new_problems(before: Option<&Published>, derived: &Derived) {
     const SHOWN: usize = 10;
@@ -773,13 +784,7 @@ impl AppState {
                 ),
                 None => (tuples.iter().cloned().collect::<Vec<_>>(), Vec::new(), true),
             };
-            let summary = json!({
-                "entities": derived.entities.len(),
-                "tuples": derived.tuples.len(),
-                "orphans": derived.orphans.len(),
-                "diagnostics": derived.diagnostics.len(),
-                "recompute_ms": elapsed.as_millis() as u64,
-            });
+            let summary = summary_of(&derived, elapsed);
             let all = tuples.iter().cloned().collect::<Vec<_>>();
             let publication = seikika_store::Publication {
                 snapshot_id: &snapshot_id,
