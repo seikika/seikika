@@ -855,4 +855,70 @@ mod tests {
 
         std::fs::remove_dir_all(&root).unwrap();
     }
+
+    /// The guard only helps where it is called: each step that starts the child asks it first. The
+    /// child's program leaves a file behind, so a step that skips the guard shows.
+    #[test]
+    fn preview_run_and_recheck_refuse_a_child_outside_the_allowed_roots() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = std::env::temp_dir().join(crate::run::new_id("guardcalls"));
+        let portal = root.join("elsewhere/.seikika");
+        std::fs::create_dir_all(&portal).unwrap();
+        let (program, started) = (root.join("child.sh"), root.join("started"));
+        std::fs::write(
+            &program,
+            format!("#!/bin/sh\n: > '{}'\necho '{{}}'\n", started.display()),
+        )
+        .unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let mut child = Federated {
+            portal,
+            action: "deploy".into(),
+            entity: String::new(),
+            program,
+            env: vec![],
+            url: None,
+            branch: None,
+            root: root.clone(),
+            allowed_roots: vec![],
+            key: "svc".into(),
+            review: None,
+        };
+        let ctx = Context {
+            run_id: Some("run_1".into()),
+            portal: "org".into(),
+            action: "deploy".into(),
+            action_version: "v1".into(),
+            entity: json!({"id": "portal:svc"}),
+            inputs: serde_json::Map::new(),
+            actor: "user:ann".into(),
+            approved_by: vec![],
+            related: serde_json::Map::new(),
+            grant: None,
+            cwd: root.clone(),
+            plan: None,
+            idempotent: false,
+        };
+        let mut run: Run = serde_json::from_value(json!({
+            "id": "run_1", "action": "deploy", "action_version": "v1", "entity": "portal:svc",
+            "inputs": {}, "requested_by": "user:ann", "via": "cli", "portal": "org",
+            "executor": "seikika", "snapshot": "s", "effects": [], "approval": crate::run::Approval::default(),
+            "state": "dispatched", "events": [], "outputs": {}, "child": {"id": "run_2"},
+        }))
+        .unwrap();
+        let refused = |e: &str| e.contains("child portal svc has no git URL");
+
+        assert!(refused(&child.preview(&ctx).unwrap_err()));
+        assert!(refused(&child.run(&ctx, &[]).error.unwrap_or_default()));
+        child.recheck(&mut run, false, &root);
+        assert_eq!(run.state, "failed");
+        assert!(refused(run.error.as_deref().unwrap_or_default()));
+        assert!(!started.exists(), "no refused step started the child");
+
+        // The same child starts once the manifest gives its root, so the refusals above are the guard's.
+        child.allowed_roots = vec![root.clone()];
+        child.preview(&ctx).unwrap();
+        assert!(started.exists());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 }
