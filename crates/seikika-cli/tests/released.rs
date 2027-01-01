@@ -162,9 +162,13 @@ fn read(text: &str) -> Commands {
     serde_json::from_str(text).unwrap()
 }
 
+/// Commands that the docs call a preview: any part of them can change in any release.
+const PREVIEWS: [&str; 1] = ["sql"];
+
 #[test]
 fn every_command_flag_and_value_of_the_last_release_still_works() {
-    let released = read(include_str!("released/commands.json"));
+    let mut released = read(include_str!("released/commands.json"));
+    released.retain(|name, _| !PREVIEWS.contains(&name.as_str()));
     assert!(released.len() > 60, "{}", released.len());
     let gone = gone(&released, &commands_of(env!("CARGO_BIN_EXE_seikika")));
     assert!(gone.is_empty(), "{gone:#?}");
