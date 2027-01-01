@@ -122,8 +122,11 @@ function valid(data: unknown): data is ReportData {
       && (value.provenanceIndex === undefined || value.provenance == null && Array.isArray(data.provenanceSets)
         && typeof value.provenanceIndex === "number" && Number.isInteger(value.provenanceIndex)
         && value.provenanceIndex >= 0 && value.provenanceIndex < data.provenanceSets.length)
-      && (value.relations == null || record(value.relations) && Array.isArray(value.relations.in) && Array.isArray(value.relations.out)
-        && value.relations.in.every(item => edge(item, "from")) && value.relations.out.every(item => edge(item, "to"))))
+      && (value.relations == null || record(value.relations) && Array.isArray(value.relations.out)
+        && value.relations.out.every(item => edge(item, "to"))
+        && (data.incomingFromOutgoing ? value.relations.in === undefined
+          : Array.isArray(value.relations.in) && value.relations.in.every(item => edge(item, "from")))))
+    && (data.incomingFromOutgoing === undefined || data.incomingFromOutgoing === true)
     && (data.assessmentKinds == null || strings(data.assessmentKinds))
     && (data.repoRollup == null || strings(data.repoRollup))
     && optionalMap(data.sharedStandards, value => record(value) && typeof value.title === "string"
@@ -163,6 +166,23 @@ function aliasesFor(rules: CatalogAlias[], parent: CatalogReport, child: Catalog
         && !child.metaDetails[from] && !parent.metaDetails[to]) aliases.set(from, to);
   }
   return aliases;
+}
+
+/** The incoming edges that a compact publication leaves out, in the order the report has them. */
+function incomingEdges(data: ReportData): Map<string, { relation: string; from: string }[]> {
+  const incoming = new Map<string, { relation: string; from: string }[]>();
+  for (const [from, { relations }] of entries(data.entities)) {
+    for (const { relation, to } of relations?.out ?? []) {
+      const edges = incoming.get(to) ?? [];
+      edges.push({ from, relation });
+      incoming.set(to, edges);
+    }
+  }
+  const order = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
+  for (const edges of incoming.values()) {
+    edges.sort((a, b) => order(a.relation, b.relation) || order(a.from, b.from));
+  }
+  return incoming;
 }
 
 function rewriteRelations(detail: ReportEntity, id: (original: string) => string): ReportEntity {
@@ -297,6 +317,7 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
       scopes.push({ portal: doc, rules, resolve: entityId });
       aliasRules.set(destination, scopes);
     }
+    const incoming = doc.incomingFromOutgoing ? incomingEdges(doc) : undefined;
     const owner = <T>(value: T) => typeof value === "string" && doc.entityOverview?.[value] ? entityId(value) : value;
     for (const [kind, metadata] of entries(doc.kinds)) out.kinds![kind] ??= metadata;
     for (const [kind, ids] of entries(doc.catalog)) {
@@ -306,7 +327,9 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
         if (meta && ((meta.kind === "Scorecard" || meta.kind === "Rule") && withheld?.has(meta.name)
           || meta.kind === "Campaign" && !keepCampaign(meta.name))) continue;
         const canonical = aliases.get(original);
-        const raw = doc.entities?.[original];
+        const stated = doc.entities?.[original];
+        const raw = incoming && stated?.relations
+          ? { ...stated, relations: { ...stated.relations, in: incoming.get(original) ?? [] } } : stated;
         const detail = raw?.provenanceIndex === undefined ? raw : {
           fields: raw.fields, relations: raw.relations, provenance: doc.provenanceSets?.[raw.provenanceIndex],
         };

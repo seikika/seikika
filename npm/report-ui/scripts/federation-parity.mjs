@@ -120,6 +120,27 @@ try {
   for (const ownerIndex of [-1, 0.5, 1, "0"]) {
     assert(aggregateReport(wrapper({ ...owned, views: { a: { ownerIndex } } })).sources['child:["app"]'].error);
   }
+  // A compact publication keeps each edge once, and the viewer puts the other end back.
+  const ends = { a: [], b: [{ from: "a", relation: "uses" }, { from: "c", relation: "uses" }], c: [] };
+  const edges = { a: [{ relation: "uses", to: "b" }], b: [], c: [{ relation: "uses", to: "b" }] };
+  const single = { ...small("a"), catalog: { Repository: ["a", "b", "c"] }, incomingFromOutgoing: true,
+    entities: Object.fromEntries(Object.keys(ends).map(id => [id, { fields: {}, relations: { out: edges[id] } }])) };
+  const restored = aggregateReport(wrapper(single)).entities;
+  for (const [id, incoming] of Object.entries(ends)) {
+    assert.deepEqual(restored["@app/" + id].relations.in, incoming.map(edge => ({ ...edge, from: "@app/" + edge.from })));
+  }
+  assert(aggregateReport(wrapper({ ...single, incomingFromOutgoing: undefined })).sources['child:["app"]'].error);
+  const whole = compact(source);
+  assert.equal(whole.incomingFromOutgoing, true, "every incoming edge of the self-report follows from an outgoing one");
+  const [packedEntities, statedEntities] = [whole, source].map(report => aggregateReport(wrapper(report)).entities);
+  // Compared one at a time, because the difference of two whole reports does not fit in memory.
+  for (const [id, { relations }] of Object.entries(statedEntities)) {
+    assert.deepEqual(packedEntities[id].relations, relations, id);
+  }
+  // One edge that does not follow from the others keeps them all.
+  const odd = structuredClone(source);
+  Object.values(odd.entities).find(entity => entity.relations).relations.in.push({ from: "nobody", relation: "uses" });
+  assert.equal(compact(odd).incomingFromOutgoing, undefined);
   const inventory = new Set(["app"]);
   for (const envelope of [{ children: [{ key: "app" }] }, { sourceTree: [{ key: "app", parent: 0 }, { key: "team", parent: 1 }] }]) {
     checkOrganizationChildren(envelope, inventory);

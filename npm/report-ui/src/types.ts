@@ -352,6 +352,8 @@ export interface ReportData {
   provenanceSets?: Record<string, string>[];
   /** Shared owners for compact child publications, found by a view's `ownerIndex`. */
   ownerSets?: NonNullable<EntityViewFacts["owner"]>[];
+  /** In a compact child publication: entities leave out `relations.in`, which repeats `out`. */
+  incomingFromOutgoing?: boolean;
   assessmentKinds?: string[];
   /** Assessment entities after combining reports, where the same kind can have different mappings. */
   assessmentIds?: string[];

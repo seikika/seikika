@@ -32,6 +32,9 @@ organization, [publication.mjs](publication.mjs) leaves out the root-only compos
 and stores identical field origin maps and owners once per source. The report viewer resolves
 each `provenanceIndex` against that source's `provenanceSets` and each `ownerIndex` against its
 `ownerSets`. Existing inline maps and owners still work.
+Each relation is listed at both of its ends. The copy keeps the outgoing ones and sets
+`incomingFromOutgoing`, and the viewer puts the incoming ones back. If one of them does not
+follow from an outgoing relation, the copy keeps them all.
 The catalog, fields, relations, local views, scores, evidence and nested reports remain.
 
 Use Node 24. Stage only a reviewed public report. Compaction does not redact private data.

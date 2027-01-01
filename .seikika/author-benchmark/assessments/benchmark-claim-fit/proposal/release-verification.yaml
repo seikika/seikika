@@ -1,10 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: proposal:release-verification
 rubric: benchmark-claim-fit
-subjectHash: 1723e2e88404
+subjectHash: cbe6e7b4bf3b
 rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
 assessor: {kind: agent, name: Codex SQL integration review, model: GPT-6}
-at: 2026-12-31T23:26:13Z
+contributors:
+  - >-
+    Claude Code effort-branch integrator (checked on 2027-01-01 that one
+    step added to acceptance-examples leaves the protocol as judged)
+at: 2027-01-01T18:55:00Z
 verdicts:
   - criterion: claim-task-alignment
     revision: 1
@@ -48,3 +52,6 @@ verdicts:
 summary: >-
   The scoped review keeps the two measured CI jobs and the full registry
   workflow. The protocol passes review. The release missed the budgets.
+  After this review acceptance-examples got the acceptance:ui-bundles
+  step. 0.22 did not have that work, so it can only make a budget harder
+  to meet.
