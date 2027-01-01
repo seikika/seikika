@@ -20,7 +20,7 @@ verdicts:
       text: for (const s of federation.scenarios) {
     - &id001
       path: npm/report-ui/scripts/docs-simulators.mjs
-      line: 389
+      line: 392
       text: >-
         assert.equal(await protocol.locator('li[data-ok="true"]').count(),
         expected, `all invariants hold at step ${i}`);

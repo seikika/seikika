@@ -184,14 +184,36 @@ one concerns a scorecard. The six failures need separate decisions.
 - The [professional-use study](../../.seikika/author-benchmark/assessments/benchmark-claim-fit/proposal/professional-use.yaml)
   requires a balanced rerun. Its historical comparison remains inconclusive.
 
-The complete maintainer inventory has 381 fresh assessments, with 251
-passes, 89 failures and 41 uncertain results. The [review-cost rules](../design/standards-graph.md)
-flag two regressions. A full refresh would require 1,813 judgments against
-a 1,000 budget. The 76 local scorecard reviews alone require 456 against
-400. The 12 imported reviews add 72 and have a separate allowance.
-The generated check rejected the update. Retain the existing limits and
-all judgments while the operator evaluates how to fund the ongoing work
-or consolidate review questions without losing coverage.
+### Keep the release audit separate from recurring review
+
+The full audit at `d341ba64` covered 381 assessments, including 226 gaps.
+It recorded 251 passes, 89 failures and 41 uncertain results. Keeping all
+of them active failed two [review-cost rules](../design/standards-graph.md).
+A refresh cost 1,813 judgments against 1,000. The 76 local scorecard
+reviews alone cost 456 against 400.
+
+The [dated inventory](../../benchmark/sql-023-assessments/SHA256SUMS)
+preserves 163 of the new assessments at that revision. It includes 67
+shell reviews, 43 page reviews, 33 package reviews and 20 scorecard
+reviews. These contain 124 passes and 39 uncertain results. All 89
+failures stay active. The recurring set keeps all preexisting reviews,
+the release budget script and its tests, the release security scorecard
+and the four package reviews linked above. That leaves 978 local
+judgments, including 336 for local scorecards. Imported reviews have a
+separate allowance.
+
+To verify the snapshot, run the following from the checkout root.
+
+```sh
+(cd benchmark/sql-023-assessments && sha256sum --check --strict --quiet SHA256SUMS)
+```
+
+CI checks the inventory and digests. Consult the source at `d341ba64` for
+the cited lines. These records describe that audit only. They provide no
+current verdict for an edited subject. Expect the active portal to list
+subjects with only historical evidence as missing. Before relying on one,
+run a new brief against its current source and check the refresh budget
+before enrolling it for recurring review.
 
 A fresh assessment can still fail. Inspect each portal with
 `seikika assess findings` before relying on a positive claim. The

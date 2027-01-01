@@ -15,11 +15,11 @@ verdicts:
     quotes:
     - &id002
       path: npm/report-ui/scripts/docs-simulators.mjs
-      line: 578
+      line: 581
       text: const original = await links.allTextContents();
     - &id001
       path: npm/report-ui/scripts/docs-simulators.mjs
-      line: 583
+      line: 586
       text: assert.equal(await count.getAttribute("aria-live"), "polite");
   - criterion: meaningful-oracles
     revision: 2

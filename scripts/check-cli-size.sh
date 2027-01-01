@@ -105,7 +105,10 @@ complete 100000000
 download 15000000
 LIMITS
   local archive="$work/fixture.tar.xz"
-  package /bin/true "$archive"
+  # System utilities may be symlinks on multicall coreutils installations.
+  printf '#!/bin/sh\nexit 0\n' >"$work/program"
+  chmod +x "$work/program"
+  package "$work/program" "$archive"
   tar -C "$work" -cJf "$archive" "$name/seikika" "$name/seikika"
   if check_archive "$archive"; then exit 1; fi
   tar -C "$work" -cJf "$archive" "$name/LICENSE"

@@ -81,7 +81,7 @@ verdicts:
       line: 11
       text: 'merge_group: {types: [checks_requested], branches: [main]}'
     - path: .github/workflows/ci.yml
-      line: 420
+      line: 426
       text: mise run check:adoption
     - path: mise.toml
       line: 252
@@ -100,12 +100,12 @@ verdicts:
       variable hidden by an inline directive fails lint and follow the failure
       to the required status.
     quotes:
-    - {path: .github/workflows/ci.yml, line: 1411, text: '- rust-self-portal'}
+    - {path: .github/workflows/ci.yml, line: 1417, text: '- rust-self-portal'}
     - path: .github/workflows/ci.yml
-      line: 1446
+      line: 1452
       text: '- name: Require all test jobs to pass or be skipped as unaffected'
     - path: .github/workflows/ci.yml
-      line: 1450
+      line: 1456
       text: all(to_entries[]; .value.result == "success" or (.value.result ==
   - criterion: progression
     revision: 1

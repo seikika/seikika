@@ -78,7 +78,7 @@ verdicts:
       line: 11
       text: 'merge_group: {types: [checks_requested], branches: [main]}'
     - path: .github/workflows/ci.yml
-      line: 620
+      line: 626
       text: '- run: mise run lint:rust'
     - path: mise.toml
       line: 167
@@ -98,12 +98,12 @@ verdicts:
       result for this staged tree. Show a hosted run where a test target
       introduces a warning and follow the failure to the required status.
     quotes:
-    - {path: .github/workflows/ci.yml, line: 1413, text: '- rust-workspace'}
+    - {path: .github/workflows/ci.yml, line: 1419, text: '- rust-workspace'}
     - path: .github/workflows/ci.yml
-      line: 1446
+      line: 1452
       text: '- name: Require all test jobs to pass or be skipped as unaffected'
     - path: .github/workflows/ci.yml
-      line: 1450
+      line: 1456
       text: all(to_entries[]; .value.result == "success" or (.value.result ==
   - criterion: progression
     revision: 1

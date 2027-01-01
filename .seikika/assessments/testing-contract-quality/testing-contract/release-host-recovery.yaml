@@ -124,7 +124,7 @@ verdicts:
     line: 429
     text: self.assertEqual(guard["run"], "mise run docs:release-inventory")
   - path: .github/workflows/ci.yml
-    line: 249
+    line: 255
     text: mise run test:release:workflows
   - path: scripts/retrospectives/pilot.test.mts
     line: 544

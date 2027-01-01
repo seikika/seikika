@@ -108,7 +108,7 @@ function selectSource(event: Event) {
     </template>
     <template v-else>
       <p>Follow a declaration from its source kind to its target. Select either kind to inspect its neighborhood.</p>
-      <label class="finder">Find a kind or relation <input :value="term" @input="updateTerm(($event.target as HTMLInputElement).value)" type="search" placeholder="Name or relation" /></label>
+      <label class="finder">Find a kind or relation <input :value="term" type="search" placeholder="Name or relation" @input="updateTerm(($event.target as HTMLInputElement).value)" /></label>
       <h3>Declared relationships</h3>
       <p v-if="!edges.length" class="sub">This snapshot shows no relationship declarations for this schema. Record pages may still contain observed connections.</p>
       <p v-else-if="!shownEdges.length" role="status">No declarations match your search.</p>

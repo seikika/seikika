@@ -15,13 +15,13 @@ verdicts:
     quotes:
     - &id002
       path: npm/report-ui/scripts/docs-simulators.mjs
-      line: 463
+      line: 466
       text: >-
         await check("inventory query count matches SQLite", "next/data/", async
         page => {
     - &id001
       path: npm/report-ui/scripts/docs-simulators.mjs
-      line: 498
+      line: 501
       text: assert.match(await status.innerText(), /Stopped .*expired/);
   - criterion: meaningful-oracles
     revision: 2

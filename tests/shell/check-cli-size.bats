@@ -6,6 +6,9 @@
 setup() {
   cd "$BATS_TEST_DIRNAME/../.." || return
   tool=scripts/check-cli-size.sh
+  export PROGRAM="$BATS_TEST_TMPDIR/test executable"
+  printf '#!/bin/sh\nexit 0\n' >"$PROGRAM"
+  chmod +x "$PROGRAM"
   archive="$BATS_TEST_TMPDIR/standard archive.tar.xz"
 }
 
@@ -17,11 +20,11 @@ setup() {
 }
 
 @test "the package rehearsal checks the actual member and cannot replace a file" {
-  run bash "$tool" package /bin/true "$archive"
+  run bash "$tool" package "$PROGRAM" "$archive"
   [ "$status" -eq 0 ]
-  [[ "$output" == *"$(wc -c </bin/true) bytes"* ]]
+  [[ "$output" == *"$(wc -c <"$PROGRAM") bytes"* ]]
   original=$(sha256sum "$archive")
-  run bash "$tool" package /bin/false "$archive"
+  run bash "$tool" package "$tool" "$archive"
   [ "$status" -ne 0 ]
   [ "$original" = "$(sha256sum "$archive")" ]
   run bash "$tool" archive "$archive"
@@ -29,8 +32,8 @@ setup() {
 }
 
 @test "a regression in any standalone distribution blocks release" {
-  bash "$tool" package /bin/true "$archive"
-  bins=(/bin/true /bin/true /bin/true)
+  bash "$tool" package "$PROGRAM" "$archive"
+  bins=("$PROGRAM" "$PROGRAM" "$PROGRAM")
   run bash "$tool" check "${bins[@]}" "$archive"
   [ "$status" -eq 0 ]
   limits=(30000000 52000000 100000000)
@@ -40,7 +43,7 @@ setup() {
     run bash "$tool" check "${bins[@]}" "$archive"
     [ "$status" -ne 0 ]
     [[ "$output" == *"oversized"* ]]
-    bins[$i]=/bin/true
+    bins[$i]="$PROGRAM"
   done
   truncate -s 15000001 "$archive"
   run bash "$tool" archive "$archive"
@@ -57,7 +60,7 @@ setup() {
 #!/bin/bash
 echo "${SEIKIKA_SQL_ENGINE:-default} $*" >>"$CALLS"
 if [[ $1 == test && $* == *--no-default-features* && ${FAIL_LITE:-0} == 1 ]]; then exit 43; fi
-if [[ $1 == build ]]; then cp /bin/true "$CARGO_TARGET_DIR/dist/seikika"; fi
+if [[ $1 == build ]]; then cp "$PROGRAM" "$CARGO_TARGET_DIR/dist/seikika"; fi
 STUB
   chmod +x "$BATS_TEST_TMPDIR/cargo"
   unset SEIKIKA_BASELINE_022 SEIKIKA_SQL_ENGINE
@@ -79,14 +82,14 @@ EXPECTED
     [ "$(wc -l <"$CALLS")" -eq 2 ]
     cat >"$BATS_TEST_TMPDIR/node" <<'STUB'
 #!/bin/bash
-[[ $# == 5 && $1 == benchmark/sql-packaging.mts && $2 == /bin/true ]] || exit 13
+[[ $# == 5 && $1 == benchmark/sql-packaging.mts && $2 == "$PROGRAM" ]] || exit 13
 [[ -x $3 && -x $4 && -x $5 && ${3##*/} == lite && ${4##*/} == standard && ${5##*/} == complete ]] || exit 14
 echo '{"samples_us":[123]}'
 exit 42
 STUB
     chmod +x "$BATS_TEST_TMPDIR/node"
     export SEIKIKA_TRIALS_DIR="$BATS_TEST_TMPDIR"
-    SEIKIKA_BASELINE_022=/bin/true run bash "$tool" build
+    SEIKIKA_BASELINE_022="$PROGRAM" run bash "$tool" build
     [ "$status" -eq 42 ]
     grep -Fxq '{"samples_us":[123]}' "$BATS_TEST_TMPDIR"/seikika-trials.*.json
     [[ "$output" == *"download"* ]]
@@ -103,10 +106,10 @@ STUB
 }
 
 @test "a directory or link cannot masquerade as a small executable" {
-  bash "$tool" package /bin/true "$archive"
-  ln -s /bin/true "$BATS_TEST_TMPDIR/link"
+  bash "$tool" package "$PROGRAM" "$archive"
+  ln -s "$PROGRAM" "$BATS_TEST_TMPDIR/link"
   for invalid in "$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR/link" "$BATS_TEST_TMPDIR/missing"; do
-    run bash "$tool" check /bin/true "$invalid" /bin/true "$archive"
+    run bash "$tool" check "$PROGRAM" "$invalid" "$PROGRAM" "$archive"
     [ "$status" -eq 1 ]
     [[ "$output" == *"$invalid"* ]]
   done

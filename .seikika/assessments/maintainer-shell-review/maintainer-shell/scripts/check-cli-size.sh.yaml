@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: maintainer-shell:scripts/check-cli-size.sh
 rubric: maintainer-shell-review
-subjectHash: 7f945bbec4bd
+subjectHash: a350fc427a90
 rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
 assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2027-01-01T12:38:20Z
+at: 2027-01-01T13:24:32Z
 verdicts:
   - criterion: failure-handling
     revision: 1
@@ -25,7 +25,7 @@ verdicts:
       text: regular "$2" || return 1
     - &id001
       path: tests/shell/check-cli-size.bats
-      line: 105
+      line: 108
       text: '@test "a directory or link cannot masquerade as a small executable" {'
   - criterion: guarded-side-effects
     revision: 1
@@ -36,7 +36,7 @@ verdicts:
       file even when a comparison fails.
     quotes:
     - path: scripts/check-cli-size.sh
-      line: 129
+      line: 132
       text: trap 'rm -rf "$work"' EXIT
   - criterion: documented-contract
     revision: 1
@@ -64,7 +64,7 @@ verdicts:
     - *id001
     - *id002
     - path: scripts/check-cli-size.sh
-      line: 138
+      line: 141
       text: >-
         cargo test --locked --profile dist -p seikika-cli --no-default-features
         --tests
@@ -80,6 +80,6 @@ verdicts:
       line: 43
       text: '["shellcheck", "--severity=warning", "--", *listed],'
 summary: >-
-  The standard size control accepted 52,000,000 bytes and rejected
-  52,000,001. The six Bats cases passed, including invalid archive
-  members.
+  The six Bats cases passed with a private executable for the control
+  archive. This removes the assumption that /bin/true is a regular file
+  and still rejects symbolic links. ShellCheck and shfmt passed.

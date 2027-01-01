@@ -376,7 +376,10 @@ await check("scenario page hydrates its views", "federation/acquisition/", async
 
 await check("evolution simulator steps through a change", "federation/evolution/", async page => {
   const step = page.getByRole("slider", { name: "Step" });
-  assert.equal(await step.inputValue(), "0");
+  await page.locator("astro-island:not([ssr])").filter({ has: step }).waitFor();
+  const waitForStep = index => page.waitForFunction(
+    value => document.querySelector('input[aria-label="Step"]')?.value === value, String(index),
+  );
   const protocol = page.getByRole("region", { name: "As a protocol" });
   const invariants = protocol.locator("li[data-ok]");
   const expected = await invariants.count();
@@ -384,18 +387,18 @@ await check("evolution simulator steps through a change", "federation/evolution/
   assert(expected > 0 && last > 0);
   for (let i = 0; i <= last; i++) {
     if (i) await page.getByRole("button", { name: "Forward" }).click();
-    assert.equal(await step.inputValue(), String(i));
+    await waitForStep(i);
     assert.equal(await invariants.count(), expected);
     assert.equal(await protocol.locator('li[data-ok="true"]').count(), expected, `all invariants hold at step ${i}`);
   }
   await page.getByRole("button", { name: "First", exact: true }).click();
-  assert.equal(await step.inputValue(), "0");
+  await waitForStep(0);
   await page.getByRole("button", { name: "Last" }).click();
-  assert.equal(await step.inputValue(), String(last));
+  await waitForStep(last);
   await page.getByRole("tab", { name: "Reorganize" }).focus();
   await page.keyboard.press("ArrowRight");
   await page.getByRole("tab", { name: "Change a standard", selected: true }).waitFor();
-  assert.equal(await step.inputValue(), "0");
+  await waitForStep(0);
   const examples = page.getByRole("radiogroup", { name: "Example" }).getByRole("radio");
   await examples.first().focus();
   await page.keyboard.press("ArrowRight");

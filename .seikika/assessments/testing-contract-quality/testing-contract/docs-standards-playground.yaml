@@ -16,13 +16,13 @@ verdicts:
     quotes:
     - &id002
       path: npm/report-ui/scripts/docs-simulators.mjs
-      line: 437
+      line: 440
       text: >-
         assert.match(await review.textContent(), /entity\.lines <= 3/, "an
         invalid draft keeps the last successful output");
     - &id001
       path: npm/report-ui/scripts/docs-simulators.mjs
-      line: 429
+      line: 432
       text: >-
         assert.match(await review.textContent(), /## Review
         criteria[\s\S]*subtracts tax from price/);

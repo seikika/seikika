@@ -98,7 +98,7 @@ verdicts:
         const negativeControls = Object.fromEntries([2, 3, 4].map(i =>
         [variants[i], decisions(i)]));
     - path: scripts/check-cli-size.sh
-      line: 138
+      line: 141
       text: >-
         cargo test --locked --profile dist -p seikika-cli --no-default-features
         --tests

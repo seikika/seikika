@@ -97,6 +97,12 @@ jobs:
           Friction reports: the script's lookup rules, its issue form and its
           design doc agree (D01M96BRJD6A4VTSAFRW5QRPRPT)
         run: mise run check:friction
+      - name: Verify the dated SQL release assessment inventory
+        working-directory: benchmark/sql-023-assessments
+        run: |
+          test "$(wc -l < SHA256SUMS)" -eq 163
+          diff -u <(cut -c67- SHA256SUMS) <(find . -type f -name '*.yaml' -printf '%P\n' | LC_ALL=C sort)
+          sha256sum --check --strict --quiet SHA256SUMS
       - name: Assessment planner, result validation and admission fixtures
         run: mise run test:assessment-pr
       - name: Standard rebellion simulation oracles and workload measurements

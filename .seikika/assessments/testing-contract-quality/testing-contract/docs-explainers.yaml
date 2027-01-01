@@ -16,7 +16,7 @@ verdicts:
     quotes:
     - &id002
       path: npm/report-ui/scripts/docs-simulators.mjs
-      line: 556
+      line: 559
       text: >-
         await check("carry-over checklist answers as the guide does",
         "next/operators/how-it-works/", async page => {

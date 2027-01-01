@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: maintainer-shell:tests/shell/check-cli-size.bats
 rubric: maintainer-shell-review
-subjectHash: 296325f3b70d
+subjectHash: f221b193bef9
 rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
 assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2027-01-01T12:38:25Z
+at: 2027-01-01T13:24:32Z
 verdicts:
   - criterion: failure-handling
     revision: 1
@@ -15,18 +15,18 @@ verdicts:
       propagation of the stubbed benchmark exit.
     quotes:
     - path: tests/shell/check-cli-size.bats
-      line: 36
+      line: 39
       text: limits=(30000000 52000000 100000000)
     - path: tests/shell/check-cli-size.bats
-      line: 42
+      line: 45
       text: '[[ "$output" == *"oversized"* ]]'
     - &id002
       path: tests/shell/check-cli-size.bats
-      line: 90
+      line: 93
       text: '[ "$status" -eq 42 ]'
     - &id001
       path: tests/shell/check-cli-size.bats
-      line: 96
+      line: 99
       text: '@test "usage errors stop before build or packaging" {'
   - criterion: guarded-side-effects
     revision: 1
@@ -34,7 +34,7 @@ verdicts:
     reason: The harness puts its fake tools under the Bats case directory.
     quotes:
     - path: tests/shell/check-cli-size.bats
-      line: 9
+      line: 12
       text: archive="$BATS_TEST_TMPDIR/standard archive.tar.xz"
   - criterion: documented-contract
     revision: 1
@@ -64,10 +64,10 @@ verdicts:
     - *id001
     - *id002
     - path: tests/shell/check-cli-size.bats
-      line: 77
+      line: 80
       text: FAIL_LITE=1 run bash "$tool" build
     - path: tests/shell/check-cli-size.bats
-      line: 79
+      line: 82
       text: '[ "$(wc -l <"$CALLS")" -eq 2 ]'
   - criterion: justified-suppressions
     revision: 1
@@ -81,5 +81,6 @@ verdicts:
       line: 43
       text: '["shellcheck", "--severity=warning", "--", *listed],'
 summary: >-
-  All six cases passed. Restoring the former standard limit would let the
-  52,000,001-byte test file through and fail the regression case.
+  All six cases passed. A path with spaces exercised argument quoting.
+  Linking to the same fixture still caused rejection. The simulated timing
+  failure retained its samples and propagated exit status 42.
