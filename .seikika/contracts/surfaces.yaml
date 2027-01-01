@@ -251,21 +251,27 @@ records:
     delivered it.
   dependents: Package authors, and every portal that includes a package.
   storedIn: [seikika.lock in customers' repositories, git tags, container registries]
-  specification: docs/design/packages.md
+  specification: docs/reference/package-identity.md
+  schemas: [crates/seikika-model/schema/lock.schema.json]
   behaviorList: .seikika/contracts/behaviors-package-identity.yaml
   decisions:
   - docs/decisions/D01M7WVNEYS0000000000000000.md
   - docs/decisions/D01M95S4SCV0HFGRSW0WHZT89F4.md
+  - docs/decisions/D01MB4YR74ZENFKR5YQDYFASKR1.md
   research:
   - docs/research-log/2026-11-20-package-registries.md
   - docs/research-log/2026-12-08-oci-package-installs-against-local-registries-ghcr-and-docker.md
   tests:
   - crates/seikika-cli/tests/oci.rs
   - crates/seikika-cli/tests/install.rs
+  - crates/seikika-cli/tests/package_pins.rs
+  - crates/seikika-model/tests/package_pins.rs
   - crates/seikika-model/tests/package_include.rs
+  - examples/package-registries/check.py
+  releaseChecks: [crates/seikika-cli/tests/package_pins.rs]
+  independentChecks: [examples/package-registries/check.py]
   gaps:
-  - No text says exactly how the content digest is computed.
-  - The pin does not say which method made it.
+  - No signature says who published a package. The first install accepts what the origin serves.
 
 - id: ratchet-baseline
   title: Saved scorecard results

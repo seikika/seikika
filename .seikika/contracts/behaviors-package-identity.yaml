@@ -1,8 +1,119 @@
 # What people can see here and may come to rely on, documented or not. How to read and extend this
 # list: docs/design/public-contracts.md.
 records:
-  - id: package-pin-method
+  - id: package-pin-digest
     contract: package-identity
-    observed: The lock file names its format, and each pin is a bare content digest.
+    observed: >-
+      A pin is `v2:sha256:` and a digest that `sha256sum` can reproduce from
+      the package's files.
     stance: undecided
-    proposal: Name the digest's method beside it in the next lock format.
+    proposal: >-
+      Promise it. A file set never gets another `v2` pin, and a new rule needs
+      a new prefix.
+    name: every_vector_has_its_published_pin
+    check: crates/seikika-model/tests/package_pins.rs
+  - id: package-pin-same-for-every-source
+    contract: package-identity
+    observed: >-
+      A package has the same pin from Git, a registry and a mirror.
+    stance: promised
+    reason: >-
+      Decided in D01M9A9DSE75H37K5HM2RZZVMW4.
+    name: the_mirror_serves_pinned_github_packages_and_is_untrusted
+    check: crates/seikika-cli/tests/oci.rs
+  - id: package-pin-ignores-permissions
+    contract: package-identity
+    observed: >-
+      Permissions, owners, times and empty directories do not change a pin.
+    stance: undecided
+    proposal: >-
+      Promise it. Registries and Windows do not keep them.
+    name: links_and_missing_directories_have_no_pin_and_modes_do_not_count
+    check: crates/seikika-model/tests/package_pins.rs
+  - id: package-without-links
+    contract: package-identity
+    observed: >-
+      A package with a symbolic link cannot be pinned.
+    stance: undecided
+    proposal: >-
+      Promise the refusal for `v2`. Allowing links later only adds.
+    name: a_package_with_a_link_gets_no_pin_but_keeps_an_old_one
+    check: crates/seikika-cli/tests/package_pins.rs
+  - id: package-file-names
+    contract: package-identity
+    observed: >-
+      A package with a name that some systems cannot store cannot be pinned.
+    stance: undecided
+    proposal: >-
+      Promise the refusal for `v2`.
+    name: packages_without_one_name_everywhere_have_no_pin
+    check: crates/seikika-model/tests/package_pins.rs
+  - id: package-lock-earlier-pins
+    contract: package-identity
+    observed: >-
+      A lock that 0.20.0 wrote is read, and `seikika install` renews its pins.
+    stance: undecided
+    proposal: >-
+      Read them with a warning now, and let a later release refuse them with
+      `--frozen`.
+    name: a_lock_that_0_20_0_wrote_is_read_and_renewed
+    check: crates/seikika-cli/tests/package_pins.rs
+  - id: package-lock-later-format
+    contract: package-identity
+    observed: >-
+      A lock or pin in a later format is an error and never counts as
+      unpinned.
+    stance: undecided
+    proposal: >-
+      Promise it. Guessing would trust whatever is served.
+    name: a_pin_or_lock_from_a_later_version_is_refused
+    check: crates/seikika-model/tests/package_pins.rs
+  - id: package-moved-tag
+    contract: package-identity
+    observed: >-
+      A tag that moved to other content fails the install.
+    stance: promised
+    reason: >-
+      Decided in D01M9A9DSE75H37K5HM2RZZVMW4.
+    name: install_pulls_with_docker_credentials_pins_and_refuses_a_moved_tag
+    check: crates/seikika-cli/tests/oci.rs
+  - id: package-loads-without-pin
+    contract: package-identity
+    observed: >-
+      A cached package that the lock does not pin loads without a message.
+      Only `install --frozen` and a mirror refuse it.
+    stance: undecided
+    proposal: >-
+      Warn in `validate` before 1.0, so a lost lock entry is noticed.
+    name: a_cached_package_without_a_pin_loads_and_only_frozen_refuses_it
+    check: crates/seikika-cli/tests/package_pins.rs
+  - id: package-lock-key-spelling
+    contract: package-identity
+    observed: >-
+      The lock finds a package by its `include` text, so `@v1.0.0` and
+      `@1.0.0` are two entries for one package.
+    stance: undecided
+    proposal: >-
+      Promise it. Rewriting keys would change every lock.
+    name: a_lock_entry_is_found_by_the_exact_include_text
+    check: crates/seikika-cli/tests/package_pins.rs
+  - id: package-release-range
+    contract: package-identity
+    observed: >-
+      A release outside the range in a package's `seikika` key refuses the
+      package. A bare release means that release or later.
+    stance: undecided
+    proposal: >-
+      Promise it, with this small syntax. Releases up to 0.23 ignore the key.
+    name: a_package_for_other_releases_is_refused
+    check: crates/seikika-model/tests/package_include.rs
+  - id: package-keys-without-effect
+    contract: package-identity
+    observed: >-
+      `validate` warns about a key in `seikika-package.yaml` that this release
+      does not read, and loads the package.
+    stance: undecided
+    proposal: >-
+      Keep the warning. An error would refuse packages that load today.
+    name: what_a_package_says_without_effect_is_a_warning
+    check: crates/seikika-model/tests/package_include.rs
