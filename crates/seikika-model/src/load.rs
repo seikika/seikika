@@ -95,6 +95,8 @@ pub struct Origin {
     review_root: Option<PathBuf>,
     /// The package's own directory.
     package_root: Option<PathBuf>,
+    /// A downloaded package without a current pin in `seikika.lock`.
+    unpinned: bool,
 }
 
 impl Source {
@@ -246,6 +248,7 @@ impl Source {
             let at = format!("/ui/bundles/{i}/path");
             bundle.resolved_path = self.path_from(&bundle.path, &at);
             bundle.package_root = self.origin(&at).and_then(|o| o.package_root.clone());
+            bundle.unpinned = self.origin(&at).is_some_and(|o| o.unpinned);
         }
     }
 
@@ -488,6 +491,7 @@ impl Incoming<'_> {
             package_file: None,
             review_root: None,
             package_root: None,
+            unpinned: false,
         });
     }
 }
@@ -632,9 +636,12 @@ fn include_package(
             .and_then(|text| crate::package::pin::parse_lock(&text))
             .map_err(|e| err(format!("seikika.lock cannot be read: {e}")))?,
     };
-    if let Some(pinned) = lock["packages"][spec].as_str() {
-        crate::package::pin::check(&dir, pinned).map_err(err)?;
-    }
+    let pin = match lock["packages"][spec].as_str() {
+        Some(pinned) => Some(crate::package::pin::check(&dir, pinned).map_err(err)?),
+        None => None,
+    };
+    let downloaded = ["github:", "oci://"].iter().any(|s| spec.starts_with(s));
+    let unpinned = downloaded && !matches!(pin, Some(crate::package::pin::Format::Current));
     let with = entry
         .get("with")
         .and_then(Value::as_object)
@@ -659,6 +666,7 @@ fn include_package(
             ) {
                 origin.package_file = Some(fragment.path.clone());
                 origin.package_root = Some(dir.clone());
+                origin.unpinned = unpinned;
             }
             if reviews && matches!(collection, Some("scorecards" | "rubrics")) {
                 origin.review_root = Some(dir.clone());
@@ -789,6 +797,7 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
             package_file: None,
             review_root: None,
             package_root: None,
+            unpinned: false,
         });
     }
     crate::federation::expand(&root, &mut document);
@@ -1019,10 +1028,57 @@ mod tests {
         let manifest = manifest.unwrap();
         for bundle in &manifest.ui.as_ref().unwrap().bundles {
             let mine = ["own", "inside", "missing"].contains(&bundle.name.as_str());
-            assert_eq!(bundle.leaves_its_package(), !mine, "{}", bundle.name);
+            assert_eq!(bundle.left_out().is_some(), !mine, "{}", bundle.name);
         }
         let warned = crate::validate::left_out_of_the_ui(&manifest, "seikika.json");
         assert_eq!(warned.len(), bundles.len() - 2, "{warned:?}");
+    }
+
+    #[test]
+    fn a_downloaded_bundle_needs_a_current_pin() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let spec = "github:acme/pages@v1";
+        let package = crate::package::locate(root, spec);
+        std::fs::create_dir_all(package.join("fragments")).unwrap();
+        let files = [
+            (
+                "seikika-package.yaml",
+                "apiVersion: seikika.com/package/v0\nname: pages\n",
+            ),
+            ("all.js", "export default [];"),
+            (
+                "fragments/ui.yaml",
+                "ui: {bundles: [{name: pages, path: .., entry: all.js}]}\n",
+            ),
+        ];
+        for (file, text) in files {
+            std::fs::write(package.join(file), text).unwrap();
+        }
+        std::fs::write(
+            root.join("seikika.json"),
+            json!({
+                "apiVersion": "seikika.com/v1alpha1",
+                "portal": {"name": "demo", "owner": "group:maintainers", "seikika": "0.1"},
+                "include": [{"package": spec}],
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let left_out = || {
+            let (manifest, errors) = crate::validate_source(&load(root).unwrap());
+            assert!(errors.is_empty(), "{errors:?}");
+            manifest.unwrap().ui.unwrap().bundles[0].left_out()
+        };
+        assert!(left_out().is_some(), "no lock");
+        for (pin, served) in [
+            (crate::package::content_hash(&package), false),
+            (crate::package::pin::pin(&package).unwrap(), true),
+        ] {
+            let lock = json!({"packages": {spec: pin}}).to_string();
+            std::fs::write(root.join("seikika.lock"), lock).unwrap();
+            assert_eq!(left_out().is_none(), served, "{pin}");
+        }
     }
 
     #[test]

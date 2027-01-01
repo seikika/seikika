@@ -1988,6 +1988,9 @@ pub struct UiBundle {
     /// The directory of the package that declares it, which its files must stay in.
     #[serde(skip)]
     pub package_root: Option<std::path::PathBuf>,
+    /// Whether the package that declares it was downloaded and has no current pin.
+    #[serde(skip)]
+    pub unpinned: bool,
     /// The module to load, from `path`. Only its directory is served.
     pub entry: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -2002,8 +2005,19 @@ impl UiBundle {
         std::path::Path::new(self.resolved_path.as_deref().unwrap_or(&self.path)).join(&self.entry)
     }
 
+    /// Why the portal does not serve a package's files, if it does not.
+    pub fn left_out(&self) -> Option<&'static str> {
+        if self.leaves_its_package() {
+            Some("the package names hidden files or files outside its own directory")
+        } else if self.unpinned {
+            Some("seikika.lock has no current pin for the package. Run `seikika install`")
+        } else {
+            None
+        }
+    }
+
     /// Whether a package names files that are not its own, also through a link, or hidden ones.
-    pub fn leaves_its_package(&self) -> bool {
+    fn leaves_its_package(&self) -> bool {
         let Some(root) = &self.package_root else {
             return false;
         };

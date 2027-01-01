@@ -83,8 +83,8 @@ impl Bundle {
                 declared.entry
             ));
         }
-        if declared.leaves_its_package() {
-            return Err("its package names hidden files or files outside its own directory".into());
+        if let Some(reason) = declared.left_out() {
+            return Err(reason.into());
         }
         let module = declared.entry_file();
         let dir = module.parent().unwrap_or(Path::new("."));

@@ -282,6 +282,7 @@ cargo build --locked
 ## What a component can and cannot do
 
 - It is code of the portal, without a sandbox. The portal loads all of its components once a reader opens a component's page or a page like yours, also for administrators and approvers, and it can read and do what that reader can. Let only people you trust to run the portal change its files. The same holds for a package that brings a page.
+- From release 0.24, a page or component from a package on GitHub or in a registry loads only with a current pin in `seikika.lock`, which `seikika install` writes. Without one the portal leaves it out, and `seikika validate` warns.
 - It can fetch data from the portal only. This does not contain code you do not trust, which can still send data to another site through a link or a new window. To show data from another system, put the data in the catalog with a [connector](/authors/connectors/), or answer it from a [surface](/operators/surfaces/).
 - A guest of a public catalog does not get the modules that the portal serves. A report file shows the standard view, unless you build the component into the program that writes it.
 - If `mount` throws an error or the `apiVersion` is unknown, the page shows the standard view.
