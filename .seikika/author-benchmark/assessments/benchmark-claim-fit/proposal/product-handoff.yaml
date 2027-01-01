@@ -1,10 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: proposal:product-handoff
 rubric: benchmark-claim-fit
-subjectHash: 0a0f7aa6f5a9
+subjectHash: db02e683bb58
 rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
 assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
-at: 2027-01-01T06:15:44Z
+contributors:
+  - >-
+    Claude Code effort-branch integrator (checked on 2027-01-01 that only
+    wording changed: the README names the calibration command)
+at: 2027-01-01T19:05:00Z
 verdicts:
   - criterion: claim-task-alignment
     revision: 1
