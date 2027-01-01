@@ -2585,6 +2585,11 @@
           "10fef2a6",
           "bc08de42"
         ]
+      },
+      "portal:seikika": {
+        "within-budget": [
+          "809df741"
+        ]
       }
     },
     "meta-rule": {
@@ -3223,12 +3228,54 @@
           "e091156a"
         ]
       },
-      "observable-behavior:package-pin-method": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
+      "observable-behavior:package-file-names": {
         "has-a-stance": [
-          "95fd1d55"
+          "60823afa"
+        ]
+      },
+      "observable-behavior:package-keys-without-effect": {
+        "has-a-stance": [
+          "97e5baf9"
+        ]
+      },
+      "observable-behavior:package-loads-without-pin": {
+        "has-a-stance": [
+          "c946bf28"
+        ]
+      },
+      "observable-behavior:package-lock-earlier-pins": {
+        "has-a-stance": [
+          "3584a407"
+        ]
+      },
+      "observable-behavior:package-lock-key-spelling": {
+        "has-a-stance": [
+          "0f444afe"
+        ]
+      },
+      "observable-behavior:package-lock-later-format": {
+        "has-a-stance": [
+          "a47d09fd"
+        ]
+      },
+      "observable-behavior:package-pin-digest": {
+        "has-a-stance": [
+          "dbd61fbf"
+        ]
+      },
+      "observable-behavior:package-pin-ignores-permissions": {
+        "has-a-stance": [
+          "bfe5c324"
+        ]
+      },
+      "observable-behavior:package-release-range": {
+        "has-a-stance": [
+          "ef8e1926"
+        ]
+      },
+      "observable-behavior:package-without-links": {
+        "has-a-stance": [
+          "93fe1732"
         ]
       },
       "observable-behavior:page-extension-bad-declaration": {
@@ -3715,16 +3762,16 @@
       },
       "public-contract:package-identity": {
         "behavior-decided": [
-          "bad96929"
-        ],
-        "behavior-guarded": [
-          "bad96929"
-        ],
-        "checked-against-release": [
-          "eb7682d3"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
+          "17b1fff0",
+          "296ffebb",
+          "2cd93a9f",
+          "4df739dd",
+          "b2205f3e",
+          "c2168b78",
+          "c95a16e2",
+          "e21268bc",
+          "e8ecb12a",
+          "eef2f497"
         ]
       },
       "public-contract:page-extensions": {
@@ -7987,7 +8034,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 784
+          "lines-covered": 765
         },
         "level": "bronze"
       },
@@ -13856,7 +13903,10 @@
         "level": "none"
       },
       "portal:seikika": {
-        "level": "gold"
+        "failing": {
+          "within-budget": 1
+        },
+        "level": "silver"
       }
     },
     "meta-rubric": {
@@ -16152,9 +16202,68 @@
         },
         "level": "none"
       },
-      "observable-behavior:package-pin-method": {
+      "observable-behavior:package-file-names": {
         "failing": {
-          "change-is-caught": 1,
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:package-keys-without-effect": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:package-loads-without-pin": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:package-lock-earlier-pins": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:package-lock-key-spelling": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:package-lock-later-format": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:package-moved-tag": {
+        "level": "guarded"
+      },
+      "observable-behavior:package-pin-digest": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:package-pin-ignores-permissions": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:package-pin-same-for-every-source": {
+        "level": "guarded"
+      },
+      "observable-behavior:package-release-range": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:package-without-links": {
+        "failing": {
           "has-a-stance": 1
         },
         "level": "none"
@@ -16715,10 +16824,7 @@
       },
       "public-contract:package-identity": {
         "failing": {
-          "behavior-decided": 1,
-          "behavior-guarded": 1,
-          "checked-against-release": 1,
-          "independently-checked": 1
+          "behavior-decided": 10
         },
         "level": "bronze"
       },
