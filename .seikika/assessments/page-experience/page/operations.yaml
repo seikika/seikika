@@ -1,123 +1,141 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:operations
 rubric: page-experience
-subjectHash: 180d262607d6
+subjectHash: f3f5a74fc874
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor:
   kind: agent
-  name: Codex 0.21 release evidence reviewer
+  name: Codex independent portal reviewer
   model: gpt-6
-contributors: [operations-reviewer-7, Claude Code 0.21.0 release assessor]
-at: 2026-12-31T03:34:01Z
+contributors:
+  - operations-reviewer-7
+  - Claude Code 0.21.0 release assessor
+at: 2027-01-01T07:06:13Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
-    reason: >-
-      At 390 and 1280 pixels the settled quick portal put three problems above
-      the source list. The first screen named maintainer-task-runner and said
-      that it could not be read. Both layouts fit horizontally. The count
-      describes this local tool configuration.
+    reason: At both widths I could see the task runner read failure in Problems, ahead of the
+      connector table. In the replayed quick-portal operations snapshot the count was one while
+      other reads were pending.
     quotes:
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 355
-      text: >-
-        <p><strong>{{ problemCount ? problemCount + (problemCount === 1 ? " problem"
-        : " problems") + " found" : filling ? "No problems found so far" : "No
-        problems found" }}</strong><template v-if="unlisted.length">. <button type="button"
-        class="link" @click="leftOut?.scrollIntoView(); leftOut?.focus()">Some
-        things were left out of the catalog</button>, which can be meant.</template></p>
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 356
-      text: <SectionCard v-if="problemCount" title="Problems" heading="h3">
+      - path: npm/ui/src/components/PortalLiveView.vue
+        line: 355
+        text: '<p><strong>{{ problemCount ? problemCount + (problemCount === 1 ? " problem" : "
+          problems") + " found" : filling ? "No problems found so far" : "No problems found"
+          }}</strong><template v-if="unlisted.length">. <button type="button" class="link"
+          @click="leftOut?.scrollIntoView(); leftOut?.focus()">Review entities left out of the
+          catalog</button>. Some exclusions may be intentional.</template></p>'
+      - path: npm/ui/src/components/PortalLiveView.vue
+        line: 356
+        text: <SectionCard v-if="problemCount" title="Problems" heading="h3">
+      - path: npm/ui/src/components/PortalLiveView.vue
+        line: 361
+        text: <li v-for="source in failing" :key="'source ' + source.name"><strong>{{ source.name
+          }}</strong> could not be read.
   - criterion: honest-gaps
     revision: 1
     verdict: pass
-    reason: >-
-      On startup I saw 13 sources still being read on the phone and 11 at the
-      wider size. Both views warned that counts were incomplete. After the
-      snapshot reported zero outstanding reads, Operations distinguished an
-      unreadable tool from empty sources. The quick run intentionally leaves
-      coverage and test jobs out.
+    reason: I saw the warning during startup and the notice that missing catalog entries would be
+      reported when reading finished. The failed maintainer-task-runner entry also appeared in
+      the connector table with no delivered records.
     quotes:
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 354
-      text: '<p v-if="reading" class="sub" role="status">{{ reading }} {{ reading === 1 ? "source is" : "sources are" }} still being read. What the catalog lacks is reported here once they are done.</p>'
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 355
-      text: '"No problems found so far"'
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 138
-      text: const LISTED = 200;
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 152
-      text: >-
-        /** Records that a source no longer reports and that were kept, because
-        they are too many to trust it. */
+      - path: npm/ui/src/components/PortalLiveView.vue
+        line: 354
+        text: '<p v-if="reading" class="sub" role="status">{{ reading }} {{ reading === 1 ? "source is"
+          : "sources are" }} still being read. What the catalog lacks is reported here once they
+          are done.</p>'
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
-    reason: >-
-      I opened Which ones, and where with Enter and by clicking. For the local
-      configuration error, the page told me to correct the connector where it
-      ran and gave the failing mise command. It points to connector
-      configuration when there is no input. The summary cannot replace a full
-      inventory of broken links.
-    suggestion: List all broken links, each with the entity that names it.
+    reason: I expanded Connector diagnostic and read the failing mise tasks command. The advice also
+      named seikika doctor. I opened maintainer-task-runner from the table and reached its
+      Declared connector record.
     quotes:
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 384
-      text: >-
-        <a v-if="connectorIds.has(connector.name)"
-        :href="entityLink(connectorIds.get(connector.name)!)">
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 367
-      text: >-
-        something to read, under <code>connectors</code> in the portal’s
-        <code>seikika.yaml</code>.
+      - path: npm/ui/src/components/PortalLiveView.vue
+        line: 357
+        text: <p v-if="failing.length" class="sub">Correct a connector that could not be read where the
+          portal runs. The portal keeps trying, and <code>seikika doctor</code> checks every
+          connector at once.</p>
+      - path: npm/ui/src/components/PortalLiveView.vue
+        line: 362
+        text: '<div v-for="item in failures(source)" :key="item.message"><details
+          v-if="item.message"><summary>Connector diagnostic</summary><code>{{ item.message
+          }}</code></details><span class="sub">Affects {{ listed([...new
+          Set(item.kinds.map(recordTitle))], 8) }}. Tried {{ ago(item.failure.at) }}{{
+          item.failure.failures > 1 ? ", " + item.failure.failures + " times in a row" : ""
+          }}.</span></div></li>'
+      - path: npm/ui/src/components/PortalLiveView.vue
+        line: 384
+        text: <td><strong><a v-if="connectorIds.has(connector.name)"
+          :href="entityLink(connectorIds.get(connector.name)!)">{{ connector.name
+          }}</a><template v-else>{{ connector.name }}</template></strong> <span
+          v-if="connector.not_started" class="sk-badge" data-tone="danger">Not
+          started</span><span v-else-if="failures(connector).length" class="sk-badge"
+          data-tone="danger">Could not be read</span><span
+          v-else-if="connector.warnings?.length" class="sk-badge"
+          data-tone="warning">Warning</span><span v-else-if="silent.includes(connector)"
+          class="sk-badge" data-tone="warning">Nothing delivered</span></td>
   - criterion: plain-words
     revision: 1
-    verdict: fail
-    reason: >-
-      Some things were left out of the catalog, which can be meant is hard to
-      interpret. The same screen switches between things, items and entities.
-      A raw mise error wraps onto the first phone screen. A reader has to
-      infer which part is a tool diagnostic and which part is the next step.
-    suggestion: >-
-      Say "entities" in all the sentences about problems, not only in the one
-      about two kinds with one id. Name a record by the kind its connector
-      makes: "Connector binary" for maintainer, and the title of the declared
-      connectors for seikika.
-    since: 2026-12-27
+    verdict: pass
+    reason: I read “maintainer-task-runner could not be read” and “Affects Task and Task runner”.
+      The revised diagnostic was collapsed until I opened it. The error message no longer
+      occupied the first screen.
     quotes:
-    - path: npm/ui/src/diagnostics.ts
-      line: 3
-      text: >-
-        Some items name others that are not in the catalog, so those links are
-        not shown.
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 393
-      text: which entities of a kind exist
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 168
-      text: if (known.has(record) && !known.get(record)) return words(record)
+      - path: npm/ui/src/components/PortalLiveView.vue
+        line: 355
+        text: '<p><strong>{{ problemCount ? problemCount + (problemCount === 1 ? " problem" : "
+          problems") + " found" : filling ? "No problems found so far" : "No problems found"
+          }}</strong><template v-if="unlisted.length">. <button type="button" class="link"
+          @click="leftOut?.scrollIntoView(); leftOut?.focus()">Review entities left out of the
+          catalog</button>. Some exclusions may be intentional.</template></p>'
+      - path: npm/ui/src/components/PortalLiveView.vue
+        line: 362
+        text: '<div v-for="item in failures(source)" :key="item.message"><details
+          v-if="item.message"><summary>Connector diagnostic</summary><code>{{ item.message
+          }}</code></details><span class="sub">Affects {{ listed([...new
+          Set(item.kinds.map(recordTitle))], 8) }}. Tried {{ ago(item.failure.at) }}{{
+          item.failure.failures > 1 ? ", " + item.failure.failures + " times in a row" : ""
+          }}.</span></div></li>'
+      - path: npm/ui/src/diagnostics.ts
+        line: 3
+        text: '"relation.dropped": { what: "Some entities link to entities missing from the catalog.
+          Those links are hidden.", next: "Add what is missing where its kind is listed, or
+          correct the names." },'
   - criterion: keeps-place
     revision: 1
     verdict: pass
-    reason: >-
-      I toggled the problem detail using Enter and the pointer on both
-      layouts. The detail stayed open while I read the first lines. The
-      earlier read during startup showed the same control for individual
-      sources. This does not establish persistence across a full reload.
+    reason: During the partial read I pressed Enter to expand Connector diagnostic. Its summary
+      retained focus. I followed the task runner link and Back restored that connector in the
+      table.
     quotes:
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 371
-      text: <KeptDetails :name="code" summary="Which ones, and where">
-    - path: npm/ui/src/components/PortalStatus.vue
-      line: 16
-      text: onUnmounted(() => giveBack?.(props.next));
-summary: >-
-  Reviewed the 0.21 projection on c98ab763 with #1049 (2566b252), #1026
-  (f666dd6f) and #1051 (406f589b). The first screen distinguishes
-  unfinished reads and actual problems. The explanation of missing records
-  still switches terms.
+      - path: npm/ui/src/components/PortalLiveView.vue
+        line: 362
+        text: '<div v-for="item in failures(source)" :key="item.message"><details
+          v-if="item.message"><summary>Connector diagnostic</summary><code>{{ item.message
+          }}</code></details><span class="sub">Affects {{ listed([...new
+          Set(item.kinds.map(recordTitle))], 8) }}. Tried {{ ago(item.failure.at) }}{{
+          item.failure.failures > 1 ? ", " + item.failure.failures + " times in a row" : ""
+          }}.</span></div></li>'
+      - path: npm/ui/src/components/PortalLiveView.vue
+        line: 384
+        text: <td><strong><a v-if="connectorIds.has(connector.name)"
+          :href="entityLink(connectorIds.get(connector.name)!)">{{ connector.name
+          }}</a><template v-else>{{ connector.name }}</template></strong> <span
+          v-if="connector.not_started" class="sk-badge" data-tone="danger">Not
+          started</span><span v-else-if="failures(connector).length" class="sk-badge"
+          data-tone="danger">Could not be read</span><span
+          v-else-if="connector.warnings?.length" class="sk-badge"
+          data-tone="warning">Warning</span><span v-else-if="silent.includes(connector)"
+          class="sk-badge" data-tone="warning">Nothing delivered</span></td>
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: The source failure is readable without opening the tool output. The diagnostic and the
+  responsible connector remain accessible.

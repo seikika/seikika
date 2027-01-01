@@ -1,0 +1,74 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-rust-coverage
+rubric: scorecard-quality
+subjectHash: f30b776956bb
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:03Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Rust line coverage is one question for the maintainer of Crate. A
+      bounded llvm-cov report and actual uncovered lines answer different
+      parts of the question.
+    quotes:
+    - &id004
+      path: .seikika/standards/coverage.yaml
+      line: 45
+      text: 'title: Rust crate line coverage'
+    - &id001
+      path: .seikika/standards/coverage.yaml
+      line: 77
+      text: entity.tool == 'llvm-cov' && entity.linePercent >= 0 &&
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      A bounded llvm-cov report and actual uncovered lines answer different
+      parts of the question.
+    quotes: &id002
+    - *id001
+    - &id003
+      path: .seikika/standards/coverage.yaml
+      line: 94
+      text: 'check: entity.uncoveredLineCount == 0'
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      A hand-rounded percentage does not remove uncovered source ranges. Only
+      the explicitly measured crates support a conclusion.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For reported the proposed repair targets the input to the predicate. Run
+      scripts/rust_coverage.py.
+    quotes:
+    - path: .seikika/standards/coverage.yaml
+      line: 83
+      text: Run scripts/rust_coverage.py. It calls llvm-cov from the llvm-tools
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: Measurement is useful before the complete line target is reached.
+    quotes:
+    - path: .seikika/standards/coverage.yaml
+      line: 70
+      text: 'levels: [bronze, silver]'
+    - *id003
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      A bounded llvm-cov report and actual uncovered lines answer different
+      parts of the question. The fixture distribution includes bronze 3, none
+      1, silver 1. These are fixture results only.
+    quotes: [*id004, *id003]
+summary: >-
+  Rust line coverage. Measurement is useful before the complete line
+  target is reached.

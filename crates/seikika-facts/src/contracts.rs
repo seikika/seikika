@@ -137,11 +137,43 @@ impl<'a> Contracts<'a> {
             };
             let selected = |command: &str| {
                 selected_path(command, relative)
+                    || (tests && self.bats_selects(command, relative, path))
                     || (relative == path
                         && command.starts_with("pnpm ")
                         && self.pnpm_selects(command, path))
             };
             strings(&task["run"]).any(selected)
+        })
+    }
+
+    // Bats discovers immediate .bats files in a directory. Only credit a
+    // literal, unfiltered invocation and an actual test in the checkout.
+    fn bats_selects(&self, command: &str, relative: &str, path: &str) -> bool {
+        let words: Vec<_> = command.split_whitespace().collect();
+        let ["bats", target] = words.as_slice() else {
+            return false;
+        };
+        let file = Path::new(relative);
+        if file.extension().is_none_or(|ext| ext != "bats")
+            || file
+                .file_name()
+                .is_none_or(|name| name.to_string_lossy().starts_with('.'))
+            || (file != Path::new(target) && file.parent() != Some(Path::new(target)))
+            || !Path::new(path)
+                .components()
+                .all(|c| matches!(c, std::path::Component::Normal(_)))
+        {
+            return false;
+        }
+        let candidate = self.root.join(path);
+        candidate.canonicalize().is_ok_and(|resolved| {
+            self.root
+                .canonicalize()
+                .is_ok_and(|root| resolved.starts_with(root))
+                && std::fs::read_to_string(resolved).is_ok_and(|text| {
+                    text.lines()
+                        .any(|line| line.trim_start().starts_with("@test "))
+                })
         })
     }
 
@@ -414,6 +446,30 @@ fn check_referenced(ci: &str, path: &str) -> bool {
 mod tests {
     use super::*;
     use crate::scratch;
+
+    #[test]
+    fn unfiltered_bats_tasks_discover_only_immediate_test_files() {
+        let tmp = scratch(&[
+            (
+                "mise.toml",
+                "[tasks.all]\nrun='bats tests/shell'\n[tasks.some]\nrun='bats -f one tests/shell'",
+            ),
+            ("tests/shell/tool.bats", "@test \"one\" { true; }"),
+            ("tests/shell/empty.bats", "# no tests here"),
+            ("tests/shell/nested/tool.bats", "@test \"two\" { true; }"),
+        ]);
+        let ci = Contracts::read(tmp.path());
+        let path = "tests/shell/tool.bats";
+        assert!(ci.configured_for("mise run all", path, true));
+        assert!(!ci.configured_for("mise run some", path, true));
+        for other in [
+            "tests/shell/nested/tool.bats",
+            "tests/shell/empty.bats",
+            "tests/shell/absent.bats",
+        ] {
+            assert!(!ci.configured_for("mise run all", other, true));
+        }
+    }
 
     #[test]
     fn check_directories_do_not_imply_test_execution() {

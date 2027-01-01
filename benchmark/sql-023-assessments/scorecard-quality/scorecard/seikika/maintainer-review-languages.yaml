@@ -1,0 +1,77 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-review-languages
+rubric: scorecard-quality
+subjectHash: 873c3cef5b7e
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:03Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Review reach by language is one question for the maintainer of Language.
+      Files, skipped tests, generated inputs and checklist ownership affect
+      the language result.
+    quotes:
+    - &id004
+      path: packages/open-code-review/fragments/scorecards.yaml
+      line: 5
+      text: 'title: Languages under AI review'
+    - &id001
+      path: packages/open-code-review/fragments/scorecards.yaml
+      line: 29
+      text: >-
+        check: entity.ocr.reportedFiles > 0 && size(entity.ocr.unreviewable) ==
+        0
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      Files, skipped tests, generated inputs and checklist ownership affect
+      the language result.
+    quotes: &id002
+    - *id001
+    - &id003
+      path: packages/open-code-review/fragments/scorecards.yaml
+      line: 96
+      text: 'check: size(entity.ocr.withoutProjectRule) == 0'
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      Reviewing generated files cannot substitute for excluded tests. A
+      generic rule falls short of the language-specific stage.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For reviewable the proposed repair targets the input to the predicate.
+      Add a glob for the extension to `include` in .opencodereview/rule.json,
+      and a rule entry that gives the reviewer a checklist for it.
+    quotes:
+    - path: packages/open-code-review/fragments/scorecards.yaml
+      line: 36
+      text: Add a glob for the extension to `include` in .opencodereview/rule.json,
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: Configuration reach comes before tailored project standards.
+    quotes:
+    - path: packages/open-code-review/fragments/scorecards.yaml
+      line: 24
+      text: 'levels: [reviewed, checklisted, standardized]'
+    - *id003
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Files, skipped tests, generated inputs and checklist ownership affect
+      the language result. The fixture distribution includes checklisted 1,
+      none 4, reviewed 2, standardized 2. These are fixture results only.
+    quotes: [*id004, *id003]
+summary: >-
+  Review reach by language. Configuration reach comes before tailored
+  project standards.

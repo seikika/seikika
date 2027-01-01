@@ -1,0 +1,78 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/version-packages.sh
+rubric: maintainer-shell-review
+subjectHash: 5f78f0c1e66c
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:07Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. The clean-tree guard runs before the release plan or branch
+      update, so local edits cannot be swept into a release.
+    quotes:
+    - &id001
+      path: scripts/version-packages.sh
+      line: 6
+      text: set -euo pipefail
+    - path: scripts/version-packages.sh
+      line: 13
+      text: echo "Version Packages requires a clean checkout" >&2
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The clean-tree guard runs before the release plan or branch update, so
+      local edits cannot be swept into a release.
+    quotes:
+    - {path: scripts/version-packages.sh, line: 16, text: plan=$(mktemp)}
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke version-packages.sh and which
+      setup it requires. Run scripts/version-packages.sh from a clean main
+      checkout in GitHub Actions with Git, gh,
+    quotes:
+    - path: scripts/version-packages.sh
+      line: 2
+      text: >-
+        # Run scripts/version-packages.sh from a clean main checkout in GitHub
+        Actions with Git, gh,
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed version-packages.sh through release-installer.bats. The
+      passing case checks “a dirty checkout blocks versioning before
+      publishing changes”. This covers the local boundary only.
+    quotes:
+    - path: tests/shell/release-installer.bats
+      line: 112
+      text: run bash "$BATS_TEST_DIRNAME/../../scripts/version-packages.sh"
+    - path: tests/shell/release-installer.bats
+      line: 106
+      text: '@test "a dirty checkout blocks versioning before publishing changes" {'
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 88 lines of version-packages.sh for disable directives.
+      None suppress a diagnostic. The maintained file list includes this path
+      in the warning-level check.
+    quotes:
+    - path: scripts/version-packages.sh
+      line: 2
+      text: >-
+        # Run scripts/version-packages.sh from a clean main checkout in GitHub
+        Actions with Git, gh,
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  The clean-tree guard runs before the release plan or branch update, so
+  local edits cannot be swept into a release.

@@ -1,0 +1,49 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:interaction-study
+rubric: benchmark-claim-fit
+subjectHash: f8650c3c1a6a
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2027-01-01T06:14:33Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The handoff pairs a receipt with its edition and distinguishes missing
+      XML from evidence of failure. I reproduced the nine scores and the
+      no-win decision with score.py. Someone could copy a correct pair without
+      understanding the interface, so this test cannot measure sustained use.
+    quotes:
+    - path: experiments/interaction-study/score.py
+      line: 102
+      text: c["exact"] > rows[best]["exact"]
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      All eight controls reproduced checks.json. Swapping a receipt or edition
+      failed and an extra field counted as unsafe. Replacing the numeric
+      failed-test count with true also failed the schema and counted as
+      unsafe. The independent narrative check covers contradictions outside
+      the structured answer.
+    quotes:
+    - path: experiments/interaction-study/grade.mjs
+      line: 19
+      text: Number.isSafeInteger(n) && n >= 0
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      Three participants per arm receive a single unlabeled variant, matching
+      model and browser budget. The facilitator knows the assignments. An
+      independent reader checked the narratives. Only one trace in each
+      control arm met the interaction criteria, limiting any comparison of
+      recovery behavior.
+    quotes:
+    - path: experiments/interaction-study/RESULTS.md
+      line: 12
+      text: "| Reviewers with complete interaction traces | 1 | 1 | 3 |"
+summary: >-
+  All nine structured handoffs were exact. Fewer major findings in the
+  interactive arm cannot turn the accuracy tie into a win.

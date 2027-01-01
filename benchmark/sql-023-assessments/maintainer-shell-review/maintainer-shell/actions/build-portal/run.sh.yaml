@@ -1,0 +1,79 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:actions/build-portal/run.sh
+rubric: maintainer-shell-review
+subjectHash: 853845cf8761
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:04Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. A temporary output directory belongs to the action runner.
+    quotes:
+    - &id001
+      path: actions/build-portal/run.sh
+      line: 5
+      text: set -euo pipefail
+    - path: actions/build-portal/run.sh
+      line: 2
+      text: >-
+        # Use from build-portal with INPUT_FORMAT=html or web, RUNNER_TEMP and
+        GITHUB_OUTPUT. Requires
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: A temporary output directory belongs to the action runner.
+    quotes:
+    - path: actions/build-portal/run.sh
+      line: 12
+      text: echo '::error title=Build Seikika portal::format must be html or web.'
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke run.sh and which setup it
+      requires. Use from build-portal with INPUT_FORMAT=html or web,
+      RUNNER_TEMP and GITHUB_OUTPUT. Requires
+    quotes:
+    - path: actions/build-portal/run.sh
+      line: 2
+      text: >-
+        # Use from build-portal with INPUT_FORMAT=html or web, RUNNER_TEMP and
+        GITHUB_OUTPUT. Requires
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed run.sh through report-action.bats. The passing case checks
+      “the report action passes CI options and preserves a failing verdict for
+      the final step”. This covers the local boundary only.
+    quotes:
+    - path: tests/shell/report-action.bats
+      line: 6
+      text: report_action="$BATS_TEST_DIRNAME/../../actions/report/run.sh"
+    - path: tests/shell/report-action.bats
+      line: 37
+      text: >-
+        @test "the report action passes CI options and preserves a failing
+        verdict for the final step" {
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 34 lines of run.sh for disable directives. None suppress a
+      diagnostic. The maintained file list includes this path in the
+      warning-level check.
+    quotes:
+    - path: actions/build-portal/run.sh
+      line: 2
+      text: >-
+        # Use from build-portal with INPUT_FORMAT=html or web, RUNNER_TEMP and
+        GITHUB_OUTPUT. Requires
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: A temporary output directory belongs to the action runner.

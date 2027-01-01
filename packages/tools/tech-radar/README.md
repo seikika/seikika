@@ -22,3 +22,14 @@ include:
 The manifest describes [every setting](seikika-package.yaml). `seikika test packages/tools/tech-radar/tests`
 checks which ring, area and reason an entry gets. A scorecard that reads a ring should compare it without case:
 each file spells its own rings, and Backstage’s sample writes `HOLD`.
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `url` and the technology radar entries.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/tools/tech-radar/tests` and inspect the 4 fixture checks.
+This check covers Backstage Tech Radar sample format. Verify other provider versions separately.
+An omitted technology has no recorded recommendation. Verify the source file before inferring a policy.

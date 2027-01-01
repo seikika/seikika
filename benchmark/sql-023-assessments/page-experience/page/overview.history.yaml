@@ -1,0 +1,81 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:overview.history
+rubric: page-experience
+subjectHash: 200c3eaff42f
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: unsure
+    reason: I opened overview?view=history at 1280 and 390. It now explains that comparison needs a
+      saved report from a single portal. I could not compare two editions.
+    quotes:
+      - path: npm/report-ui/src/lib/routes.ts
+        line: 273
+        text: if (view === "history" && (D.viewer || D.sources || D.publicCatalog)) return "Check
+          history is available in a saved report from one portal.";
+      - path: npm/report-ui/src/views/CheckHistory.vue
+        line: 64
+        text: <label>Earlier snapshot <input type="file" accept=".json" @change="load" /></label>
+    suggestion: Select an earlier snapshot in a saved report and follow a changed check.
+    since: 2027-01-01
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: I saw the source warning at startup. Current totals originally appeared as if I had
+      opened the overview. The repaired route now distinguishes saved history from this
+      signed-in report.
+    quotes:
+      - path: npm/report-ui/src/lib/routes.ts
+        line: 273
+        text: if (view === "history" && (D.viewer || D.sources || D.publicCatalog)) return "Check
+          history is available in a saved report from one portal.";
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: I followed Browse the catalog from the unavailable page by keyboard and pointer. It
+      opened the inventory. The explanation tells me which report I need to continue.
+    quotes:
+      - path: npm/report-ui/src/lib/routes.ts
+        line: 273
+        text: if (view === "history" && (D.viewer || D.sources || D.publicCatalog)) return "Check
+          history is available in a saved report from one portal.";
+      - path: npm/report-ui/src/components/NotFound.vue
+        line: 15
+        text: <p><a :href="hrefTo('overview')">Go to the overview</a>{{ " · " }}<a
+          :href="hrefTo('catalog')">Browse the catalog</a></p>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: The notice uses “saved report” and “one portal” to explain what is required. I found no
+      revision codes in the message.
+    quotes:
+      - path: npm/report-ui/src/lib/routes.ts
+        line: 273
+        text: if (view === "history" && (D.viewer || D.sources || D.publicCatalog)) return "Check
+          history is available in a saved report from one portal.";
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: After opening the catalog I used Back. At both widths the requested address returned
+      with keyboard focus on Browse the catalog. This state offered no filters.
+    quotes:
+      - path: npm/report-ui/src/components/NotFound.vue
+        line: 15
+        text: <p><a :href="hrefTo('overview')">Go to the overview</a>{{ " · " }}<a
+          :href="hrefTo('catalog')">Browse the catalog</a></p>
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: The live report explains why comparison is unavailable. No earlier edition could be
+  selected here.

@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/test-receipt.bats from the checkout root with Bash and standard Unix
+# tools. Exit 0 means every case passed. Inspect the named case on failure.
 
 setup() {
   runner="$BATS_TEST_DIRNAME/../../scripts/test-receipt.sh"
@@ -40,4 +42,16 @@ program() {
   run "$runner" "$BATS_TEST_TMPDIR/deps/outer-1"
   [ "$status" -eq 0 ]
   [ "$(ls "$SEIKIKA_TEST_RECEIPTS")" = outer-1 ]
+}
+
+@test "test selection and fixture failures prevent a successful result" {
+  cd "$BATS_TEST_DIRNAME/../.." || return
+  run bash scripts/test-crates.sh --only
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"usage:"* ]]
+  printf '#!/bin/sh\necho "$*"\nexit 31\n' >"$BATS_TEST_TMPDIR/seikika"
+  chmod +x "$BATS_TEST_TMPDIR/seikika"
+  SEIKIKA_BIN_DIR="$BATS_TEST_TMPDIR" run bash scripts/port-acceptance.sh
+  [ "$status" -eq 31 ]
+  [ "$output" = "test packages/port/tests" ]
 }

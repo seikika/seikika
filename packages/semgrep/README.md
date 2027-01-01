@@ -77,3 +77,14 @@ baseline holds: move rule files with an `--update`.
 
 - [crates/seikika-connector-runner/src/lint.rs](../../crates/seikika-connector-runner/src/lint.rs): the SARIF slot, checked against semgrep 1.163.0's and zizmor 1.32.0's SARIF ([research log](../../docs/research-log/2026-11-21-the-box-sarif-slot-take-it-out-and-the-boxs-friction.md))
 - [docs/design/ratchets.md](../../docs/design/ratchets.md): the ratchet, measures and campaign starts
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `config` and rules applied to the selected source.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/semgrep/tests` and inspect the 3 fixture checks.
+This check covers Semgrep configuration and findings. Verify other provider versions separately.
+An unsupported language or excluded path may produce no matches. Inspect scanned files separately.

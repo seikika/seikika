@@ -1,0 +1,53 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:sql-engines
+rubric: benchmark-claim-fit
+subjectHash: f693d9bcdaae
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2027-01-01T06:16:13Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The harness times each fresh process through output collection, samples
+      Linux memory and checks observed loopback calls. I recomputed the time
+      and memory medians for all eight archived series. Each keyed sample made
+      one request and the other cases made none. Brief memory spikes can
+      escape sampling.
+    quotes:
+    - path: crates/seikika-cli/examples/sql_benchmark.rs
+      line: 191
+      text: let elapsed = start.elapsed().as_micros();
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      Native controls matched sql-controls.json. Wrong rows, extra calls and
+      missing or incorrect engine metadata all failed. I also substituted a
+      CLI returning the correct startup row and zero reads with engine sqlite
+      in the DataFusion slot. The harness stopped on startup before publishing
+      timings.
+    quotes:
+    - path: crates/seikika-cli/examples/sql_benchmark.rs
+      line: 27
+      text: engine.is_none_or(|name| out["engine"] == name)
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      The open protocol now enables both engines in one build, clears the
+      environment override and selects engines explicitly. It alternates eight
+      pairs after warmup. Both per-arm legacy hashes match the archived
+      report. The local default build lacks DataFusion, so replaying the full
+      comparison requires the documented feature.
+    quotes:
+    - path: crates/seikika-cli/examples/sql_benchmark.rs
+      line: 223
+      text: >-
+        let engine = (report[names[i]]["sha256"] !=
+        LEGACY[i]).then_some(names[i]);
+summary: >-
+  The revised harness rejects a second SQLite run under the DataFusion
+  label. This resolves the earlier design findings. The archived timings
+  describe the original builds. I did not collect new comparative timings.

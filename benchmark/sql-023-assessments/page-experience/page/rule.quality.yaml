@@ -1,0 +1,93 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:rule.quality
+rubric: page-experience
+subjectHash: 3aa74c9ed43a
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      On bounded-complexity I saw Quality report 12 of 12 checks passed. The
+      adjacent Results selector showed three failures on the work.
+    quotes:
+      - path: npm/report-ui/src/views/StandardViews.vue
+        line: 98
+        text: <h3>Quality of this {{ def.kind }}</h3>
+      - path: npm/report-ui/src/views/StandardReview.vue
+        line: 50
+        text: <p v-if="item.totals.total">{{ item.totals.pass }} of {{ item.totals.total }} checks
+          passed on this definition.</p>
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I saw the loading warning and checked the separate review of this
+      definition. Both showed 12 passing checks once the rule had loaded. The
+      three failing crates were counted separately.
+    quotes:
+      - path: npm/report-ui/src/views/StandardViews.vue
+        line: 72
+        text: >-
+          const quality = totals?.total ? plural(totals.fail,"failure") :
+          "Unrated";
+      - path: npm/report-ui/src/views/StandardReview.vue
+        line: 72
+        text: <p>{{ review.passed.length }} of {{ review.checks.length }} checks passed
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed Definition by keyboard and pointer and reached the silver
+      complexity rule. The review also identifies Rust crates as its parent
+      scorecard.
+    quotes:
+      - path: npm/report-ui/src/views/StandardViews.vue
+        line: 84
+        text: >-
+          <a v-for="key in panels" :key="key" :href="href(key)"
+          :data-standard-tab="key"
+      - path: npm/report-ui/src/views/StandardReview.vue
+        line: 67
+        text: <a v-if="detail.parent" :href="guideHref('standards',query,{entity:detail.parent})">Review
+          parent scorecard · {{ item.description || item.parent }}</a>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read “Quality of this rule” and “checks passed on this definition.”
+      Those labels explain why the three failures beside Results do not
+      contradict the quality result.
+    quotes:
+      - path: npm/report-ui/src/views/StandardViews.vue
+        line: 98
+        text: <h3>Quality of this {{ def.kind }}</h3>
+      - path: npm/report-ui/src/views/StandardReview.vue
+        line: 50
+        text: <p v-if="item.totals.total">{{ item.totals.pass }} of {{ item.totals.total }} checks
+          passed on this definition.</p>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      Back from Definition restored the Quality panel and placed focus on the
+      same Definition link. The rule selection survived the round trip.
+    quotes:
+    - path: npm/report-ui/src/views/StandardViews.vue
+      line: 84
+      text: >-
+        <a v-for="key in panels" :key="key" :href="href(key)"
+        :data-standard-tab="key"
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
+summary: >-
+  The rule can satisfy all twelve design checks while three crates still
+  fail it. The page shows both results separately.

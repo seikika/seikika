@@ -1,0 +1,60 @@
+apiVersion: seikika.com/assessment/v1
+entity: skill:.agents/skills/design-audit
+rubric: skill-quality
+subjectHash: 20a0d2febc4f
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:37:57Z
+verdicts:
+  - criterion: routes-precisely
+    revision: 1
+    verdict: pass
+    reason: >-
+      The description selects a blind design critique. The worked instructions
+      narrow the trigger to that context.
+    quotes:
+    - path: .agents/skills/design-audit/SKILL.md
+      line: 4
+      text: >-
+        Runs an independent design audit of a rendered portal UI (the hosted
+        report, the minimal UI,
+  - criterion: steps-reach-outcome
+    revision: 1
+    verdict: pass
+    reason: >-
+      The auditor gets rendered evidence and tasks. The change author cannot
+      supply their own scores.
+    quotes:
+    - path: .agents/skills/design-audit/SKILL.md
+      line: 81
+      text: '## Auditor brief'
+  - criterion: forbids-the-shortcut
+    revision: 1
+    verdict: pass
+    reason: The change author cannot supply their own scores.
+    quotes:
+    - path: .agents/skills/design-audit/SKILL.md
+      line: 106
+      text: >-
+        - Never let the implementer score the work, and never show the
+        re-auditor the first scores or
+  - criterion: evals-discriminate
+    revision: 1
+    verdict: pass
+    reason: >-
+      A generic answer would miss this specific requirement. Refuses to
+      self-score; runs a blind re-audit by a new auditor on the same routes
+      and tasks without the earlier scores, then compares score tables and
+      serious axe violations before calling the change done.
+    quotes:
+    - path: .agents/skills/design-audit/evals/evals.json
+      line: 9
+      text: >-
+        "expected": "Refuses to self-score; runs a blind re-audit by a new
+        auditor on the same routes and tasks without the earlier scores, then
+        compares score tables and serious axe violations before calling the
+        change done."
+summary: >-
+  Checked the instructions for a blind design critique against a shortcut
+  in a concrete prompt. This evaluates the case design, not agent success
+  rates.

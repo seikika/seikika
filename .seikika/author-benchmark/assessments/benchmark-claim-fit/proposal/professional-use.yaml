@@ -1,0 +1,59 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:professional-use
+rubric: benchmark-claim-fit
+subjectHash: 23e41f9afcd4
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2027-01-01T06:15:50Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      All twelve agents worked through three release panels before voting. The
+      sealed records link choices to actual decisions, grounded feedback and
+      recognition answers. A change in installation effort could leave these
+      wrapper-based choices unchanged.
+    quotes:
+    - path: experiments/professional-use/USE.md
+      line: 3
+      text: I checked all 54 row references across the 36 method discussions.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      Native replay matched all seven controls, including seven unsafe
+      approvals in the blanket-pass case and two false blocks under blanket
+      withholding. An extra swap of r1 and r2 was rejected. Running
+      verify_use.py reproduced the sealed panels and votes. Every method had
+      twelve exact panels.
+    quotes:
+    - path: experiments/professional-use/verify_use.py
+      line: 58
+      text: "if results['events'] or digest(seal) != results['seal']:"
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: fail
+    since: 2027-01-01
+    suggestion: >-
+      Preserve this roster and its inconclusive result. Before another
+      preference comparison, check both directions of every pair within each
+      block. Use all six orders with fresh agents and matched cases. Report
+      any remaining carryover.
+    reason: >-
+      The masked judge and ten-call instructions are common across workflows.
+      Each method occupied every position four times. Yet the playbook
+      followed the portable rule seven times and preceded it five times. In
+      all twelve sessions the later of those two received the vote. The replay
+      checks absolute positions and still reports balanced order. That check
+      cannot establish pairwise balance.
+    quotes:
+    - path: experiments/professional-use/USE.md
+      line: 39
+      text: >-
+        MPY, YMP and PYM occurred three times apiece, PMY, YPM and MYP once
+        apiece.
+summary: >-
+  The recorded choices are reproducible. The seven to five split follows
+  presentation order exactly. Keep the original inconclusive outcome and
+  withhold any preference claim.

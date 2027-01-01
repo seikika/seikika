@@ -337,8 +337,10 @@ await check("playground evaluates each scenario", "federation/playground/", asyn
   await banner.waitFor();
   const select = page.getByRole("combobox", { name: "Load a scenario" });
   const reset = page.getByRole("button", { name: "Reset" });
-  for (const s of [federation.scenarios[0], federation.scenarios.find(x => x.name === "holacracy")]) {
+  assert(federation.scenarios.length > 0);
+  for (const s of federation.scenarios) {
     await select.selectOption(s.name);
+    await page.waitForFunction(name => document.querySelector(".fed-banner")?.dataset.scenario === name, s.name);
     const n = s.result.assertions.length;
     await page.getByRole("tab", { name: `Tests (${n}/${n})` }).waitFor();
     // Reset is disabled while the editor holds the scenario as published.
@@ -352,6 +354,7 @@ await check("playground evaluates each scenario", "federation/playground/", asyn
   await page.locator(".cm-lint-marker-error").hover();
   await page.locator(".cm-tooltip-lint").getByText(/at line 1 column \d+/).waitFor();
   await reset.click();
+  await page.waitForFunction(name => document.querySelector(".fed-banner")?.dataset.scenario === name, await select.inputValue());
   await banner.waitFor();
   assert(await reset.isDisabled());
   await waitForCount(page.locator(".cm-lint-marker-error"), 0);
@@ -373,19 +376,29 @@ await check("scenario page hydrates its views", "federation/acquisition/", async
 
 await check("evolution simulator steps through a change", "federation/evolution/", async page => {
   const step = page.getByRole("slider", { name: "Step" });
-  assert.equal(await step.inputValue(), "0");
-  await page.getByRole("button", { name: "Forward" }).click();
-  assert.equal(await step.inputValue(), "1");
-  await page.getByRole("button", { name: "Last" }).click();
-  assert.equal(await step.inputValue(), await step.getAttribute("max"));
+  await page.locator("astro-island:not([ssr])").filter({ has: step }).waitFor();
+  const waitForStep = index => page.waitForFunction(
+    value => document.querySelector('input[aria-label="Step"]')?.value === value, String(index),
+  );
   const protocol = page.getByRole("region", { name: "As a protocol" });
-  await page.waitForFunction(() => { const s = document.querySelector("[aria-label=Step]"); return s && s.value === s.max; });
-  // settled: the slider shows the last step, and both regions render from the same state.
-  assert.equal(await protocol.getByRole("listitem").filter({ hasText: "✗" }).count(), 0, "the protocol keeps every invariant");
+  const invariants = protocol.locator("li[data-ok]");
+  const expected = await invariants.count();
+  const last = Number(await step.getAttribute("max"));
+  assert(expected > 0 && last > 0);
+  for (let i = 0; i <= last; i++) {
+    if (i) await page.getByRole("button", { name: "Forward" }).click();
+    await waitForStep(i);
+    assert.equal(await invariants.count(), expected);
+    assert.equal(await protocol.locator('li[data-ok="true"]').count(), expected, `all invariants hold at step ${i}`);
+  }
+  await page.getByRole("button", { name: "First", exact: true }).click();
+  await waitForStep(0);
+  await page.getByRole("button", { name: "Last" }).click();
+  await waitForStep(last);
   await page.getByRole("tab", { name: "Reorganize" }).focus();
   await page.keyboard.press("ArrowRight");
   await page.getByRole("tab", { name: "Change a standard", selected: true }).waitFor();
-  assert.equal(await step.inputValue(), "0");
+  await waitForStep(0);
   const examples = page.getByRole("radiogroup", { name: "Example" }).getByRole("radio");
   await examples.first().focus();
   await page.keyboard.press("ArrowRight");
@@ -563,9 +576,24 @@ await check("carry-over checklist answers as the guide does", "next/operators/ho
 
 await check("CLI reference filters commands", "start/cli/", async page => {
   const search = page.getByRole("searchbox");
+  const count = page.locator(".cli-ref__count");
+  const links = page.locator(".cli-ref__list a:visible code");
+  const original = await links.allTextContents();
+  assert.ok(original.length > 1);
+  async function expectCommands(names, filtered) {
+    await waitForCount(links, names.length);
+    assert.deepEqual(await links.allTextContents(), names);
+    assert.equal(await count.getAttribute("aria-live"), "polite");
+    const prefix = filtered ? `${names.length} of ` : "";
+    assert.equal((await count.innerText()).trim(), `${prefix}${original.length} commands`);
+  }
+  await expectCommands(original, false);
   await search.fill("connector test");
-  await page.waitForFunction(() => /\b1\b/.test(document.querySelector(".cli-ref__count")?.textContent ?? ""));
+  await expectCommands(["seikika connector test"], true);
+  await search.fill("no-such-command-92751");
+  await expectCommands([], true);
   await search.fill("");
+  await expectCommands(original, false);
 });
 
 if (selected("action playground")) {

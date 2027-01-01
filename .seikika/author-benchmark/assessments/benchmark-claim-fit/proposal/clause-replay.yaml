@@ -1,0 +1,48 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:clause-replay
+rubric: benchmark-claim-fit
+subjectHash: 5030c6f04581
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2027-01-01T06:14:04Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      Each timed call runs the public diff on both policy editions and
+      captures the JSON. At 5,000 subjects I observed 2,500 new failures,
+      2,000 continuing passes and 500 unknowns. Slower remote storage would
+      leave this local exercise unchanged.
+    quotes:
+    - path: verification/trial/benchmark.py
+      line: 95
+      text: raw = subprocess.check_output(command)
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      The native verifier reproduced benchmark/controls.json byte for byte.
+      Only the complete report passed. Swapping names, dropping a row or
+      digest and changing the proposed basis all failed. Replacing the last
+      row with a duplicate also failed despite preserving the row count.
+    quotes:
+    - path: verification/trial/benchmark.py
+      line: 71
+      text: and actual == expected
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      All three invocations per size share a generated roster and verifier.
+      Fixture creation precedes the timer. The public inputs make the result
+      counts predictable, while machine load and disposable keys rule out
+      expecting identical times or receipt bytes.
+    quotes:
+    - path: verification/trial/benchmark.py
+      line: 137
+      text: "for size in (100, 1000, 5000):"
+summary: >-
+  The verifier reproduced the three roster sizes and rejected the planted
+  data errors. The timings describe a warm local filesystem with one
+  signer.

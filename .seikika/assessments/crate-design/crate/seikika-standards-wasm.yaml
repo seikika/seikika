@@ -1,0 +1,53 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-standards-wasm
+rubric: crate-design
+subjectHash: bb6147cbeb90
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:35:20Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Compile isolated standards examples. The crate documentation identifies
+      that boundary and the implementation enters through pub fn call.
+    quotes:
+    - path: crates/seikika-standards-wasm/src/lib.rs
+      line: 1
+      text: >-
+        //! Compile a self-contained portal, recipe and guide without a checkout
+        or connectors.
+    - &id001
+      path: crates/seikika-standards-wasm/src/lib.rs
+      line: 83
+      text: 'pub fn call(input: &[u8]) -> Vec<u8> {'
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: Callers have a documented entry point for this operation.
+    quotes: &id002
+    - *id001
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The callable surface is bytes. The compiler and skill builder stay on
+      the module side.
+    quotes: *id002
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      A real example moves from fail to pass. The broken input check also
+      refuses to emit a skill.
+    quotes:
+    - path: crates/seikika-standards-wasm/src/lib.rs
+      line: 99
+      text: fn compiles_the_example_and_replays_its_score() {
+    - path: crates/seikika-standards-wasm/src/lib.rs
+      line: 120
+      text: assert_eq!(failed["score"]["rules"]["line-limit"], "fail");
+summary: >-
+  Compile isolated standards examples. Reviewed the caller boundary and
+  the assertion for compiles the example.

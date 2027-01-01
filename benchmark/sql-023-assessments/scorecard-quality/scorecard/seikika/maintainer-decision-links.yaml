@@ -1,0 +1,70 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-decision-links
+rubric: scorecard-quality
+subjectHash: eecbe6fd7d15
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:02Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Decision links is one question for the maintainer of Doc. The relative
+      targets in the record must resolve.
+    quotes:
+    - &id003
+      path: .seikika/standards/docs.yaml
+      line: 198
+      text: 'title: Decision links resolve'
+    - &id001
+      path: .seikika/standards/docs.yaml
+      line: 222
+      text: 'check: entity.brokenLinks.size() == 0'
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: The relative targets in the record must resolve.
+    quotes: &id002
+    - *id001
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      Changing the visible link text leaves a broken target. Moving the link
+      to the current file repairs it. This does not promise that the target
+      explains the decision.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For links-resolve the proposed repair targets the input to the
+      predicate. Point each relative link in the evidence at the same
+      content's current path (git log --follow finds where it moved), or make
+      it plain text if the content is gone.
+    quotes:
+    - path: .seikika/standards/docs.yaml
+      line: 225
+      text: Point each relative link in the evidence at the same content's current
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: The list of missing targets must be empty.
+    quotes:
+    - path: .seikika/standards/docs.yaml
+      line: 214
+      text: 'levels: [bronze]'
+    - &id004
+      path: .seikika/standards/docs.yaml
+      line: 222
+      text: 'check: entity.brokenLinks.size() == 0'
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The relative targets in the record must resolve. The fixture
+      distribution includes bronze 2, none 1. These are fixture results only.
+    quotes: [*id003, *id004]
+summary: Decision links. The list of missing targets must be empty.

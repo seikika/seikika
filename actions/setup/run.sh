@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Run from the setup action with either SEIKIKA_BIN or SEIKIKA_VERSION. Requires GitHub runner
+# paths and the release installer. Conflicting inputs exit 2. Success exits 0. Other failures
+# exit nonzero.
 set -euo pipefail
 
 if [[ -n "${SEIKIKA_BIN:-}" && -n "${SEIKIKA_VERSION:-}" ]]; then

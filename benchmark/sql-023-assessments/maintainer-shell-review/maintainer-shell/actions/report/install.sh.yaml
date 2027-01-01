@@ -1,0 +1,80 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:actions/report/install.sh
+rubric: maintainer-shell-review
+subjectHash: 2bc852f335eb
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:04Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. The archive downloads stay in a private workspace and checksum
+      errors stop installation.
+    quotes:
+    - &id001
+      path: actions/report/install.sh
+      line: 7
+      text: set -euo pipefail
+    - path: actions/report/install.sh
+      line: 33
+      text: curl -fsL --retry 3 -o "$work/$file.sha256" "$base/$file.sha256" &&
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The archive downloads stay in a private workspace and checksum errors
+      stop installation.
+    quotes:
+    - {path: actions/report/install.sh, line: 25, text: work=$(mktemp -d)}
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke install.sh and which setup it
+      requires. Install released seikika binaries (D90) instead of building
+      from source: download the archives of
+    quotes:
+    - path: actions/report/install.sh
+      line: 2
+      text: >-
+        # Install released seikika binaries (D90) instead of building from
+        source: download the archives of
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed install.sh through release-installer.bats. The passing case
+      checks “public assets install even when the GitHub API refuses release
+      queries”. This covers the local boundary only.
+    quotes:
+    - path: tests/shell/release-installer.bats
+      line: 7
+      text: installer="$BATS_TEST_DIRNAME/../../actions/report/install.sh"
+    - path: tests/shell/release-installer.bats
+      line: 48
+      text: >-
+        @test "public assets install even when the GitHub API refuses release
+        queries" {
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 97 lines of install.sh for disable directives. None
+      suppress a diagnostic. The maintained file list includes this path in
+      the warning-level check.
+    quotes:
+    - path: actions/report/install.sh
+      line: 2
+      text: >-
+        # Install released seikika binaries (D90) instead of building from
+        source: download the archives of
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  The archive downloads stay in a private workspace and checksum errors
+  stop installation.

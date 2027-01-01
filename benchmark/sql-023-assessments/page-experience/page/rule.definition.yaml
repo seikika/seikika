@@ -1,0 +1,96 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:rule.definition
+rubric: page-experience
+subjectHash: 3aa74c9ed43a
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      I selected Definition on bounded-complexity. Both widths showed silver
+      and the publishing report. Below that I could read the complexity limit
+      of 30 and the scope starting at 50 lines.
+    quotes:
+      - path: npm/report-ui/src/views/StandardViews.vue
+        line: 74
+        text: >-
+          definition: d.kind === "rule" ? d.card.rules[d.rule].level :
+          plural(Object.keys(d.card.rules).length,"rule"),
+      - path: npm/report-ui/src/views/StandardViews.vue
+        line: 90
+        text: <h3>Where this {{ def.kind }} comes from</h3>
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      After the partial source warning I compared the three results marked
+      failed with the rule view. The origin notice separately says this report
+      cannot establish if the rule was imported.
+    quotes:
+      - path: npm/report-ui/src/views/StandardViews.vue
+        line: 94
+        text: >-
+          <p v-else>This report does not say whether the definition was written
+          here or imported. A reference alone cannot establish its origin.</p>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened Quality from Definition. It identified the same rule and showed
+      12 passing design checks. The definition explained why each independent
+      path needs a test.
+    quotes:
+    - path: npm/report-ui/src/views/StandardViews.vue
+      line: 84
+      text: >-
+        <a v-for="key in panels" :key="key" :href="href(key)"
+        :data-standard-tab="key"
+    - path: npm/report-ui/src/views/StandardViews.vue
+      line: 99
+      text: >-
+        <StandardReview v-if="item" :data="data" :item="item" :query="query ??
+        {}" inline />
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read Definition, Results and Quality as three separate questions.
+      “Where this rule comes from” identifies the purpose of the publisher
+      information.
+    quotes:
+      - path: npm/report-ui/src/views/StandardViews.vue
+        line: 57
+        text: >-
+          const labels = { definition:"Definition", results:"Results",
+          quality:"Quality" };
+      - path: npm/report-ui/src/views/StandardViews.vue
+        line: 90
+        text: <h3>Where this {{ def.kind }} comes from</h3>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I switched from Definition to Quality by keyboard and went Back. Focus
+      returned to Quality inside the selected rule, with Definition active
+      again.
+    quotes:
+    - path: npm/report-ui/src/views/StandardViews.vue
+      line: 84
+      text: >-
+        <a v-for="key in panels" :key="key" :href="href(key)"
+        :data-standard-tab="key"
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
+summary: >-
+  The silver requirement states the measured quantity, cutoff and reason
+  for the limit. The report distinguishes its own name from proof of
+  authorship.

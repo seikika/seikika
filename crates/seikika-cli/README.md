@@ -13,6 +13,87 @@ and see the installed version.
 - [Explore a local portal](https://seikika.com/start/portal/)
 - [CLI reference](https://seikika.com/start/cli/)
 
+## Choose a query engine
+
+Run `seikika sql --engines` to inspect the installed binary. The standard CLI
+includes the portal, SQLite, federation, trusted command sources and replay.
+The lightweight CLI runs SQL on its own. It skips local portal loading,
+local action previews and the other top-level commands. It can still read
+a served portal with `--child` and query a portal capture with `--from`.
+
+| Build from a checkout with embedded UI assets | Cargo flags after `cargo build --locked --profile dist -p seikika-cli --bin seikika` |
+| --- | --- |
+| Lightweight | `--no-default-features` |
+| Standard | None |
+| Complete | `--features datafusion-engine` |
+
+Each build writes `target/dist/seikika`. Copy it before building another.
+The complete binary contains both engines. Switch per invocation with
+`--engine sqlite` or `--engine datafusion`. The flag takes precedence over
+`SEIKIKA_SQL_ENGINE`. The default is SQLite. A missing engine exits 2 before
+opening sources. No build downloads or searches for an engine.
+
+**Upgrading from 0.22**. Keep the old binary and capture. To retain the
+0.22 planner, install the complete build and select DataFusion. Try a
+representative capture on both engines before changing a scheduled job.
+
+```sh
+seikika sql --engine datafusion --replay "$capture"
+seikika sql --engine sqlite --replay "$capture"
+```
+
+Compare exit codes, row order, column names and outcomes. Replay fails on
+a changed digest. Use explicit aliases, casts, an explicit NULL sort order
+and a unique final sort key. Test integer division, Unicode comparisons
+and empty aggregates on your inputs. SQLite uses dynamic typing and
+DataFusion uses typed columns. Use `--migrate` for a revised single check.
+For checks files, compare the revised checks offline with `--from` and
+review any differences before taking new live evidence. To roll back,
+keep using the old binary with its original single-query captures. The
+0.22 CLI cannot read version 2 checks files.
+
+### Connect a separate engine
+
+Use `--source NAME=FILE` for a tool that supplies rows to a join. Use
+`--engine process --engine-command /absolute/path` to let a trusted executable
+compute the result instead. The host checks every query against the shared
+read grammar and SQLite catalog before collecting inputs. The adapter
+receives the full contents of the planned physical tables, including
+unprojected columns. Use a dedicated OS account and limit filesystem,
+network, CPU and memory access. The process can read files as that user
+and can lie about results. Never select an executable from an untrusted
+checkout. An absolute path and a cleared environment provide no sandbox.
+
+The host starts one process per statement, with no arguments or inherited
+environment variables. Standard and checks evaluations repeat against
+frozen inputs. `--explain` reports the host plan and invocation count without
+starting the adapter. Direct live views, `catalog.services`, action previews
+and offline modes are unavailable to process engines. Use physical tables
+such as `catalog.entities`, `workspace.files`, federation and `byo.NAME`.
+Replay a process capture with an installed built-in engine. A capture never
+selects an executable.
+
+Protocol v1 sends one UTF-8 JSON object on stdin, followed by EOF.
+
+```json
+{"version":1,"query":"SELECT n FROM byo.probe","projection":["n"],"tables":{"byo.probe":{"columns":["n"],"rows":[[7]]}}}
+```
+
+Write one object to stdout and exit 0. Return columns in projection order,
+with one scalar or null per cell. The adapter must reject unsupported SQL,
+partial results and ambiguous conversions. A missing completeness flag,
+extra property, wrong version, column mismatch, wrong count or nonzero
+exit fails the invocation. Stderr is discarded.
+
+```json
+{"version":1,"columns":["n"],"count":1,"complete":true,"rows":[[7]]}
+```
+
+Requests are limited to 64 MiB, responses to 16 MiB per invocation.
+The remaining session deadline applies, with at most 60 seconds per
+invocation. The session also limits decoded output to 100,000 rows and
+32 MiB. See the [DuckDB example](../../examples/sql-standards/README.md#run-duckdb-as-the-engine).
+
 ## Query a checkout and live tools
 
 From the repository root, put the built CLI on your path and run this example.
@@ -29,7 +110,7 @@ seikika sql --portal examples/reference-portal "
   WHERE a.standard = 'github-app-hygiene' AND s.id = 'repository:payments-api'"
 ```
 
-Use `--explain` to see the tables and optimized DataFusion plan before any reads.
+Use `--explain` to see the tables and selected engine’s plan before any reads.
 The CLI accepts a single read query with a limited set of functions.
 Use distinct column names and an explicit `ORDER BY` for repeatable results.
 Fields, provenance and other nested values are JSON text. For example,
@@ -154,7 +235,11 @@ Steampipe GitHub plugin, adapt this definition to your organization.
 
 For StackQL or another client, choose JSON output or use a wrapper that
 returns an array of objects or an object with a `rows` array. Return a
-nonzero exit code on failure or incomplete data. Every row must include
+nonzero exit code on failure or incomplete data. Seikika also rejects
+reported errors, negative `ok`, `success` or `complete` flags, positive
+`incomplete`, `truncated`, `hasMore` or `has_more` flags, a remaining
+next-page token or cursor and mismatched `count` in a rows envelope.
+Page through the entire result in the adapter. Every row must include
 every declared column. Values can be `text`, `integer` (signed 64-bit),
 `boolean` or null. The CLI discards extra fields. Use lowercase names that
 start with a letter and contain only letters, digits and underscores.
@@ -163,7 +248,7 @@ start with a letter and contain only letters, digits and underscores.
 runs with your local permissions. It inherits `PATH` and any variables you
 list in `env`. Keep secrets out of command arguments. Seikika passes the
 arguments directly and never inserts SQL from the caller. Put remote
-filters in the fixed command. DataFusion applies local filters and joins
+filters in the fixed command. The selected engine applies local filters and joins
 after the read. The HTTP budget and cache do not cover external programs.
 
 `--tables` and `--explain` read definitions without running commands. Each
@@ -171,6 +256,54 @@ table in the optimized plan runs once, even for a self-join. Each command
 has 60 seconds to return up to 16 MiB and 100,000 rows. Captures include
 the declared schemas and returned columns. They omit command details.
 `--replay` and `--from` work without definitions or credentials.
+
+### Check every expected subject
+
+Use `--checks FILE` in a build with this option. With 0.22, keep using
+`--standard` for a single query. A checks file defines one named
+standard, a scope query and 1 to 31 rules. Only command-line options grant
+access to sources. Start in the repository root.
+
+```sh
+work=$(mktemp -d)
+set -- --portal examples/reference-portal --budget 0 \
+  --source deployments=examples/sql-standards/deployments.json \
+  --checks examples/sql-standards/production.yaml
+seikika sql "$@" --explain
+seikika sql "$@" --metrics --capture "$work/run.json"
+# The example has two failures. Expect exit 1 here and on replay.
+seikika sql --replay "$work/run.json"
+```
+
+The plan lists physical tables by rule, required grant options, the number
+of external SQL source commands and the shared HTTP budget and deadline.
+Use `missing_grants` to find omitted flags. The plan cannot verify access
+to a remote account. With `--metrics`, the event includes aggregate
+decision counts, completeness and offline status without subject names.
+Local portal connectors and external programs have their own permissions
+and may make additional requests. Review their definitions separately.
+
+Define the scope from a trusted inventory. Return a unique nonempty text
+`subject` for each expected item, even if observations are absent.
+Each rule returns that key and a `passed` column using the same values as
+`--standard`. Use deterministic order. Duplicate or unexpected keys and
+malformed decisions stop the run with exit 2. Missing keys generate
+`unknown` with `missing: true` and mark the report incomplete. A NULL
+decision also produces `unknown`. Only complete coverage with all passes
+exits 0. An empty scope exits 1. Compare scope against a known inventory
+because a filtered scope can hide omissions.
+
+Read `rows` in rule order and then subject order. Match each row's
+`rule` to `checks.rules[].name` for its rationale, suggested fix and
+tables. The file limit is 1 MiB and the result limit is 100,000 decisions
+with a separate memory guard. Names use ASCII letters, digits, dots, dashes
+or underscores and fit in 128 bytes. Checks use version 2 captures which
+include the definition. Use `--from FILE --checks REVISED.yaml` to try
+new rules on captured relations offline. Keep the original for replay.
+Single-query captures still use version 1.
+
+See the [examples and expected decisions](../../examples/sql-standards/README.md)
+for multi-provider checks, supply chain and federated governance.
 
 ### Run several queries on one snapshot
 
@@ -201,7 +334,7 @@ Check `incomplete` even when a result array is empty.
 ### Migrate a SQLite capture
 
 Keep a private copy of your old binary, query and evidence. Run
-`seikika sql --replay FILE` with DataFusion first. An exact match means no
+`seikika sql --engine datafusion --replay FILE` in the complete build first. An exact match means no
 migration is necessary. If your query uses a SQLite function, translate it
 and validate the replacement offline. The following example uses an actual
 SQLite capture from the test suite.
@@ -323,23 +456,18 @@ the spread. Some runs took several times the median. This small comparison
 uses a warm filesystem and a loopback fixture. It cannot establish statistical
 significance, release performance or latency against a production service.
 
-To repeat the comparison on Linux, start at the repository root with the
-project toolchain installed. Use a fresh directory for the SQLite checkout.
+To compare the engines on Linux, build the complete CLI at one revision.
+Pass it twice so both arms share the same frontend. The harness selects
+each engine explicitly and rejects a response with missing or incorrect
+engine metadata. For a [release comparison with 0.22.0](../../experiments/sql-adoption/README.md),
+use the packaging benchmark.
 
 ```sh
-git worktree add --detach ../seikika-sqlite 30955b48
-(
-  cd ../seikika-sqlite &&
-    pnpm install --frozen-lockfile &&
-    pnpm build &&
-    cargo build --locked -p seikika-cli
-)
 pnpm install --frozen-lockfile
 pnpm build
-cargo build --locked -p seikika-cli --bin seikika --example sql_benchmark
+cargo build --locked -p seikika-cli --features datafusion-engine --bin seikika --example sql_benchmark
 target/debug/examples/sql_benchmark --controls | diff - benchmark/sql-controls.json
-target/debug/examples/sql_benchmark ../seikika-sqlite/target/debug/seikika \
-  target/debug/seikika > /tmp/sql-results.json
+target/debug/examples/sql_benchmark target/debug/seikika target/debug/seikika > /tmp/sql-results.json
 ```
 
 ### Follow-up after profiling
@@ -398,15 +526,13 @@ for all four. The DataFusion executable was 177,279,448 bytes. SQLite was
 the report can share a snapshot. The [release batch](../../benchmark/sql-release-batch.json)
 took 37.77 ms for four reads compared with 159.05 ms separately, a 76% reduction.
 
-To repeat these measurements after preparing both checkouts and examples
-above, build the two binaries in their own target directories.
+To compare optimized engines after preparing the workspace above, run
 
 ```sh
-(cd ../seikika-sqlite && cargo build --release --locked -p seikika-cli --bin seikika)
-cargo build --release --locked -p seikika-cli --bin seikika
-target/debug/examples/sql_benchmark ../seikika-sqlite/target/release/seikika \
-  target/release/seikika > /tmp/sql-release.json
-target/debug/examples/sql_batch_benchmark target/release/seikika
+cargo build --locked -p seikika-cli --example sql_batch_benchmark
+cargo build --release --locked -p seikika-cli --bin seikika --features datafusion-engine
+target/debug/examples/sql_benchmark target/release/seikika target/release/seikika > /tmp/sql-release.json
+SEIKIKA_SQL_ENGINE=datafusion target/debug/examples/sql_batch_benchmark target/release/seikika
 ```
 
 A [four-worker check](../../benchmark/sql-release-load.json) started 100 fresh
@@ -449,3 +575,32 @@ Four queries shared one snapshot in
 1.45 seconds with four workers. The 95th percentile SQL event took 59.9 ms.
 See the [staging record](../../docs/research-log/2026-12-31-sql-staging.md)
 for end-to-end measurements, deployment limits and remaining work.
+
+## SQLite notices
+
+The SQLite bindings and their two fallible iterator dependencies use the MIT license.
+
+```text
+Copyright (c) 2015 The rust-openssl-verify Developers
+Copyright (c) 2016 The fallible-streaming-iterator Developers
+Copyright (c) 2014 The rusqlite developers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+```

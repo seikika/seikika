@@ -1,0 +1,96 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:standard-decisions
+rubric: page-experience
+subjectHash: 5ce29db9c9a9
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: unsure
+    reason: >-
+      At both widths I saw the assignment availability message. With no
+      visible assignments I could not inspect a requirement or an actual
+      decision.
+    quotes:
+    - path: npm/ui/src/components/PortalDecisions.vue
+      line: 129
+      text: <h1 id="standard-decisions-heading">Standard decisions</h1>
+    - path: npm/ui/src/components/PortalDecisions.vue
+      line: 131
+      text: >-
+        <p v-else-if="!assignments.length">No visible standard assignments match
+        this scope. Ask your portal operator how to raise a concern about this
+        requirement. You can ask about the process before sharing the
+        details.</p>
+    suggestion: >-
+      Open a scope with an assigned requirement and an existing decision.
+      Check whether its state and next step fit the first screen.
+    since: 2027-01-01
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I compared the source warning with the later message. The rules
+      inventory contained requirements, but this page explicitly limited the
+      empty result to visible assignments in this scope.
+    quotes:
+      - path: npm/ui/src/components/PortalDecisions.vue
+        line: 131
+        text: >-
+          <p v-else-if="!assignments.length">No visible standard assignments match
+          this scope. Ask your portal operator how to raise a concern about this
+          requirement. You can ask about the process before sharing the
+          details.</p>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I looked for the next step after the empty selection. It named the
+      portal operator and suggested asking about the process before disclosing
+      details.
+    quotes:
+    - path: npm/ui/src/components/PortalDecisions.vue
+      line: 131
+      text: >-
+        <p v-else-if="!assignments.length">No visible standard assignments match
+        this scope. Ask your portal operator how to raise a concern about this
+        requirement. You can ask about the process before sharing the
+        details.</p>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read the sentence about how to raise a concern. The message spoke of a
+      requirement and the portal operator without exposing a case identifier.
+    quotes:
+    - path: npm/ui/src/components/PortalDecisions.vue
+      line: 131
+      text: >-
+        <p v-else-if="!assignments.length">No visible standard assignments match
+        this scope. Ask your portal operator how to raise a concern about this
+        requirement. You can ask about the process before sharing the
+        details.</p>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I used the Catalog tab from the empty view and then went Back while
+      reads were incomplete. The decisions panel returned with focus in the
+      panel on the phone and on the invoking tab on desktop.
+    quotes:
+    - path: npm/ui/src/components/PortalDecisions.vue
+      line: 129
+      text: <h1 id="standard-decisions-heading">Standard decisions</h1>
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
+summary: >-
+  The view explains how to ask about a requirement with no visible
+  assignment. No decision was available to inspect or change.

@@ -1,0 +1,75 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:standards-publishing-pilots
+rubric: benchmark-claim-fit
+subjectHash: a7799e1f9a12
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:32:16Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The claim is limited to first submissions in three fixtures. Repair,
+      assessment reuse and workspace migration each yield files that can be
+      replayed. The stated priority prevents fewer publishing steps from
+      compensating for a broken submission.
+    quotes:
+    - path: experiments/standards-publishing/proposals.json
+      line: 4
+      text: >-
+        "claim": "Generated guidance supports correct first submissions and
+        simplifies publication in the selected Seikika pilot fixtures.",
+    - path: experiments/standards-publishing/proposals.json
+      line: 9
+      text: >-
+        "threshold": "Every generated submission must pass relevant oracle and
+        scope checks. At equal correctness compare publication setup. A
+        correctness loss or unavailable result prevents a positive pilot
+        decision.",
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I replayed seven controls and reproduced the recorded decisions. The
+      subtraction mutant meets the line budget but misses the total. The
+      rubric compares against a fresh native score. A comment alone cannot
+      satisfy the separate audit of the install step. This checks the selected
+      outcomes, not prose quality.
+    quotes:
+    - path: experiments/standards-publishing/pilot.py
+      line: 142
+      text: '"rightTotal": run(root, "python3", "-B", "-c",'
+    - path: experiments/standards-publishing/pilot.py
+      line: 158
+      text: >-
+        "measured": observed == actual and review["reviewLevel"] ==
+        actual["level"]
+    - path: experiments/standards-publishing/audit.py
+      line: 54
+      text: result["parsedFrozenStep"] = any(frozen_step(step) for step in steps)
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      Pairing holds tools and task fixed, with held-out grading. I changed a
+      copied fixture-set file and confirmed the audit inventory detects the
+      drift. The clean copy omits installed modules. One pair per case
+      supports a pilot only.
+    quotes:
+    - path: experiments/standards-publishing/proposals.json
+      line: 16
+      text: '"Same model, tools, portal, package and task within each pair.",'
+    - path: experiments/standards-publishing/audit.py
+      line: 45
+      text: >-
+        inputs = ["fixtures", "fixture-sets", "packages/meta-scoring",
+        "seikika.yaml", "tests"]
+    - path: experiments/standards-publishing/audit.py
+      line: 63
+      text: >-
+        shutil.copytree(root, copy,
+        ignore=shutil.ignore_patterns("node_modules", ".pnpm-store"))
+summary: >-
+  The pilot can compare the three submissions within its declared limits.
+  All seven calibration decisions replayed.

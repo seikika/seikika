@@ -1,0 +1,97 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:assessments
+rubric: page-experience
+subjectHash: a61a1e67d90f
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      At 1280 and 390 I could see the summary and the latest subject. In the
+      earlier snapshot it named seikika-cli, Crate design and a failing result
+      before I used any filters.
+    quotes:
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 220
+        text: <p v-if="failingSummary" class="assessment-tally">{{ failingSummary }}</p>
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 221
+        text: <p v-if="latestSummary" class="assessment-muted">{{ latestSummary }}</p>
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I watched the report load, then compared Recent runs on the two lists.
+      In snapshot 85 the 42 current passes and 42 failing runs matched the 84
+      shown on Rubrics.
+    quotes:
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 208
+        text: "<a :href=\"view('assessments')\" :aria-current=\"mode === 'assessments' ? 'page' :
+          undefined\">Recent runs <span>{{ sideRuns.length }}</span></a>"
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 209
+        text: "<a :href=\"view('rubrics')\" :aria-current=\"mode === 'rubrics' ? 'page' :
+          undefined\">Rubrics <span>{{ sideRubrics.length }}</span></a>"
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened seikika-cli with Enter and a click. Searching for catalog later
+      turned up a review of packages/repository-catalog, whose run I could
+      open separately.
+    quotes:
+    - path: npm/report-ui/src/AssessmentView.vue
+      line: 134
+      text: >-
+        const gridRows = computed(() => assessmentRows(filtered.value, id =>
+        view("assessment", id)));
+    - path: npm/report-ui/src/AssessmentView.vue
+      line: 223
+      text: >-
+        <label>Search runs <input v-model="query" type="search"
+        placeholder="Subject, rubric or assessor"></label>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read the result sentence and “Subject, rubric or assessor”. I could
+      distinguish the person or agent making the judgment from the work it
+      rated.
+    quotes:
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 221
+        text: <p v-if="latestSummary" class="assessment-muted">{{ latestSummary }}</p>
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 223
+        text: >-
+          <label>Search runs <input v-model="query" type="search"
+          placeholder="Subject, rubric or assessor"></label>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I typed catalog, opened the repository-catalog review with Enter and
+      used Back during the incomplete read. The query and keyboard focus
+      returned to the matching run.
+    quotes:
+    - path: npm/report-ui/src/AssessmentView.vue
+      line: 111
+      text: query.value = props.filters?.q ?? "";
+    - path: npm/report-ui/src/AssessmentView.vue
+      line: 121
+      text: 'replaceRoute("assessments" + (params.size ? "?" + params : ""));'
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
+summary: >-
+  The list gives both the latest judgment and a way to narrow the recent
+  runs to a single subject.

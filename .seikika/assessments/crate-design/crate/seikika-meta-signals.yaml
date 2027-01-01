@@ -1,0 +1,55 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-meta-signals
+rubric: crate-design
+subjectHash: 1e7e91dc52eb
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:35:20Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Read signals about published standards. The crate documentation
+      identifies that boundary and the implementation enters through fn main.
+    quotes:
+    - path: crates/seikika-meta-signals/src/lib.rs
+      line: 1
+      text: >-
+        //! `seikika-meta-signals`: the signals the meta-scoring package reads
+        about a portal's standards
+    - &id001
+      path: crates/seikika-meta-signals/src/main.rs
+      line: 29
+      text: fn main() -> ExitCode {
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The program is invoked across a process boundary. Internal modules are
+      not required by consumers.
+    quotes: &id002
+    - *id001
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The portal supplies definitions and results. Internals of the reader do
+      not become a host dependency.
+    quotes: *id002
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      An explicitly requested missing file must fail. An absent default is
+      covered separately to avoid invented levels.
+    quotes:
+    - path: crates/seikika-meta-signals/tests/cli.rs
+      line: 87
+      text: fn a_missing_results_file_or_portal_fails() {
+    - path: crates/seikika-meta-signals/tests/cli.rs
+      line: 89
+      text: assert!(!ok && err.contains("no-such-results.json"), "{err}");
+summary: >-
+  Read signals about published standards. Reviewed the caller boundary and
+  the assertion for a missing results file.

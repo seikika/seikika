@@ -1,0 +1,62 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-facts
+rubric: crate-design
+subjectHash: 22289e8dc88d
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:59:35Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Extract checkout facts for packages. The crate documentation identifies
+      that boundary and the implementation enters through fn main.
+    quotes:
+    - path: crates/seikika-facts/src/main.rs
+      line: 1
+      text: >-
+        //! Reusable checkout primitives. Each invocation reads one input
+        family.
+    - &id001
+      path: crates/seikika-facts/src/main.rs
+      line: 22
+      text: fn main() -> Result<(), String> {
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The program is invoked across a process boundary. Internal modules are
+      not required by consumers.
+    quotes: &id002
+    - *id001
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The parser choice belongs to the binary. Packages request input families
+      as records.
+    quotes: *id002
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      CI selection must not accept an unrelated path as a test. A disposable
+      task directory exercises one real Bats file, a filter, a missing and an
+      empty file, and a nested suite. The Rust tests also distinguish disabled
+      assertions. All 56 collector tests passed.
+    quotes:
+    - path: crates/seikika-facts/src/contracts.rs
+      line: 451
+      text: fn unfiltered_bats_tasks_discover_only_immediate_test_files() {
+    - path: crates/seikika-facts/src/rust.rs
+      line: 661
+      text: >-
+        fn
+        tests_must_assert_something_that_can_fail_and_disabled_tests_are_found()
+        {
+summary: >-
+  All 56 collector tests passed. CI selection must not accept an unrelated
+  path as a test. A disposable task directory exercises one real Bats
+  file, a filter, a missing and an empty file, and a nested suite. The
+  Rust tests also distinguish disabled assertions.

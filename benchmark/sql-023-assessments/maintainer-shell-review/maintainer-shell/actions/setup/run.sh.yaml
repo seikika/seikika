@@ -1,0 +1,84 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:actions/setup/run.sh
+rubric: maintainer-shell-review
+subjectHash: 9ca2b77a9a1c
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:04Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. The version and directory inputs are mutually exclusive. The
+      runner owns the installation directory.
+    quotes:
+    - &id001
+      path: actions/setup/run.sh
+      line: 5
+      text: set -euo pipefail
+    - path: actions/setup/run.sh
+      line: 8
+      text: >-
+        echo '::error title=Set up Seikika::Choose either seikika-version or
+        seikika-dir.'
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The version and directory inputs are mutually exclusive. The runner owns
+      the installation directory.
+    quotes:
+    - path: actions/setup/run.sh
+      line: 12
+      text: SEIKIKA_BIN=$(mktemp -d "${RUNNER_TEMP:?}/seikika-bin.XXXXXX")
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke run.sh and which setup it
+      requires. Run from the setup action with either SEIKIKA_BIN or
+      SEIKIKA_VERSION. Requires GitHub runner
+    quotes:
+    - path: actions/setup/run.sh
+      line: 2
+      text: >-
+        # Run from the setup action with either SEIKIKA_BIN or SEIKIKA_VERSION.
+        Requires GitHub runner
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed run.sh through report-action.bats. The passing case checks
+      “the report action passes CI options and preserves a failing verdict for
+      the final step”. This covers the local boundary only.
+    quotes:
+    - path: tests/shell/report-action.bats
+      line: 6
+      text: report_action="$BATS_TEST_DIRNAME/../../actions/report/run.sh"
+    - path: tests/shell/report-action.bats
+      line: 37
+      text: >-
+        @test "the report action passes CI options and preserves a failing
+        verdict for the final step" {
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 26 lines of run.sh for disable directives. None suppress a
+      diagnostic. The maintained file list includes this path in the
+      warning-level check.
+    quotes:
+    - path: actions/setup/run.sh
+      line: 2
+      text: >-
+        # Run from the setup action with either SEIKIKA_BIN or SEIKIKA_VERSION.
+        Requires GitHub runner
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  The version and directory inputs are mutually exclusive. The runner owns
+  the installation directory.

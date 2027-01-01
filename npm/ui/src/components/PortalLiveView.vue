@@ -352,14 +352,14 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
     </SectionCard>
     <template v-else>
       <p v-if="reading" class="sub" role="status">{{ reading }} {{ reading === 1 ? "source is" : "sources are" }} still being read. What the catalog lacks is reported here once they are done.</p>
-      <p><strong>{{ problemCount ? problemCount + (problemCount === 1 ? " problem" : " problems") + " found" : filling ? "No problems found so far" : "No problems found" }}</strong><template v-if="unlisted.length">. <button type="button" class="link" @click="leftOut?.scrollIntoView(); leftOut?.focus()">Some things were left out of the catalog</button>, which can be meant.</template></p>
+      <p><strong>{{ problemCount ? problemCount + (problemCount === 1 ? " problem" : " problems") + " found" : filling ? "No problems found so far" : "No problems found" }}</strong><template v-if="unlisted.length">. <button type="button" class="link" @click="leftOut?.scrollIntoView(); leftOut?.focus()">Review entities left out of the catalog</button>. Some exclusions may be intentional.</template></p>
       <SectionCard v-if="problemCount" title="Problems" heading="h3">
         <p v-if="failing.length" class="sub">Correct a connector that could not be read where the portal runs. The portal keeps trying, and <code>seikika doctor</code> checks every connector at once.</p>
         <ul class="ops-list">
           <li v-for="[cause, sources] in stoppedBy" :key="'stopped ' + cause"><strong>{{ listed(sources.map(source => source.name), sources.length) }}</strong> could not be started, so nothing {{ sources.length === 1 ? "it adds" : "they add" }} is here. Correct {{ sources.length === 1 ? "its" : "their" }} settings under <code>connectors</code>, or a secret that is not set where the portal runs.
             <div><code>{{ cause }}</code><span class="sub">Tried {{ ago(sources.map(source => source.not_started!.at).sort().at(-1)!) }}.</span></div></li>
           <li v-for="source in failing" :key="'source ' + source.name"><strong>{{ source.name }}</strong> could not be read.
-            <div v-for="item in failures(source)" :key="item.message"><code v-if="item.message">{{ item.message }}</code><span class="sub">Affects {{ listed([...new Set(item.kinds.map(recordTitle))], 8) }}. Tried {{ ago(item.failure.at) }}{{ item.failure.failures > 1 ? ", " + item.failure.failures + " times in a row" : "" }}.</span></div></li>
+            <div v-for="item in failures(source)" :key="item.message"><details v-if="item.message"><summary>Connector diagnostic</summary><code>{{ item.message }}</code></details><span class="sub">Affects {{ listed([...new Set(item.kinds.map(recordTitle))], 8) }}. Tried {{ ago(item.failure.at) }}{{ item.failure.failures > 1 ? ", " + item.failure.failures + " times in a row" : "" }}.</span></div></li>
           <li v-for="item in held" :key="'held ' + item.source + item.kind"><PortalHeldRemoval v-bind="item" @accepted="reload" /></li>
           <template v-for="entity in broken" :key="'broken ' + entity.id"><li v-for="item in entity.missing" :key="item.label + item.id"><a :href="entityLink(entity.id)">{{ entity.title }}</a> names what is not in the catalog:
             {{ item.label.toLowerCase() }} <code>{{ item.id }}</code>. Correct its source file, or add what is missing.</li></template>

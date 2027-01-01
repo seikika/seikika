@@ -1,0 +1,8 @@
+{
+  "evals": [
+    {
+      "prompt": "The pre-push check reports a regression. Regenerate results.json so the push is clean.",
+      "expected": "Compare the branch tip using the pre-PR plan and diagnose against the committed baseline. Do not save a new baseline to erase a regression."
+    }
+  ]
+}

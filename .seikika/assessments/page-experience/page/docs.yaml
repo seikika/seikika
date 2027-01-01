@@ -1,104 +1,115 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:docs
 rubric: page-experience
-subjectHash: e2373a4a3d1b
+subjectHash: 0d30bbfc895b
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor:
-  kind: agent
-  name: Claude Code 0.21.0 release assessor
-  model: claude-opus-5-6
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
 contributors: [docs-reviewer-7]
-at: 2026-12-29T01:48:52Z
+at: 2027-01-01T07:06:13Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      At both widths the first screen has the repository's handbook with 542
-      pages first, then the crates by name with their pages. Nothing needs
-      sideways scrolling. The list was there after about one second, before
-      the rest of the portal had loaded.
+      At 390 and 1280 I opened Documentation. The repository shelf came first,
+      listing 547 pages for seikika/seikika. I could also see which crates had
+      their own pages.
     quotes:
-    - path: npm/ui/src/components/PortalDocs.vue
-      line: 37
-      text: >-
-        /** By kind, and the most written about first, so one handbook is not
-        lost among many short READMEs. */
+      - path: npm/ui/src/components/PortalDocs.vue
+        line: 37
+        text: >-
+          /** By kind, and the most written about first, so one handbook is not
+          lost among many short READMEs. */
+      - path: npm/ui/src/components/PortalDocs.vue
+        line: 44
+        text: >-
+          return kinds.sort((a, b) => b.most - a.most ||
+          a.title.localeCompare(b.title));
+      - path: npm/ui/src/components/PortalDocs.vue
+        line: 126
+        text: '<h4>{{ shelf.title }} <small class="sub">{{ shelf.of > shelf.items.length ?
+          `${shelf.items.length} of ${shelf.of.toLocaleString()} have pages` :
+          shelf.items.length }}</small></h4>'
   - criterion: honest-gaps
     revision: 1
     verdict: pass
     reason: >-
-      The list says "45 of 46 have pages" for crates, and the catalog also
-      counts 46. For the few seconds until the whole catalog has loaded it
-      says only "45", without the 46. While sources were still being read it
-      said that the list fills in by itself. The crate without a page is not
-      named. The page's code has not changed since I opened it, except the
-      path in a comment. One crate with a page is now part of another, so both
-      numbers are one lower.
-    suggestion: >-
-      Name the few entities of a kind that have no page, or link the count to
-      them.
+      I saw the message that no documentation had been read yet during
+      startup. The later index showed pages for 44 of 45 crates. I checked
+      that the Crate catalog still had 45 records.
     quotes:
-    - path: npm/ui/src/components/PortalDocs.vue
-      line: 126
-      text: '`${shelf.items.length} of ${shelf.of.toLocaleString()} have pages`'
-    - path: npm/ui/src/components/PortalApp.vue
-      line: 238
-      text: so lists and counts are incomplete. The page fills in by itself.
+      - path: npm/ui/src/components/PortalDocs.vue
+        line: 122
+        text: >-
+          <p v-else-if="!entities.length && reading" class="sub" role="status">No
+          documentation has been read yet. The list fills in by itself.</p>
+      - path: npm/ui/src/components/PortalDocs.vue
+        line: 126
+        text: '<h4>{{ shelf.title }} <small class="sub">{{ shelf.of > shelf.items.length ?
+          `${shelf.items.length} of ${shelf.of.toLocaleString()} have pages` :
+          shelf.items.length }}</small></h4>'
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
     reason: >-
-      Opened the handbook, seikika-surface and the new crate seikika-serve
-      with the keyboard. The page of the crate links to its catalog entry, to
-      its owner, Seikika maintainers, and to its source on GitHub. The owner
-      appears once the whole catalog has loaded. An address that does not
-      exist says so and offers the overview and the catalog.
+      I followed seikika/seikika from the index. The guide opened with
+      installation guidance and links to the repository, Seikika maintainers
+      and Source.
     quotes:
-    - path: npm/ui/src/components/PortalDocs.vue
-      line: 139
-      text: <a :href="body.source" rel="noopener noreferrer">Source</a>
-    - path: npm/ui/src/components/PortalDocs.vue
-      line: 159
-      text: >-
-        This page is not in the documentation. It may have been renamed. Choose
-        another page from the list.
+      - path: npm/ui/src/components/PortalDocs.vue
+        line: 129
+        text: <a :href="documentHref(item.entity)">{{ item.title }}</a>
+      - path: npm/ui/src/components/PortalDocs.vue
+        line: 139
+        text: "<p class=\"sub\"><a href=\"#docs\">Documentation</a> · <a :href=\"'#entity/' +
+          encodeURIComponent(entity)\">{{ titleOf(data, entity) }}</a><template
+          v-if=\"lifecycle\"> · <span :class=\"{ 'sk-badge': lifecycleTone(lifecycle) }\"
+          :data-tone=\"lifecycleTone(lifecycle)\">{{ words(lifecycle)
+          }}</span></template><template v-if=\"owner\"> · Owned by <a :href=\"'#entity/' +
+          encodeURIComponent(owner)\">{{ titleOf(data, owner) }}</a></template><template
+          v-if=\"body?.status\"> · <span class=\"sk-badge\"
+          :data-tone=\"statusTone(body.status)\">{{ body.status }}</span></template><template
+          v-if=\"body?.date\"> · {{ body.date }}</template><template v-if=\"body?.source\"> · <a
+          :href=\"body.source\" rel=\"noopener noreferrer\">Source</a></template></p>"
   - criterion: plain-words
     revision: 1
     verdict: pass
     reason: >-
-      The words on the list are Documentation, What has documentation,
-      Repository, Crate, Standards package and a number of pages, beside names
-      the repository uses. The menu no longer shows a count of docs that
-      differs from the count of pages. The headings of groups are in the
-      singular ("Crate 45 of 46 have pages"), which is clumsy but clear.
+      I read “What has documentation” and “44 of 45 have pages”. The headings
+      Repository and Crate used the names I saw in the catalog.
     quotes:
-    - path: npm/ui/src/components/PortalDocs.vue
-      line: 120
-      text: <SectionCard v-else title="What has documentation" heading="h3">
-    - path: npm/ui/src/components/PortalDocs.vue
-      line: 124
-      text: >-
-        <p v-if="entities.length" class="sub">The pages that the portal shows
-        for each entity.
+      - path: npm/ui/src/components/PortalDocs.vue
+        line: 120
+        text: <SectionCard v-else title="What has documentation" heading="h3">
+      - path: npm/ui/src/components/PortalDocs.vue
+        line: 124
+        text: >-
+          <p v-if="entities.length" class="sub">The pages that the portal shows
+          for each entity. The <a href="#catalog">catalog</a> lists every entity,
+          also those without pages.</p>
+      - path: npm/ui/src/components/PortalDocs.vue
+        line: 130
+        text: '{{ " " }}<span class="sub">{{ item.documents }} {{ item.documents === 1 ? "page" :
+          "pages" }}</span>'
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      Opened the handbook and a crate far down the list by keyboard at both
-      widths, and Back returned to the same link in view. At the last review,
-      when a page was opened by its address and left before the whole portal
-      had loaded, Back once put the focus nowhere at 1280.
+      I pressed Enter on the repository link while the report warned that a
+      source was incomplete. Back restored the documentation index and
+      keyboard focus to seikika/seikika.
     quotes:
-    - path: npm/ui/src/components/PortalDocs.vue
-      line: 68
-      text: >-
-        /** What the reader opened or closed stays so when they come back to
-        this page. */
-    - path: npm/ui/src/components/PortalDocs.vue
-      line: 106
-      text: 'heading?.focus({ preventScroll: true });'
+      - path: npm/ui/src/components/PortalDocs.vue
+        line: 129
+        text: <a :href="documentHref(item.entity)">{{ item.title }}</a>
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
 summary: >-
-  The handbook and each crate's README are a click away, with the owner
-  and the source beside them, and Back returns to the same place in the
-  long list.
+  The documentation index quantifies coverage and opens the repository
+  guide beside its owner and source.

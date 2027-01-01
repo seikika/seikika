@@ -1,0 +1,50 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:lean-assurance
+rubric: benchmark-claim-fit
+subjectHash: 039c609d7c84
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2027-01-01T06:16:21Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The harness projects the same lost conflict onto both readers and checks
+      that both outputs actually changed. Comparing the readers alone could
+      miss that loss. The independent reference checks overlap by key. A
+      different fault outside the generated pairs could still escape.
+    quotes:
+    - path: verification/assurance/ablation.py
+      line: 92
+      text: 'if fault == "shared-first" and (not shared or shared != changed):'
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      The native controls matched controls.json. The shared loss reached the
+      reference check. A survivor, an unchanged output and an incomplete check
+      list earned no credit. A scratch run with integer 1 replacing the replay
+      Boolean also denied priority credit.
+    quotes:
+    - path: verification/assurance/ablation.py
+      line: 27
+      text: "if any(type(v) is not bool for v in detections.values()):"
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      The two named Python tests have distinct populations. The four later
+      checks share generated cases. The order is public and the precedence
+      fault has a separate proof check. These conditions support attributing a
+      first detection on these cases. They cannot rank overall engine quality.
+    quotes:
+    - path: verification/assurance/ablation.py
+      line: 79
+      text: >-
+        for case, report, trial, oracle in zip(cases, python, rust, lean,
+        strict=True):
+summary: >-
+  The open controls support tracing the first rejection of a seeded
+  change. This review covers the grader and its control receipt. I did not
+  rerun the full Lean experiment.

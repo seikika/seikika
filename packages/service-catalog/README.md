@@ -12,3 +12,14 @@ Include the package once. In the checkout the running portal uses, add a list of
 Set `with.cloudflare.includeSchedules: true` to display the configured UTC Cron Triggers under each matching Worker environment. A successful read with no schedules shows an empty inventory.
 
 Use [the demo inventory](../../examples/cloudflare-containers/seikika-forks/catalog/services.yaml) and [include configuration](../../examples/cloudflare-containers/seikika-forks/seikika.yaml) as working examples. Both provider configs default to no targets. The portal needs `seikika-facts` and the Runner, Cloudflare, and Grafana connector binaries beside `seikika` or on `PATH`. Validate your manifest and use the [local kit](../../examples/service-catalog/README.md) to check a three-provider join.
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `grafana` and the dashboards associated with services.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/service-catalog/tests` and inspect the 4 fixture checks.
+This check covers service definitions and integration mappings. Verify other provider versions separately.
+Without an integration mapping a service can lack a dashboard link even when the dashboard exists.

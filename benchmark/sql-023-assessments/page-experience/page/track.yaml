@@ -1,0 +1,101 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:track
+rubric: page-experience
+subjectHash: 4db7898f576c
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened Code quality at both widths. The track section reported 31
+      scorecards, four campaigns and a 73% average at the top level. Decision
+      dispositions was called out near the goal.
+    quotes:
+      - path: npm/report-ui/src/views/TrackView.vue
+        line: 70
+        text: <div><h2 tabindex="-1">{{ view.heading }}</h2><div class="sub">{{ view.sub }}</div></div>
+      - path: npm/report-ui/src/views/TrackView.vue
+        line: 77
+        text: '<p v-else><b>{{ "Goal: every entity at the top level of each scorecard below. " }}</b>{{
+          view.goal }}<span v-if="view.weakest && view.weakest.floor">{{ " The weakest scorecard
+          is " }}<a'
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I compared the track during startup and after the warning narrowed. Its
+      31 scorecards matched the Code quality group on Scorecards. It
+      separately counted 119 entities at none.
+    quotes:
+      - path: npm/report-ui/src/views/TrackView.vue
+        line: 77
+        text: '<p v-else><b>{{ "Goal: every entity at the top level of each scorecard below. " }}</b>{{
+          view.goal }}<span v-if="view.weakest && view.weakest.floor">{{ " The weakest scorecard
+          is " }}<a'
+      - path: npm/report-ui/src/views/TrackView.vue
+        line: 86
+        text: <ScorecardTable :data="data" :rows="view.rows" floors />
+      - path: npm/report-ui/src/views/TrackView.vue
+        line: 90
+        text: >-
+          <div class="cards"><CampaignCard v-for="n in t.campaigns" :key="n"
+          :data="data" :name="n" /></div>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed Tracks are well-formed from the record to its scorecard. The
+      goal also linked the scorecard behind the named gap in Decision
+      dispositions.
+    quotes:
+      - path: npm/report-ui/src/views/TrackView.vue
+        line: 78
+        text: :href="hrefTo('scorecard/' + enc(view.weakest.row.name))">{{ title(data,
+          view.weakest.row.name) }}</a>{{ ", at " }}<LevelBadge :level="view.weakest.floor" />{{
+          view.weakestTail }}</span></p>
+      - path: npm/report-ui/src/views/TrackView.vue
+        line: 86
+        text: <ScorecardTable :data="data" :rows="view.rows" floors />
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read “Goal: every entity at the top level” and “Lowest level first”.
+      These distinguished the goal of the program from whether the track
+      itself was well formed.
+    quotes:
+      - path: npm/report-ui/src/views/TrackView.vue
+        line: 77
+        text: '<p v-else><b>{{ "Goal: every entity at the top level of each scorecard below. " }}</b>{{
+          view.goal }}<span v-if="view.weakest && view.weakest.floor">{{ " The weakest scorecard
+          is " }}<a'
+      - path: npm/report-ui/src/views/TrackView.vue
+        line: 83
+        text: >-
+          <div class="head"><h2>Scorecards</h2><span class="sub">Lowest level
+          first</span></div>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened the track quality scorecard with Enter during an update. Back
+      restored the Tracks are well-formed link. I repeated the trip with a
+      click.
+    quotes:
+    - path: npm/report-ui/src/views/TrackView.vue
+      line: 86
+      text: <ScorecardTable :data="data" :rows="view.rows" floors />
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
+summary: >-
+  The Code quality section identifies a weak standard and brings together
+  its 31 scorecards and four campaigns.

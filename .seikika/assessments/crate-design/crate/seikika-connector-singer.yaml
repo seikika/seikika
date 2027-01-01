@@ -1,0 +1,55 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-connector-singer
+rubric: crate-design
+subjectHash: 76b8774a387b
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:35:20Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Ingest Singer tap output. The crate documentation identifies that
+      boundary and the implementation enters through fn main.
+    quotes:
+    - path: crates/seikika-connector-singer/src/main.rs
+      line: 1
+      text: >-
+        //! Run an unmodified Singer tap as a subprocess and translate its
+        output into Seikika records.
+    - &id001
+      path: crates/seikika-connector-singer/src/main.rs
+      line: 221
+      text: async fn main() {
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The program is invoked across a process boundary. Internal modules are
+      not required by consumers.
+    quotes: &id002
+    - *id001
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      A tap is a subprocess. The portal needs neither its SDK nor its state
+      representation.
+    quotes: *id002
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      A partial stream must never close a snapshot or commit progress. The
+      quarantine test separately bounds cursor advancement.
+    quotes:
+    - path: crates/seikika-connector-singer/src/translate/tests.rs
+      line: 431
+      text: fn a_truncated_stdout_closes_nothing_and_keeps_nothing() {
+    - path: crates/seikika-connector-singer/src/translate/tests.rs
+      line: 461
+      text: assert!(snapshots(&actions).is_empty(), "cut {cut} {end:?}");
+summary: >-
+  Ingest Singer tap output. Reviewed the caller boundary and the assertion
+  for a truncated stdout.

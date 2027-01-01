@@ -1,0 +1,84 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/languages
+rubric: maintainer-package-contract-review
+subjectHash: c77b4862fc0b
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:22Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      hidden selects source counts by language. Counting hidden files is a
+      coverage choice. A replacement counter must honor the same scope.
+    quotes:
+    - &id001
+      path: packages/languages/seikika-package.yaml
+      line: 44
+      text: 'type: boolean'
+    - path: packages/languages/seikika-package.yaml
+      line: 46
+      text: "description: Count hidden files and directories, as tokei's --hidden."
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds hidden to source counts by language. Compare that
+      observable across implementations. The two CLIs each evaluated 10
+      assertions with no failures.
+    quotes:
+    - path: packages/languages/README.md
+      line: 17
+      text: '- package: github:seikika/seikika/packages/languages@<tag>'
+    - path: packages/languages/README.md
+      line: 119
+      text: Before changing the pin, compare `hidden` and source counts by language.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      Hidden and ignored files stay outside the initial count. Consumers can
+      expand both explicitly.
+    quotes:
+    - path: packages/languages/seikika-package.yaml
+      line: 45
+      text: 'default: false'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to Tokei
+      language counts. Compare defaults and results before moving the pin. The
+      two CLIs each evaluated 10 assertions with no failures.
+    quotes:
+    - path: packages/languages/README.md
+      line: 118
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/languages/README.md
+      line: 120
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/languages/README.md
+      line: 124
+      text: >-
+        This check covers Tokei language counts. Verify other provider versions
+        separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for source counts by language.
+      A language absent from the result may be excluded or unrecognized. Check
+      the selected units before reporting zero.
+    quotes:
+    - path: packages/languages/README.md
+      line: 125
+      text: >-
+        A language absent from the result may be excluded or unrecognized. Check
+        the selected units before reporting zero.
+summary: >-
+  Checked languages against both CLIs. The two CLIs each evaluated 10
+  assertions with no failures.

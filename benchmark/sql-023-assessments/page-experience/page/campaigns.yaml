@@ -1,0 +1,101 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:campaigns
+rubric: page-experience
+subjectHash: f0f6106d70ba
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: At 390 and 1280 I could see the standing filter and the coverage campaign waiting for
+      results. I checked the rest of the work list and found no scored goal behind target.
+    quotes:
+      - path: npm/report-ui/src/views/CampaignsView.vue
+        line: 66
+        text: '<div class="head"><h2>{{ meta ? "Meta-standard campaigns" : "Campaigns" }}</h2><span
+          class="sub">Behind target first</span></div>'
+      - path: npm/report-ui/src/views/CampaignsView.vue
+        line: 69
+        text: <CollectionView v-else v-model:layout="layout" v-model:query="query" noun="campaigns"
+          :shown="view.shown.length" :total="view.all.length" search-label="Search campaigns">
+      - path: npm/report-ui/src/views/CampaignsView.vue
+        line: 71
+        text: <label class="collection-filter"><span class="sr">Standing</span><select
+          v-model="standing" aria-label="Standing"><option v-for="[value, text] in STANDINGS"
+          :key="value" :value="value">{{ text }}</option></select></label>
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: I saw the incomplete read notice, then counted eight campaigns for work and three for
+      standards, matching eleven in the catalog. The first two work campaigns were explicitly
+      unscored.
+    quotes:
+      - path: npm/report-ui/src/views/CampaignsView.vue
+        line: 67
+        text: '<p class="lede">A campaign is a time-boxed push: a goal on some scorecards, a target
+          share of entities meeting it, and a date.<template v-if="view.other">{{ " " }}<a
+          :href="hrefTo(otherLink)">{{ plural(view.other, meta ? "campaign pushes" :
+          "meta-standard campaign pushes", meta ? "campaigns push" : "meta-standard campaigns
+          push") + (meta ? " on the work →" : " on the standards themselves →")
+          }}</a></template></p>'
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: I followed Raise line coverage across packages using Enter and a click. The campaign
+      named Code quality and described the uncovered lines it targets.
+    quotes:
+      - path: npm/report-ui/src/views/CampaignsView.vue
+        line: 69
+        text: <CollectionView v-else v-model:layout="layout" v-model:query="query" noun="campaigns"
+          :shown="view.shown.length" :total="view.all.length" search-label="Search campaigns">
+      - path: npm/report-ui/src/views/CampaignsView.vue
+        line: 71
+        text: <label class="collection-filter"><span class="sr">Standing</span><select
+          v-model="standing" aria-label="Standing"><option v-for="[value, text] in STANDINGS"
+          :key="value" :value="value">{{ text }}</option></select></label>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: I read “Behind target”, “On target” and “Not scored yet”. The explanation of a time
+      limit and target share made the status labels meaningful.
+    quotes:
+      - path: npm/report-ui/src/views/CampaignsView.vue
+        line: 36
+        text: const STANDINGS = [["", "Any standing"], ["off", "Behind target"], ["on", "On target"],
+          ["empty", "Not scored yet"]] as const;
+      - path: npm/report-ui/src/views/CampaignsView.vue
+        line: 67
+        text: '<p class="lede">A campaign is a time-boxed push: a goal on some scorecards, a target
+          share of entities meeting it, and a date.<template v-if="view.other">{{ " " }}<a
+          :href="hrefTo(otherLink)">{{ plural(view.other, meta ? "campaign pushes" :
+          "meta-standard campaign pushes", meta ? "campaigns push" : "meta-standard campaigns
+          push") + (meta ? " on the work →" : " on the standards themselves →")
+          }}</a></template></p>'
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: I searched for coverage, chose the package campaign and went Back with one source still
+      loading. The search retained coverage and focus landed on that card.
+    quotes:
+      - path: npm/report-ui/src/views/CampaignsView.vue
+        line: 39
+        text: standing.value = STANDINGS.find(([value]) => value === props.route.query?.filter)?.[0] ??
+          "";
+      - path: npm/report-ui/src/views/CampaignsView.vue
+        line: 69
+        text: <CollectionView v-else v-model:layout="layout" v-model:query="query" noun="campaigns"
+          :shown="view.shown.length" :total="view.all.length" search-label="Search campaigns">
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: The list separates campaigns still waiting for results from those already meeting their goals.

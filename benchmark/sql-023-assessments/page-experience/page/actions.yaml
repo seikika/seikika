@@ -1,0 +1,87 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:actions
+rubric: page-experience
+subjectHash: 76c1ab1a290d
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: At 1280 and 390 I immediately learned that no action can be submitted from this page and
+      that I should check a target in the catalog.
+    quotes:
+      - path: npm/report-ui/src/ReportActions.vue
+        line: 328
+        text: <ActionDefinitions v-if="!actions.length && !entity && !id" :data="data"
+          :connected="Boolean(request)" />
+      - path: npm/report-ui/src/views/ActionDefinitions.vue
+        line: 17
+        text: '<h3 id="availability">{{ connected ? "No requests offered here" : "Read-only report"
+          }}</h3>'
+      - path: npm/report-ui/src/views/ActionDefinitions.vue
+        line: 18
+        text: <p v-if="connected">No action can be submitted here. Select a target in the catalog to
+          check its available actions, or ask its owner about access.</p>
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: I watched the partial report fill in, then counted install-approved-app and remove-app.
+      Both were in the Action catalog and neither appeared as a runnable request.
+    quotes:
+      - path: npm/report-ui/src/views/ActionDefinitions.vue
+        line: 21
+        text: <p>These {{ plural(ids.length,"definition") }} describe actions. Listing a definition
+          grants no access. Ask the owner for the portal link if needed.</p>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: I opened install-approved-app and found the named owner missing from this catalog. The
+      list now names the acme portal operator as the person to ask about access.
+    quotes:
+      - path: npm/report-ui/src/views/ActionDefinitions.vue
+        line: 24
+        text: <a :href="hrefTo('entity/' + encodeURIComponent(id))">{{ field(id,"name") || id }}</a>
+      - path: npm/report-ui/src/views/ActionDefinitions.vue
+        line: 27
+        text: <p v-if="field(id,'portal')">Ask the operator of the {{ field(id,"portal") }} portal about
+          access.</p>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: I read “No requests offered here” and the explanation of adding a repository to an
+      approved GitHub App. The descriptions made the two operations easy to distinguish.
+    quotes:
+      - path: npm/report-ui/src/views/ActionDefinitions.vue
+        line: 18
+        text: <p v-if="connected">No action can be submitted here. Select a target in the catalog to
+          check its available actions, or ask its owner about access.</p>
+      - path: npm/report-ui/src/views/ActionDefinitions.vue
+        line: 25
+        text: <p>{{ field(id,"description") }}</p>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: I followed Run history and returned to the same link. In the revised list I opened
+      install-approved-app with Enter and Back returned focus to its name.
+    quotes:
+      - path: npm/report-ui/src/ReportActions.vue
+        line: 322
+        text: <a v-if="request" :href="actionRunHref(undefined, entity, historyTarget)">Run history</a>
+      - path: npm/report-ui/src/views/ActionDefinitions.vue
+        line: 24
+        text: <a :href="hrefTo('entity/' + encodeURIComponent(id))">{{ field(id,"name") || id }}</a>
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: Two actions are documented. The page distinguishes those definitions from available
+  requests and directs readers to the acme operator.

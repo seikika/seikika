@@ -1,0 +1,100 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:entity.map
+rubric: page-experience
+subjectHash: 4b352fad1c52
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened seikika-api at 390 and 1280. Its name, the direct scope and the
+      first failing check, Bounded complexity, were visible before I scrolled.
+    quotes:
+      - path: npm/report-ui/src/EntityConnections.vue
+        line: 104
+        text: <div><div class="kicker">Entity connections</div><h2>{{ name }}</h2>
+      - path: npm/report-ui/src/EntityConnections.vue
+        line: 109
+        text: <ItemChecks :id="id" :data="data" :scope="scope" />
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I compared the startup warning and the seikika-api record with the later
+      map. Six failed, two unrun and eight passed made sixteen checks. The map
+      showed six of 32 connections across 22 incoming and ten outgoing.
+    quotes:
+      - path: npm/report-ui/src/EntityConnections.vue
+        line: 119
+        text: <p class="sub" role="status">{{ shown }} of {{ plural(observed.edges.length, "visible
+          connection") }} shown</p>
+      - path: npm/report-ui/src/EntityConnections.vue
+        line: 132
+        text: '<h3>{{ lane.direction === "incoming" ? "Incoming" : "Outgoing" }} <span>{{ lane.count
+          }}</span></h3>'
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I used Open record and then followed the seikika-authz connection to its
+      own map. The crate names on each destination matched the chosen links.
+    quotes:
+    - path: npm/report-ui/src/EntityConnections.vue
+      line: 107
+      text: <a class="sk-button" :href="recordHref">Open record</a>
+    - path: npm/report-ui/src/EntityConnections.vue
+      line: 137
+      text: <a class="peer" :href="entityMapHref(edge.peer, scope)">
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read “Direct connections”, “Incoming”, “Outgoing” and “Find a
+      connection”. I could tell the direction relative to seikika-api and
+      distinguish it from the snapshot number.
+    quotes:
+      - path: npm/report-ui/src/EntityConnections.vue
+        line: 105
+        text: <p class="sub">{{ focusKind }} · Direct connections<span v-if="data.snapshot != null"> ·
+          Snapshot {{ data.snapshot }}</span></p>
+      - path: npm/report-ui/src/EntityConnections.vue
+        line: 118
+        text: >-
+          <label>Find a connection<input :value="query" type="search"
+          placeholder="Entity or relationship" @input="updateQuery(($event.target
+          as HTMLInputElement).value)" /></label>
+      - path: npm/report-ui/src/EntityConnections.vue
+        line: 132
+        text: '<h3>{{ lane.direction === "incoming" ? "Incoming" : "Outgoing" }} <span>{{ lane.count
+          }}</span></h3>'
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I typed seikika-authz while reading was incomplete and opened the peer
+      with Enter. In the updated build Back retained that text and focused the
+      matching link within the phone viewport.
+    quotes:
+    - path: npm/report-ui/src/EntityConnections.vue
+      line: 118
+      text: >-
+        <label>Find a connection<input :value="query" type="search"
+        placeholder="Entity or relationship" @input="updateQuery(($event.target
+        as HTMLInputElement).value)" /></label>
+    - path: npm/report-ui/src/EntityConnections.vue
+      line: 137
+      text: <a class="peer" :href="entityMapHref(edge.peer, scope)">
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
+summary: >-
+  The seikika-api map shows failed and unrun checks and exposes how many
+  observations it has left to show.

@@ -187,6 +187,10 @@ jobs:
           # shellcheck disable=SC2086
           dist build $TAG_FLAG --print=linkage --output-format=json $DIST_ARGS > dist-manifest.json
           echo "dist ran successfully"
+      - name: Enforce Linux CLI download and installation budgets
+        if: ${{ contains(matrix.targets, 'x86_64-unknown-linux-gnu') }}
+        shell: bash
+        run: bash scripts/check-cli-size.sh archive target/distrib/seikika-cli-x86_64-unknown-linux-gnu.tar.xz
       - name: Attest
         # Only releases are attested, so a pull request's rehearsal build signs nothing.
         if: ${{ needs.plan.outputs.publishing == 'true' }}

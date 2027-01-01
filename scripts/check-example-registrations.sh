@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# From the repository root use Bash, jq and the built connectors on PATH. Supply no arguments.
+# Success exits 0. Other failures exit nonzero.
 # Every example portal registers its connector kinds, without the services it would read. A new
 # connector, or a new record kind, needs an entry in each example that uses it.
 #

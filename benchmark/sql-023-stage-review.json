@@ -1,0 +1,81 @@
+{
+  "candidate": "0.23 standard, SQLite",
+  "cli_sha256": "732ce44303c30f6dd48acfd3d6ed04ffd810ce1f1af3524124a287af38973194",
+  "image": "sha256:9e56f9c4841ecd9161e57fbc1e2e27a5fe9bdacdfb0197cc99b22625abda1ec4",
+  "workers": {
+    "full": "37741067-f385-4296-9164-c85219bc6a41",
+    "reader": "0e9d1287-04b8-4602-b104-87d20e828314"
+  },
+  "first": {
+    "reader": {
+      "first_ms": 3175,
+      "peak_bytes": 187342848,
+      "limit_bytes": 1073741824
+    },
+    "full": {
+      "first_ms": 5314,
+      "peak_bytes": 186478592,
+      "limit_bytes": 1073741824
+    }
+  },
+  "warm": {
+    "callers": 2,
+    "requests": 100,
+    "p50_ms": 804,
+    "p95_ms": 1295,
+    "max_ms": 1991,
+    "peak_bytes": 204161024,
+    "failures": 0,
+    "elapsed_ms": 36922.697175
+  },
+  "federation": {
+    "identity": "distinct bearer grants by alias",
+    "full_subjects": 5,
+    "reader_subjects": 2,
+    "requests": 4,
+    "offline_replay_requests": 0,
+    "denied_reader_status": 401,
+    "retired_grant_status": [
+      401,
+      401
+    ]
+  },
+  "date": "2027-01-01",
+  "repeat": {
+    "callers": 2,
+    "requests": 100,
+    "p50_ms": 804,
+    "p95_ms": 909,
+    "max_ms": 1002,
+    "peak_bytes": 204161024,
+    "failures": 0,
+    "elapsed_ms": 40494.106871,
+    "batch_us": {
+      "elapsed": {
+        "p50": 463014,
+        "p95": 507737
+      },
+      "acquire": {
+        "p50": 406949,
+        "p95": 502261
+      },
+      "execute": {
+        "p50": 782,
+        "p95": 1271
+      },
+      "input": {
+        "p50": 139,
+        "p95": 199
+      },
+      "plan": {
+        "p50": 6714,
+        "p95": 83551
+      },
+      "result": {
+        "p50": 96,
+        "p95": 552
+      }
+    }
+  },
+  "method": "Cloudflare staging test.mjs via the environment HTTP proxy. Repeat also captured server batch events. Each percentile is computed separately."
+}

@@ -1,0 +1,91 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/page-experience
+rubric: rubric-quality
+subjectHash: 270d235c8b47
+rubricHash: 0ee91397b65fc36bfe29ae64de7c194ad9cfbad745aa265d4a0554beae073d98
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:48:51Z
+verdicts:
+  - criterion: needs-judgement
+    revision: 2
+    verdict: pass
+    reason: >-
+      An accessible control can still bury the answer. Deciding whether the
+      first screen starts to answer the user requires a rendered page and a
+      task.
+    quotes:
+    - path: .seikika/standards/pages.yaml
+      line: 254
+      text: Does the first screen, at both widths, start to answer the question in
+  - criterion: answerable
+    revision: 2
+    verdict: pass
+    reason: >-
+      The reviewer can inspect both widths and reproduce keyboard and return
+      navigation. The questions specify what to observe.
+    quotes:
+    - path: .seikika/standards/pages.yaml
+      line: 254
+      text: Does the first screen, at both widths, start to answer the question in
+    - path: .seikika/standards/pages.yaml
+      line: 346
+      text: Dismissing a message moves focus to the next message, and Back returns
+  - criterion: covers-the-risks
+    revision: 1
+    verdict: pass
+    reason: >-
+      Missing information, an absent onward action, inaccessible terminology
+      and lost place have different causes. The criteria check each in
+      addition to the first answer.
+    quotes:
+    - path: .seikika/standards/pages.yaml
+      line: 272
+      text: '- name: honest-gaps'
+    - path: .seikika/standards/pages.yaml
+      line: 313
+      text: '- name: plain-words'
+    - path: .seikika/standards/pages.yaml
+      line: 333
+      text: '- name: keeps-place'
+  - criterion: fails-when-it-should
+    revision: 2
+    verdict: pass
+    reason: >-
+      The introductory screen with the first item below the fold is a concrete
+      negative example. The independent mobile review found that pattern in
+      the Crate list.
+    quotes:
+    - path: .seikika/standards/pages.yaml
+      line: 270
+      text: and the first item is a screen and a half down.
+    - path: npm/report-ui/src/views/CatalogView.vue
+      line: 127
+      text: <template>
+  - criterion: right-grain
+    revision: 1
+    verdict: pass
+    reason: >-
+      A clear first answer need not preserve focus on return. The questions
+      distinguish those responsibilities while keeping the verdict on one
+      page.
+    quotes:
+    - path: .seikika/standards/pages.yaml
+      line: 251
+      text: '- name: answers-first'
+    - path: .seikika/standards/pages.yaml
+      line: 333
+      text: '- name: keeps-place'
+  - criterion: stable-subject
+    revision: 2
+    verdict: pass
+    reason: >-
+      The page record compares the stored subject with the current hash.
+      Changes to shared rendering invalidate earlier judgments, as the route
+      edits demonstrated.
+    quotes:
+    - path: .seikika/standards/pages.yaml
+      line: 60
+      text: (inbound.assessesUiPage[0].subjectHash == entity.hash &&
+summary: >-
+  The first-screen and return-navigation counterexamples were
+  distinguishable on the rendered portal.

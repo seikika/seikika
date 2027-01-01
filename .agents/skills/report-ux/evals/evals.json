@@ -1,0 +1,8 @@
+{
+  "evals": [
+    {
+      "prompt": "If the score payload fails to load, can we show zero failures in the portal?",
+      "expected": "Report a load error for absent catalog or scores. Check the page in the self portal and preserve the distinction between standards and meta-standards."
+    }
+  ]
+}

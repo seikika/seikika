@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/ruff-inventory.bats from the checkout root with Bash and standard Unix
+# tools. The suite exercises git, python3, ruff. Exit 0 means every case passed. Inspect the
+# named case on failure.
 
 @test "Ruff selection catches an enrolled file hidden by force-exclude" {
   inventory="$BATS_TEST_DIRNAME/../../.seikika/maintained-python-inventory.py"

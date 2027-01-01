@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/gitlab-harness.bats from the checkout root with Bash and standard Unix
+# tools. The suite exercises curl, sha256sum. Exit 0 means every case passed. Inspect the named
+# case on failure.
 
 setup() {
   export GITLAB_HARNESS_DIR="$BATS_TEST_TMPDIR/state" SEIKIKA_BIN_DIR="$BATS_TEST_TMPDIR"

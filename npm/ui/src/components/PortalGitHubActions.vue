@@ -52,6 +52,7 @@ const repositories = computed(() => {
   }));
 });
 const workflowCount = computed(() => repositories.value.reduce((total, repository) => total + repository.workflows.length, 0));
+const unassigned = computed(() => (props.data.catalog.Workflow?.length ?? 0) - workflowCount.value);
 const repositoryCoverage = computed(() => repositories.value.filter(({ workflows }) => workflows.length > 0).length);
 const workflowScorecards = computed(() => Object.entries(props.data.scorecards)
   .filter(([, card]) => card.kind === "Workflow")
@@ -62,16 +63,21 @@ const entityHref = (id: string) => "#entity/" + encodeURIComponent(id);
 <template>
   <section class="view" aria-labelledby="github-actions-heading">
     <h2 id="github-actions-heading">GitHub Actions</h2>
+    <p v-if="unassigned" role="status">
+      {{ unassigned }} {{ unassigned === 1 ? "workflow has" : "workflows have" }} no usable repository name.
+      Repository counts exclude these workflows.
+      <a href="#catalog/Workflow">Inspect the workflow catalog</a> and check the owner/repository field.
+    </p>
+    <ul v-if="workflowScorecards.length" aria-label="Workflow scorecards">
+      <li v-for="card in workflowScorecards" :key="card.id">
+        <a :href="'#scorecard/' + encodeURIComponent(card.id)">{{ card.title }}</a>
+      </li>
+    </ul>
     <template v-if="repositories.length">
       <p>Observed {{ workflowCount }} {{ workflowCount === 1 ? "workflow" : "workflows" }} across {{ repositoryCoverage }} of {{ repositories.length }} repositories in scope.</p>
       <p class="sub">
         Audits cover workflow files on each repository's default branch. Follow the Runs link for job results and history.
       </p>
-      <ul v-if="workflowScorecards.length" aria-label="Workflow scorecards">
-        <li v-for="card in workflowScorecards" :key="card.id">
-          <a :href="'#scorecard/' + encodeURIComponent(card.id)">{{ card.title }}</a>
-        </li>
-      </ul>
       <div class="repository-list">
         <article v-for="repository in repositories" :key="repository.name.toLowerCase()" :aria-label="repository.name">
           <header>
@@ -97,7 +103,7 @@ const entityHref = (id: string) => "#entity/" + encodeURIComponent(id);
         </article>
       </div>
     </template>
-    <p v-else class="sub">No GitHub repositories or workflows are visible in this scope.</p>
+    <p v-else-if="!unassigned" class="sub">No GitHub repositories or workflows are visible in this scope.</p>
   </section>
 </template>
 

@@ -1,0 +1,82 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:catalog.collection
+rubric: page-experience
+subjectHash: 7ad6f8ccc0db
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: unsure
+    reason: I requested the crates collection at 1280 and 390. The first screen named the missing
+      collection. This checkout supplied no saved collection to compare across kinds.
+    quotes:
+      - path: npm/report-ui/src/views/CatalogView.vue
+        line: 131
+        text: <h2>Collection unavailable</h2><p class="empty">This snapshot has no collection named “{{
+          collectionName }}”.</p>
+      - path: npm/report-ui/src/views/NamedCollectionView.vue
+        line: 76
+        text: <CollectionView v-model:layout="layout" :query="query" noun="entities"
+          :shown="shown.length" :total="rows.length"
+    suggestion: Open a real saved collection spanning two kinds and check the first rows at both widths.
+    since: 2027-01-01
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: At startup the portal warned that seven sources were incomplete. The catalog lists Crate
+      as a kind, but the report has no collections. The message says this snapshot lacks the
+      named selection.
+    quotes:
+      - path: npm/report-ui/src/views/CatalogView.vue
+        line: 57
+        text: const collection = computed(() => props.data.collections?.find(view => view.name ===
+          collectionName.value));
+      - path: npm/report-ui/src/views/CatalogView.vue
+        line: 131
+        text: <h2>Collection unavailable</h2><p class="empty">This snapshot has no collection named “{{
+          collectionName }}”.</p>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: I followed Catalog with Enter and with a click. It opened the kind inventory at each
+      width and gave me a route to Crate even without a saved collection.
+    quotes:
+      - path: npm/report-ui/src/views/CatalogView.vue
+        line: 130
+        text: <section v-else-if="collectionName"><nav class="crumb" aria-label="Breadcrumb"><a
+          :href="hrefTo('catalog')">Catalog</a></nav>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: I read “Collection unavailable” and the quoted name “crates” at both sizes. The message
+      describes the missing selection in ordinary words.
+    quotes:
+      - path: npm/report-ui/src/views/CatalogView.vue
+        line: 131
+        text: <h2>Collection unavailable</h2><p class="empty">This snapshot has no collection named “{{
+          collectionName }}”.</p>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: I used Back after opening the inventory. Focus returned to Catalog in the unavailable
+      view at 390 and 1280. This state has no collection filters.
+    quotes:
+      - path: npm/report-ui/src/views/CatalogView.vue
+        line: 130
+        text: <section v-else-if="collectionName"><nav class="crumb" aria-label="Breadcrumb"><a
+          :href="hrefTo('catalog')">Catalog</a></nav>
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: An unavailable collection is clearly distinguished from a list of zero matches. There
+  is no populated cross-type collection here.

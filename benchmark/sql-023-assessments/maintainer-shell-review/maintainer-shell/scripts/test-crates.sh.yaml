@@ -1,0 +1,80 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/test-crates.sh
+rubric: maintainer-shell-review
+subjectHash: 1b6b40f75c9b
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:07Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. Per-crate logs are private to the run and removed on exit. An
+      unmatched test filter cannot count as a successful run.
+    quotes:
+    - &id001
+      path: scripts/test-crates.sh
+      line: 8
+      text: set -euo pipefail
+    - {path: scripts/test-crates.sh, line: 40, text: logs=$(mktemp -d)}
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      Per-crate logs are private to the run and removed on exit. An unmatched
+      test filter cannot count as a successful run.
+    quotes:
+    - path: scripts/test-crates.sh
+      line: 5
+      text: '# Usage: scripts/test-crates.sh CRATE... [--only NAME]...'
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke test-crates.sh and which setup it
+      requires. Run the tests of some crates with their binaries side by side,
+      where `cargo test` runs one after
+    quotes:
+    - path: scripts/test-crates.sh
+      line: 2
+      text: >-
+        # Run the tests of some crates with their binaries side by side, where
+        `cargo test` runs one after
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed test-crates.sh through test-receipt.bats. The passing case
+      checks “test selection and fixture failures prevent a successful
+      result”. This covers the local boundary only.
+    quotes:
+    - path: tests/shell/test-receipt.bats
+      line: 49
+      text: run bash scripts/test-crates.sh --only
+    - path: tests/shell/test-receipt.bats
+      line: 47
+      text: >-
+        @test "test selection and fixture failures prevent a successful result"
+        {
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 76 lines of test-crates.sh for disable directives. None
+      suppress a diagnostic. The maintained file list includes this path in
+      the warning-level check.
+    quotes:
+    - path: scripts/test-crates.sh
+      line: 2
+      text: >-
+        # Run the tests of some crates with their binaries side by side, where
+        `cargo test` runs one after
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  Per-crate logs are private to the run and removed on exit. An unmatched
+  test filter cannot count as a successful run.

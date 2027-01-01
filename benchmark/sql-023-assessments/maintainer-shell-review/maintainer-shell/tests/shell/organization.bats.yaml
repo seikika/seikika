@@ -1,0 +1,89 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:tests/shell/organization.bats
+rubric: maintainer-shell-review
+subjectHash: 91bd421315a2
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:08Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      In “stage a public repository without overwriting the standalone report
+      or rounding evidence” the test depends on the command result. I checked
+      the assertion against the TAP result and the suite stopped on an
+      unexpected status or output by construction.
+    quotes:
+    - path: tests/shell/organization.bats
+      line: 14
+      text: >-
+        @test "stage a public repository without overwriting the standalone
+        report or rounding evidence" {
+    - &id002
+      path: tests/shell/organization.bats
+      line: 16
+      text: '[ "$status" -eq 0 ]'
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The tests work under the Bats temporary directory. Fixture files belong
+      to the individual test. I traced the setup for “an oversized publication
+      fails before replacing an existing snapshot”.
+    quotes:
+    - path: tests/shell/organization.bats
+      line: 7
+      text: script="$BATS_TEST_DIRNAME/../../examples/github-org-federation/publication.mjs"
+    - &id001
+      path: tests/shell/organization.bats
+      line: 29
+      text: >-
+        @test "an oversized publication fails before replacing an existing
+        snapshot" {
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The header gives the path to pass to Bats, describes the tools involved
+      and distinguishes a successful suite from a named failure. I exercised 2
+      cases.
+    quotes:
+    - path: tests/shell/organization.bats
+      line: 2
+      text: >-
+        # Run bats tests/shell/organization.bats from the checkout root with
+        Bash and standard Unix
+    - path: tests/shell/organization.bats
+      line: 3
+      text: >-
+        # tools. The suite exercises node, python3. Exit 0 means every case
+        passed. Inspect the named
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      The recorded runs cover 2 cases in organization.bats, including “an
+      oversized publication fails before replacing an existing snapshot”. I
+      matched the case names to passing results and checked the expected
+      effect.
+    quotes: [*id001, *id002]
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 43 lines of organization.bats for disable directives. None
+      suppress a diagnostic. The maintained file list includes this path in
+      the warning-level check.
+    quotes:
+    - path: tests/shell/organization.bats
+      line: 2
+      text: >-
+        # Run bats tests/shell/organization.bats from the checkout root with
+        Bash and standard Unix
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  2 cases passed. The review covered the test harness and its isolation,
+  not every deployment the subject supports.

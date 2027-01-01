@@ -1,0 +1,91 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:rule
+rubric: page-experience
+subjectHash: eae524343016
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened Bounded complexity on Rust crates. The results distinguished
+      three failures from 42 passes and named seikika-api with markdown at
+      src/mcp.rs and a complexity of 67.
+    quotes:
+      - path: npm/report-ui/src/views/RuleView.vue
+        line: 109
+        text: '<div class="legend"><span v-for="p in outcomes.parts" :key="p.k"><span class="dot"
+          :style="{ background: p.c }"></span><b>{{ fmt(p.n) }}</b>{{ " " + p.t }}</span></div>'
+      - path: npm/report-ui/src/views/RuleView.vue
+        line: 115
+        text: "<h2>{{ outcomes.onlyUnrun ? 'Checks that did not run' : 'Not passing' }}</h2>"
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      As sources filled in I saw the incomplete totals warning. Three failures
+      plus 42 passes account for all 45 Crate entities in the catalog.
+    quotes:
+      - path: npm/report-ui/src/views/RuleView.vue
+        line: 116
+        text: '<span class="sub">{{ plural(outcomes.failing.length, "entity", "entities") +
+          (outcomes.measured ? ", furthest off first" : outcomes.allFail || outcomes.onlyUnrun ?
+          "" : ", failures first") }}</span>'
+      - path: npm/report-ui/src/views/RuleView.vue
+        line: 124
+        text: "<span :class=\"'outcome ' + row.outcome\">{{ row.outcome === \"unknown\" ? \"not run in
+          this build\" : row.outcome }}</span>"
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed seikika-api from Not passing. It opened the crate. The repair
+      below the evidence recommends extracting match arms and using early
+      returns.
+    quotes:
+    - path: npm/report-ui/src/views/RuleView.vue
+      line: 120
+      text: <a :href="hrefTo('entity/' + enc(row.id))" class="erow">
+    - path: npm/report-ui/src/views/RuleView.vue
+      line: 135
+      text: <h3>How to fix a failure</h3>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I could distinguish a failure of the work from a judgment about the
+      rule. “Not passing” is followed by the familiar crate and function
+      names.
+    quotes:
+      - path: npm/report-ui/src/views/RuleView.vue
+        line: 101
+        text: >-
+          <p v-else-if="role === 'standard'">A failure here is about the work this
+          standard rates.</p>
+      - path: npm/report-ui/src/views/RuleView.vue
+        line: 115
+        text: "<h2>{{ outcomes.onlyUnrun ? 'Checks that did not run' : 'Not passing' }}</h2>"
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I used Enter on the failing seikika-api row and then went Back. The same
+      row regained focus in the results. I repeated the navigation with the
+      pointer.
+    quotes:
+    - path: npm/report-ui/src/views/RuleView.vue
+      line: 120
+      text: <a :href="hrefTo('entity/' + enc(row.id))" class="erow">
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
+summary: >-
+  The bounded complexity results reveal the failing crates and functions,
+  with a specific repair and a path into the affected crate.

@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/repository-workflow.bats from the checkout root with Bash and standard
+# Unix tools. The suite exercises git. Exit 0 means every case passed. Inspect the named case on
+# failure.
 
 setup() {
   hooks="$BATS_TEST_DIRNAME/../../plugins/seikika-repository/skills/seikika-repository-workflow/assets"

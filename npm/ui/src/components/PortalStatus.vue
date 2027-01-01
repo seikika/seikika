@@ -31,8 +31,10 @@ const starting = computed(() => props.result?.status === 503 && props.result.bod
     <strong v-if="result.status === 401">{{ tokensOnly ? "This portal cannot be opened in a browser yet" : "Sign in to continue" }}</strong>
     <strong v-else-if="missing && result.status === 404">{{ missing }}</strong>
     <strong v-else-if="refused">You cannot open this page</strong>
+    <strong v-else-if="result.status === 429">Too many requests</strong>
     <strong v-else>{{ result.body?.title ?? (result.status === 0 ? "Unable to connect" : "HTTP " + result.status) }}</strong>
-    <p v-if="result.body?.detail && result.status !== 401 && !refused && !(missing && result.status === 404)">{{ result.body.detail }}</p>
+    <p v-if="result.status === 429">Wait a few seconds, then try again.</p>
+    <p v-else-if="result.body?.detail && result.status !== 401 && !refused && !(missing && result.status === 404)">{{ result.body.detail }}</p>
     <p v-if="result.status === 403">Your account does not have access to this view. Contact your portal operator if you need access.</p>
     <p v-if="tokensOnly">It accepts access tokens only, which the command line and other programs send. Whoever runs the portal can <a href="https://seikika.com/operators/browser-sign-in/">set up browser sign-in</a>.</p>
     <template v-else-if="result.status === 401">

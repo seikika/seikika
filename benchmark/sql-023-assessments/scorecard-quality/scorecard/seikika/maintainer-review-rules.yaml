@@ -1,0 +1,76 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-review-rules
+rubric: scorecard-quality
+subjectHash: 244cad2b247b
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:03Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Review rule effectiveness is one question for the maintainer of
+      ReviewRule. Matching the glob is insufficient without a winning match.
+      Readability, ownership and compilation are separate checks.
+    quotes:
+    - &id004
+      path: packages/open-code-review/fragments/scorecards.yaml
+      line: 109
+      text: 'title: Project review rules take effect'
+    - &id001
+      path: packages/open-code-review/fragments/scorecards.yaml
+      line: 126
+      text: 'check: entity.matched > 0'
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      Matching the glob is insufficient without a winning match. Readability,
+      ownership and compilation are separate checks.
+    quotes: &id002
+    - *id001
+    - &id003
+      path: packages/open-code-review/fragments/scorecards.yaml
+      line: 202
+      text: 'check: entity.compiled'
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      A rule completely shadowed by another entry has matches but no wins.
+      Compiling a file does not bypass that prerequisite.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For matches-files the proposed repair targets the input to the
+      predicate. Correct the entry's `path` glob in .opencodereview/rule.json,
+      or remove the entry..
+    quotes:
+    - path: packages/open-code-review/fragments/scorecards.yaml
+      line: 130
+      text: Correct the entry's `path` glob in .opencodereview/rule.json, or remove
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: An effective match comes before a maintained rule and a compiled one.
+    quotes:
+    - path: packages/open-code-review/fragments/scorecards.yaml
+      line: 121
+      text: 'levels: [effective, grounded, compiled]'
+    - *id003
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Matching the glob is insufficient without a winning match. Readability,
+      ownership and compilation are separate checks. The fixture distribution
+      includes compiled 3, effective 1, grounded 1, none 3. These are fixture
+      results only.
+    quotes: [*id004, *id003]
+summary: >-
+  Review rule effectiveness. An effective match comes before a maintained
+  rule and a compiled one.

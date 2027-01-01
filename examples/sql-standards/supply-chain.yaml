@@ -1,0 +1,16 @@
+name: supply-chain
+scope: >-
+  SELECT id AS subject FROM catalog.services WHERE lifecycle =
+  'production' ORDER BY id
+rules:
+  - name: reviewed-artifact
+    rationale: A clean scan only applies to the commit that produced its SBOM.
+    fix: >-
+      Assign a repository owner and regenerate the SBOM and scan for the
+      current commit.
+    sql: >-
+      SELECT s.id AS subject,
+        CASE WHEN s.owner IS NULL OR a.commit_id <> a.sbom_commit OR a.critical > 0 THEN 0
+             WHEN a.commit_id = a.sbom_commit AND a.commit_id <> '' AND a.critical = 0 THEN 1 END AS passed
+      FROM catalog.services s LEFT JOIN byo.artifacts a ON s.id = a.id
+      WHERE s.lifecycle = 'production' ORDER BY s.id

@@ -1,0 +1,86 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/port
+rubric: maintainer-package-contract-review
+subjectHash: e3c5bf6f7130
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:23Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      owner selects the catalog mapped from Port. The owner identifies the
+      team to contact for findings and the catalog mapping remains fixed.
+    quotes:
+    - &id001
+      path: packages/port/seikika-package.yaml
+      line: 9
+      text: 'type: string'
+    - path: packages/port/seikika-package.yaml
+      line: 10
+      text: 'default: group:platform'
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds owner to the catalog mapped from Port. Compare that
+      observable across implementations. The two CLIs each evaluated 8
+      assertions with no failures.
+    quotes:
+    - path: packages/port/README.md
+      line: 9
+      text: '- package: packages/port'
+    - path: packages/port/README.md
+      line: 26
+      text: >-
+        Before changing the pin, compare `owner` and the catalog mapped from
+        Port.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      Ownership defaults to the platform group. The portal still needs the
+      corresponding catalog records.
+    quotes:
+    - path: packages/port/seikika-package.yaml
+      line: 10
+      text: 'default: group:platform'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to Port catalog
+      exports. Compare defaults and results before moving the pin. The two
+      CLIs each evaluated 8 assertions with no failures.
+    quotes:
+    - path: packages/port/README.md
+      line: 25
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/port/README.md
+      line: 27
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/port/README.md
+      line: 31
+      text: >-
+        This check covers Port catalog exports. Verify other provider versions
+        separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for the catalog mapped from
+      Port. An object outside the mapped blueprints may be absent. Check the
+      export before treating the result as a complete inventory.
+    quotes:
+    - path: packages/port/README.md
+      line: 32
+      text: >-
+        An object outside the mapped blueprints may be absent. Check the export
+        before treating the result as a complete inventory.
+summary: >-
+  Checked port against both CLIs. The two CLIs each evaluated 8 assertions
+  with no failures.

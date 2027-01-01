@@ -1,0 +1,81 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/self-portal.sh
+rubric: maintainer-shell-review
+subjectHash: 2711501b3873
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:06Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. The portal command explicitly chooses the connector directory.
+      The export path belongs to the caller.
+    quotes:
+    - &id001
+      path: scripts/self-portal.sh
+      line: 18
+      text: set -euo pipefail
+    - &id002
+      path: scripts/self-portal.sh
+      line: 57
+      text: >-
+        exec env SEIKIKA_CONNECTORS_DIR="$PWD/$T" "$T/seikika" serve "$PORTAL"
+        --listen "$LISTEN"
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The portal command explicitly chooses the connector directory. The
+      export path belongs to the caller.
+    quotes:
+    - &id003
+      path: scripts/self-portal.sh
+      line: 4
+      text: '#   scripts/self-portal.sh serve [--quick] [--listen ADDR]'
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke self-portal.sh and which setup it
+      requires. scripts/self-portal.sh serve [--quick] [--listen ADDR]
+    quotes:
+    - path: scripts/self-portal.sh
+      line: 4
+      text: '#   scripts/self-portal.sh serve [--quick] [--listen ADDR]'
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: unsure
+    reason: >-
+      The isolated shell suite did not establish the failure path for
+      scripts/self-portal.sh. The entry point itself is an integration check.
+      A successful lint run cannot show a failed prerequisite reaches the
+      caller.
+    quotes: [*id002, *id003]
+    suggestion: >-
+      Exercise self-portal.sh with its first dependency unavailable in an
+      isolated checkout and verify the status and cleanup before exercising
+      the full integration.
+    since: 2027-01-01
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 85 lines of self-portal.sh for disable directives. None
+      suppress a diagnostic. The maintained file list includes this path in
+      the warning-level check.
+    quotes:
+    - path: scripts/self-portal.sh
+      line: 2
+      text: >-
+        # Seikika for Seikika (docs/design/seikika-for-seikika.md): run the
+        portal in portal/ on this repo.
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  The portal command explicitly chooses the connector directory. The
+  export path belongs to the caller.

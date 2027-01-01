@@ -1,0 +1,73 @@
+apiVersion: seikika.com/assessment/v1
+entity: review-rule:npm-site-src-content-docs-md-mdx
+rubric: maintainer-review-checklist
+subjectHash: 0a8162c2e885
+rubricHash: d761c6b82d9834cdd6a5bf75e61968c0b2094c208ca2afa3f99b32d983e739fe
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:38:45Z
+verdicts:
+  - criterion: testable-criteria
+    revision: 1
+    verdict: pass
+    reason: >-
+      A copyable example must work from the stated starting point. The
+      checklist distinguishes that failure from formatting.
+    quotes:
+    - &id002
+      path: .opencodereview/rules/write-seikika-docs.md
+      line: 43
+      text: '### example-accuracy'
+    - &id001
+      path: .opencodereview/rules/write-seikika-docs.md
+      line: 124
+      text: >-
+        4. Run new or changed examples from the stated starting point. Record
+        the command, version, result, and any limits in the pull request or
+        [research
+        log](https://github.com/seikika/seikika/tree/main/docs/research-log).
+  - criterion: leaves-tools-alone
+    revision: 1
+    verdict: pass
+    reason: >-
+      The guide explicitly leaves diagnostics to the existing tools. Reviewers
+      can concentrate on public guide pages.
+    quotes:
+    - path: .opencodereview/rules/write-seikika-docs.md
+      line: 7
+      text: '## Enforced by tools: do not comment on these'
+  - criterion: project-specific
+    revision: 1
+    verdict: pass
+    reason: >-
+      The selector reaches public guide pages. I checked the match against the
+      review inventory. A copyable example must work from the stated starting
+      point. The checklist distinguishes that failure from formatting.
+    quotes: [*id001, *id002]
+  - criterion: actionable-findings
+    revision: 1
+    verdict: pass
+    reason: >-
+      The instructions require a location, an observable failure and a repair.
+      A copyable example must work from the stated starting point. The
+      checklist distinguishes that failure from formatting.
+    quotes:
+    - &id003
+      path: .opencodereview/rules/write-seikika-docs.md
+      line: 23
+      text: >-
+        Judge the changed lines against each criterion. Comment where a change
+        fails one: name the criterion, cite the line, and say what would make it
+        pass. A failed criterion blocks the change; mark any other comment as a
+        sugg
+    - *id002
+  - criterion: self-contained
+    revision: 1
+    verdict: pass
+    reason: >-
+      The rule describes enough behavior to judge public guide pages directly
+      from the change. It supplies its own failure boundary.
+    quotes: [*id001, *id003]
+summary: >-
+  Reviewed public guide pages against
+  .opencodereview/rules/write-seikika-docs.md. The selector won 262 of 262
+  matches in the collected inventory.

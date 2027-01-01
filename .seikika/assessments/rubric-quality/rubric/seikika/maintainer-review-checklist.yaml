@@ -1,0 +1,87 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/maintainer-review-checklist
+rubric: rubric-quality
+subjectHash: e85d6ebd3baa
+rubricHash: 0ee91397b65fc36bfe29ae64de7c194ad9cfbad745aa265d4a0554beae073d98
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:48:51Z
+verdicts:
+  - criterion: needs-judgement
+    revision: 2
+    verdict: pass
+    reason: >-
+      A diff can be clear in a generic sense yet lack evidence a maintainer
+      can act on. Judging relevance and actionability requires reading the
+      change.
+    quotes:
+    - path: packages/open-code-review/fragments/scorecards.yaml
+      line: 281
+      text: 'question: Does the checklist ask for findings a maintainer can act on?'
+  - criterion: answerable
+    revision: 2
+    verdict: pass
+    reason: >-
+      The reviewer has the diff and reachable code. The rule explicitly tests
+      whether external material is essential.
+    quotes:
+    - path: packages/open-code-review/fragments/scorecards.yaml
+      line: 299
+      text: 'question: Can the reviewer apply the checklist without following links?'
+  - criterion: covers-the-risks
+    revision: 1
+    verdict: pass
+    reason: >-
+      Project relevance and avoiding duplicate tool findings are distinct from
+      whether a reviewer can verify a claim. The rubric covers all three and
+      where a repair belongs.
+    quotes:
+    - path: packages/open-code-review/fragments/scorecards.yaml
+      line: 257
+      text: '- name: project-specific'
+    - path: packages/open-code-review/fragments/scorecards.yaml
+      line: 239
+      text: '- name: leaves-tools-alone'
+  - criterion: fails-when-it-should
+    revision: 2
+    verdict: pass
+    reason: >-
+      A checklist that delegates judgment to an inaccessible page or repeats
+      indentation rules has explicit negative anchors.
+    quotes:
+    - path: packages/open-code-review/fragments/scorecards.yaml
+      line: 255
+      text: >-
+        case: The checklist asks the reviewer to check indentation and line
+        length.
+    - path: packages/open-code-review/fragments/scorecards.yaml
+      line: 315
+      text: 'reason: The reviewer cannot read the page, so the item does nothing.'
+  - criterion: right-grain
+    revision: 1
+    verdict: pass
+    reason: >-
+      A checklist could be actionable but still duplicate a tool. Keeping
+      those verdicts separate identifies which fix to make.
+    quotes:
+    - path: packages/open-code-review/fragments/scorecards.yaml
+      line: 279
+      text: '- name: actionable-findings'
+    - path: packages/open-code-review/fragments/scorecards.yaml
+      line: 239
+      text: '- name: leaves-tools-alone'
+  - criterion: stable-subject
+    revision: 2
+    verdict: pass
+    reason: >-
+      The matching rule owns a content hash. The review concerns the checklist
+      text, rather than a changing count of files matched by a glob.
+    quotes:
+    - path: packages/open-code-review/fragments/coverage.yaml
+      line: 263
+      text: 'type: string'
+    - path: packages/open-code-review/fragments/scorecards.yaml
+      line: 297
+      text: '- name: self-contained'
+summary: >-
+  The checklist rubric distinguishes reachable, relevant review guidance
+  from automated checks and gives concrete counterexamples.

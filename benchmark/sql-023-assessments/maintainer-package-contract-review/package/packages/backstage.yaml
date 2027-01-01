@@ -1,0 +1,88 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/backstage
+rubric: maintainer-package-contract-review
+subjectHash: 008db9f51eb6
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:22Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      aliases selects merged catalog identifiers. An alias redirects
+      references across deployments. Matching by email remains a separate rule
+      for people.
+    quotes:
+    - &id001
+      path: packages/backstage/seikika-package.yaml
+      line: 9
+      text: 'aliases:'
+    - path: packages/backstage/seikika-package.yaml
+      line: 13
+      text: Entity ids to merge across deployments, such as
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds aliases to merged catalog identifiers. Compare that
+      observable across implementations. The two CLIs each evaluated 18
+      assertions with no failures.
+    quotes:
+    - path: packages/backstage/README.md
+      line: 17
+      text: '- package: packages/backstage'
+    - path: packages/backstage/README.md
+      line: 94
+      text: >-
+        Before changing the pin, compare `aliases` and merged catalog
+        identifiers.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The empty table keeps distinct IDs separate. Log access also starts
+      disabled.
+    quotes:
+    - path: packages/backstage/seikika-package.yaml
+      line: 11
+      text: 'default: {}'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to Backstage
+      Catalog REST API, fixture server 4.0.6. Compare defaults and results
+      before moving the pin. The two CLIs each evaluated 18 assertions with no
+      failures.
+    quotes:
+    - path: packages/backstage/README.md
+      line: 93
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/backstage/README.md
+      line: 95
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/backstage/README.md
+      line: 99
+      text: >-
+        This check covers Backstage Catalog REST API, fixture server 4.0.6.
+        Verify other provider versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for merged catalog
+      identifiers. A stale deployment can hide a newer catalog change. Check
+      the snapshot time for each deployment.
+    quotes:
+    - path: packages/backstage/README.md
+      line: 100
+      text: >-
+        A stale deployment can hide a newer catalog change. Check the snapshot
+        time for each deployment.
+summary: >-
+  Checked backstage against both CLIs. The two CLIs each evaluated 18
+  assertions with no failures.
