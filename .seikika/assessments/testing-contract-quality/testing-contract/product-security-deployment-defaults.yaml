@@ -1,12 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: 0acbb72a4484
+subjectHash: 050c194bbd67
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
-  name: Codex 0.21 release evidence reviewer
-  model: gpt-6
+  name: Claude Code 0.23.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Claude Code 0.21.0 release assessor
   - Codex 0.20 evidence reconciliation
@@ -26,27 +26,19 @@ contributors:
   - Claude Code production readiness reviewer
   - Codex 0.20 startup review
   - Codex 0.21 panel release assessor
-at: 2026-12-31T03:34:02Z
+  - Codex 0.21 release evidence reviewer
+at: 2027-01-01T15:10:52Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      The deployment contract covers loopback binding, explicit development
-      exposure, token and issuer checks, and browser identity. The anonymous
-      route sweep sends a valid PortalHome body. The sign-in suite checks that
-      both single and batched reads enforce the browser session and CSRF
-      policy. The token scope tests separately distinguish a read from a
-      report-only grant.
+      The tests cover the address a server binds, the settings without which a
+      shared portal does not start, tokens with a wrong issuer or audience,
+      browser sign-in and every route for a caller without credentials. The
+      code changed in this scope since the last review decides what a
+      signed-in caller sees, and the defaults are as they were.
     quotes:
-    - path: crates/seikika-api/tests/signin.rs
-      line: 538
-      text: assert_eq!(result.json()["code"], "csrf", "{name}");
-    - path: crates/seikika-api/tests/signin.rs
-      line: 542
-      text: >-
-        let batch =
-        r#"[{"operationName":"PortalStatus"},{"operationName":"PortalUnread"}]"#;
     - path: crates/seikika-cli/tests/serve.rs
       line: 618
       text: fn a_shared_portal_without_what_protects_it_does_not_start() {
@@ -56,31 +48,20 @@ verdicts:
     - path: scripts/security-smoke.py
       line: 159
       text: '"SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK" in refused.stderr'
-    - path: scripts/security-smoke.py
-      line: 169
-      text: '"SEIKIKA_ALLOW_UNRESTRICTED" in refused.stderr'
     - path: crates/seikika-authz/tests/authn.rs
       line: 253
       text: for field in ["issuer", "audience", "iss", "aud"] {
     - path: crates/seikika-api/tests/signin.rs
-      line: 691
-      text: |-
-        "another flow's state",
-    - path: crates/seikika-authz/tests/authn.rs
-      line: 275
-      text: async fn oidc_honors_the_issuers_email_verification_result() {
-    - path: crates/seikika-authz/tests/authn.rs
-      line: 360
-      text: fn an_external_id_is_never_built_from_an_email() {
+      line: 538
+      text: assert_eq!(result.json()["code"], "csrf", "{name}");
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      An invalid payload could fail before authentication. The route sweep
-      supplies a real operation and expects an authentication refusal. Sign-in
-      tests also use another flow’s state and controlled provider responses.
-      The server checks that a bare deployment offers no sign-in location when
-      only tokens are configured.
+      The sweep over all routes sends a valid body, so a refusal comes from
+      the missing credentials. The smoke test gets 401 without a token and the
+      right user with one. A refused start must name the setting that is
+      missing.
     quotes:
     - path: crates/seikika-api/tests/anonymous.rs
       line: 81
@@ -95,37 +76,21 @@ verdicts:
       text: >-
         assert status == 200 and json.loads(identity)["user"] == "user:smoke",
         "valid token must authenticate"
-    - path: crates/seikika-api/tests/anonymous.rs
-      line: 152
-      text: 'wrong.push(format!("{route}: no method was refused"));'
-    - path: crates/seikika-api/tests/anonymous.rs
-      line: 159
-      text: >-
-        async fn a_portal_that_takes_only_tokens_names_no_place_to_sign_in() {
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      The suite launches the server and checks the binding reported at
-      startup. The route sweep exercises handlers. The sign-in provider can
-      send deliberately inconsistent identities. These tests do not measure a
-      production reverse proxy, so an operator must still verify that POST
-      reaches the portal.
+      CI runs both the Rust tests and the smoke test, which starts the real
+      program. I ran the smoke test on this code and it passed. Neither tests
+      a proxy in front of the portal.
     quotes:
     - path: scripts/security-smoke.py
       line: 104
-      text: >-
-        assert f"0.0.0.0:{port}" in startup, "PORT must bind all interfaces"
+      text: assert f"0.0.0.0:{port}" in startup, "PORT must bind all interfaces"
     - path: scripts/security-smoke.py
       line: 105
       text: '"PORT must default to token authentication"'
-    - path: crates/seikika-api/tests/signin.rs
-      line: 227
-      text: 'fn lie(&self, edit: impl FnOnce(&mut Idp)) {'
-    - path: image/Dockerfile
-      line: 43
-      text: RUN openfga version && test ! -r /usr/local/bin/openfga
 summary: >-
-  Reviewed the 0.21 projection on c98ab763 with #1049 (2566b252), #1026
-  (f666dd6f) and #1051 (406f589b). The anonymous route test now supplies a
-  registered read. Binding and identity checks cover distinct risks.
+  A portal that lacks what protects it does not start, and each default is
+  checked on the real program. A proxy in front of it remains to be
+  checked by the operator.

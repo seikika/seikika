@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/package-contract
 rubric: maintainer-package-contract-review
-subjectHash: 7a5678101854
+subjectHash: d179c0a55313
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
-assessor: {kind: agent, name: Codex 0.22 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.23.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
@@ -24,23 +27,20 @@ contributors:
   - Codex 0.19 release assessor
   - Claude Code 0.20.0 release assessor
   - Claude Code 0.21.0 release assessor
-at: 2026-12-31T16:38:34Z
+  - Codex 0.22 release assessor
+at: 2027-01-01T15:10:52Z
 verdicts:
   - criterion: names-intent
     revision: 1
     verdict: pass
     reason: >-
-      The portal author selects package directories and optional guide pages.
-      The fragment supplies the inspector and translates both inputs to flags.
-      An include can change which packages it checks without specifying a
-      program.
+      The author of a portal says which package directories to score and where
+      their guides are. The fragment turns both into flags of the inspector.
+      Nobody who includes the package names a program.
     quotes:
     - path: packages/package-contract/seikika-package.yaml
       line: 38
-      text: Globs for the package directories to score. A directory counts when it
-    - path: packages/package-contract/fragments/package-contract.yaml
-      line: 13
-      text: '- ${seikika:package}/inspect-packages.py'
+      text: Globs for the package directories to score.
     - path: packages/package-contract/fragments/package-contract.yaml
       line: 15
       text: '- --packages=${param:packages}'
@@ -48,109 +48,71 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      A guide can omit a required value while the README sets an undeclared
-      one. The fixture expects both locations and parameter names. A
-      replacement inspector could use another parser and still report the same
-      two errors to the author.
+      The fixtures expect findings by file, line and parameter, which another
+      inspector could give as well. All 11 fixture tests passed here.
     quotes:
     - path: packages/package-contract/tests/standards.test.yaml
       line: 25
       text: "['pkg-fixture/leaky/README.md:5 sets undeclared `extra`',"
-    - path: packages/package-contract/tests/standards.test.yaml
-      line: 26
-      text: "'guides/leaky.md:3 omits required `command`'] &&"
-    - path: packages/package-contract/tests/test_inspect_packages.py
-      line: 38
-      text: 'def test_a_json_list_of_globs_is_the_same_as_repeated_flags(self):'
     - path: packages/package-contract/README.md
-      line: 31
+      line: 28
       text: 'guides: docs/packages'
   - criterion: safe-defaults
     revision: 1
     verdict: pass
     reason: >-
-      With no overrides the include covers packages directly under packages/
-      and their README examples. A repository with nested tools or a separate
-      guide tree must add those paths. The include exposes no adjustable pass
-      threshold.
+      Without any setting the package scores the directories directly under
+      packages and reads their README files. Nested packages and a separate
+      guide directory must be named, and the README says so. There is no
+      threshold to loosen.
     quotes:
     - path: packages/package-contract/seikika-package.yaml
       line: 36
       text: 'default: [packages/*]'
     - path: packages/package-contract/README.md
-      line: 34
+      line: 31
       text: >-
         Every parameter is optional: with no `with:` block it scores
         `packages/*` and reads READMEs only.
-    - path: packages/package-contract/README.md
-      line: 35
-      text: >-
-        Set `guides` to the directory that holds `<package>.md` guide pages to
-        check their examples too,
   - criterion: compatibility-stated
     revision: 2
     verdict: pass
     reason: >-
-      The version change leaves the parameters, fields and rule names intact.
-      The README commits to a migration window for renamed parameters,
-      reserves removal of a public rule for a major release and names the
-      Seikika, Python and PyYAML versions tested. The 20 inspector tests
-      passed on this checkout.
+      Parameters, fields and rules are as they were; the README has a new
+      opening and the version is the other change. It says how long a renamed
+      parameter keeps working, what needs a major version and which versions
+      were tested. The 20 tests of the inspector passed.
     quotes:
     - path: packages/package-contract/README.md
-      line: 65
+      line: 62
       text: >-
         fields and the record shape. A renamed parameter keeps working, marked
         `deprecated:` with its
     - path: packages/package-contract/README.md
-      line: 66
-      text: >-
-        replacement, until the next major version. It needs a Seikika that
-        substitutes the package
-    - path: packages/package-contract/README.md
-      line: 68
-      text: >-
-        We tested Seikika 0.14.0 with Python 3.12.14 and PyYAML 6.0.4. Changes
-        that
-    - path: packages/package-contract/README.md
-      line: 69
-      text: remove a public field or rule require a major version.
+      line: 65
+      text: We tested Seikika 0.14.0 with Python 3.12.14 and PyYAML 6.0.4.
   - criterion: limits-stated
     revision: 1
     verdict: pass
     reason: >-
-      The README distinguishes a missing record from success. The unreadable
-      package test checks that other packages still produce output. Parameter
-      use remains a text search, so a comment can hide a dead parameter. A
-      valid README can still pass if the guide directory is missing.
+      The README says that a package without a record never reads as a pass,
+      and that the search for parameters is a search in text, so a mention in
+      a comment counts as a use. The guide says that one valid example in the
+      README can pass the check while the guide directory is missing.
     quotes:
     - path: packages/package-contract/README.md
-      line: 41
+      line: 38
       text: 'record, so it never reads as a pass:'
     - path: packages/package-contract/README.md
-      line: 51
+      line: 48
       text: >-
         - The inspector looks for parameter references in fragment text. A
         reference in a comment
-    - path: packages/package-contract/tests/test_inspect_packages.py
-      line: 82
-      text: >-
-        def
-        test_an_unreadable_package_is_skipped_and_the_others_still_print(self):
     - path: npm/site/src/content/docs/packages/package-contract.md
-      line: 82
-      text: >-
-        The inspector skips malformed YAML blocks. If the configured guide
-        directory
-    - path: npm/site/src/content/docs/packages/package-contract.md
-      line: 83
-      text: is missing or no guide matches the package, it still checks the README.
-    - path: npm/site/src/content/docs/packages/package-contract.md
-      line: 84
+      line: 80
       text: >-
         One valid README example can therefore pass the check even when the
         guide
 summary: >-
-  I compared the 0.22 include with the last shipped version. The only
-  package change is the version number. Inspect the directories matched
-  before treating this score as a repository inventory.
+  The new opening tells an author what to run and what comes out.
+  Parameters, rules and fixtures are unchanged.

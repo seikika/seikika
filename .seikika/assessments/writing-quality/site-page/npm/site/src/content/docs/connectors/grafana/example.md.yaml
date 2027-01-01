@@ -1,38 +1,45 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/connectors/grafana/example.md
 rubric: writing-quality
-subjectHash: 93cdb8608346
+subjectHash: ee52bd607c93
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
 assessor:
   kind: agent
-  name: Claude Code 0.20.0 release assessor
+  name: Claude Code 0.23.0 release assessor
   model: claude-opus-5-6
-contributors: [Codex execution evidence review]
-at: 2026-12-27T07:42:39Z
+contributors:
+  - Codex execution evidence review
+  - Claude Code 0.20.0 release assessor
+at: 2027-01-01T15:22:33Z
 verdicts:
   - criterion: audience-fit
     revision: 1
     verdict: pass
     reason: >-
-      The opening gives a service owner one decision to make during a rollout.
-      The next section says what the operator connects and links the reference
-      for the terms. The page itself is unchanged since the last review.
+      The new opening asks the one question that a service owner has while a
+      dashboard is quiet. The next section says what the operator has to
+      connect, and links the reference for its terms.
     quotes:
     - path: npm/site/src/content/docs/connectors/grafana/example.md
       line: 9
-      text: A service owner sees a quiet dashboard during a rollout.
+      text: >-
+        The dashboard goes quiet during a rollout. Did the collector measure
+        zero records, or did the query return no series?
   - criterion: task-completion
     revision: 1
     verdict: pass
     reason: >-
-      I followed the page from the command to the last step. Catalog, Service
-      and Seikika demo open the service page. Its Production section has
-      Grafana metrics with the link to the dashboard. Because the fixture is
-      old, the section shows a stale notice in place of the values, as the
-      page says. The metrics field of the environment still shows no-data
-      without a value next to a measured zero. The page tells the reader what
-      to check for a missing series.
+      I ran the command from the root of the checkout and opened the report.
+      Catalog, Service and Seikika demo lead to the service, and its Grafana
+      metrics say that they are stale, as the page announces. The page then
+      tells the reader what to check for a missing series. Installing Seikika
+      is now linked before the command.
     quotes:
+    - path: npm/site/src/content/docs/connectors/grafana/example.md
+      line: 17
+      text: >-
+        [Install Seikika](/start/install/) and run this command from the root of
+        the Seikika source checkout.
     - path: npm/site/src/content/docs/connectors/grafana/example.md
       line: 23
       text: Replaying this historical report today shows a stale notice.
@@ -43,11 +50,10 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      I ran the command with a CLI built from cbf8170d, which still reports
-      0.19.0. It wrote the report. The environment shows snapshot lag 12.5, a
-      missing metric with status no-data and a zero metric with status ok and
-      value 0. The screenshot shows the same three results. No live Grafana
-      was involved.
+      With a program built from cd474854 the command wrote the report. The
+      missing series has the status no-data and no value, and the measured
+      zero has the status ok and the value 0. The recorded data is the same as
+      in the last release. No live Grafana was involved.
     quotes:
     - path: npm/site/src/content/docs/connectors/grafana/example.md
       line: 20
@@ -64,17 +70,14 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      I built the Next edition and opened the page in Chromium at 375 and 1280
-      pixels. It did not scroll sideways at either width. With Tab I reached
-      all 8 links in the text and the copy button, each with a visible
-      outline, and Enter copied the command. The image has alternative text,
-      and the paragraph above it gives the three values. I did not use a
-      screen reader.
+      On the built page at 375 and 1280 pixels nothing scrolled sideways. Tab
+      reached all 6 links and the copy button, each with a visible outline,
+      and Enter copied the command. The image has alternative text, and the
+      sentence above it gives its three values. I did not use a screen reader.
     quotes:
     - path: npm/site/src/content/docs/connectors/grafana/example.md
       line: 23
       text: Snapshot lag is **12.5 s**, the absent series shows **No data**
 summary: >-
-  The replay still separates a missing series from a measured zero, and
-  the page explains the stale notice that a reader sees today. It was
-  checked with recorded data only.
+  The example still separates a missing series from a measured zero, and
+  its command works as written. It was checked with recorded data only.

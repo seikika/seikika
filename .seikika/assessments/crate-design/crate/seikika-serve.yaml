@@ -1,25 +1,25 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-serve
 rubric: crate-design
-subjectHash: 5167456c9327
+subjectHash: 49eaeaa60046
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.21 panel release assessor, model: gpt-6}
-contributors: [Claude Code 0.21.0 release assessor]
-at: 2026-12-31T02:02:13Z
+assessor:
+  kind: agent
+  name: Claude Code 0.23.0 release assessor
+  model: claude-opus-5-6
+contributors:
+  - Claude Code 0.21.0 release assessor
+  - Codex 0.21 panel release assessor
+at: 2027-01-01T15:10:52Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
-      At f4f41e73 the portal owns panel selection. List and detail reads share
-      Finder::resolve. A detail read now passes just the requested rule, and
-      the resolver checks visible ownership only for missing team keys. This
-      changes how the server reads a panel within its documented job of
-      running the portal.
+      The crate runs a portal: what serve, push and token create do. Nothing
+      in its source changed since the last review except the README, and the
+      role still matches the spec.
     quotes:
-    - path: crates/seikika-serve/src/capabilities/panels/mod.rs
-      line: 539
-      text: .resolve(std::slice::from_ref(rule), id, vis)
     - path: crates/seikika-serve/src/lib.rs
       line: 1
       text: >-
@@ -34,11 +34,8 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      Only the CLI depends on this crate. The new resolver stays inside the
-      private capabilities module. The CLI still uses server and detach plus
-      manifest helpers, including shell_path and sha256_hex for initialization
-      and installation. The panel changes add no public types, storage
-      dependency or new caller.
+      The command line is the one crate that depends on this one. It calls the
+      server and a few manifest helpers. The capabilities stay private.
     quotes:
     - {path: crates/seikika-serve/src/lib.rs, line: 11, text: pub mod server;}
     - path: crates/seikika-serve/src/capabilities/mod.rs
@@ -47,18 +44,13 @@ verdicts:
     - path: crates/seikika-cli/src/init.rs
       line: 3
       text: use seikika_serve::manifest::shell_path;
-    - path: crates/seikika-cli/src/install.rs
-      line: 67
-      text: pub(crate) use seikika_serve::manifest::sha256_hex as hex;
   - criterion: replaceable-defaults
     revision: 1
     verdict: fail
     reason: >-
-      The panel resolver checks visibility through the existing state
-      interface. Server startup still binds OpenFGA and installs its tuple
-      view in a Postgres transaction. PgPats still wraps PgStore. Replacing
-      either default therefore requires edits in this crate even though
-      requests use abstract interfaces.
+      The start binds OpenFGA by name and installs its tuple view in a
+      Postgres transaction, and PgPats wraps PgStore. Replacing either changes
+      this crate, even though requests use abstract interfaces.
     suggestion: >-
       Let the authorization crate offer one initializer that takes the store
       and does what is specific to the engine.
@@ -77,14 +69,12 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      The named panel test checks direct keys, a broken selector, redaction
-      and inherited records against explicit expected results. Hiding
-      ownership must hide the list entry and return 404 on a direct request.
-      The workspace suite in run 52880044467 passed these cases. They do not
-      exercise the earlier gaps. The database tests still check the holder and
-      store binding without testing expired grants or unknown stored scopes.
-      The panel cases do not require a refresh to read the underlying records
-      again. Those open risks still warrant a failure.
+      Visibility has wide tests here, and a new one covers what an agent
+      client reads first. Two lines about stored tokens still have none: I
+      dropped the end of a token, and then let a token with an unknown scope
+      in, and both database tests passed each time. The code handles both
+      correctly today. No test reads the records behind a panel again after a
+      refresh either.
     suggestion: >-
       Beside the test for the holder, store a token that has ended and one
       with an unknown scope, and require that neither signs anybody in. Then
@@ -92,12 +82,6 @@ verdicts:
       the panel are read again.
     since: 2026-12-28
     quotes:
-    - path: crates/seikika-serve/tests/authz.rs
-      line: 2509
-      text: assert_eq!(get(&of("/runs"), "erin").await.0, 404);
-    - path: crates/seikika-serve/tests/authz.rs
-      line: 2569
-      text: '"restricted" => assert_eq!(body["items"]["redacted"], true),'
     - path: crates/seikika-serve/src/server.rs
       line: 117
       text: 'expires_at: grant.expires_at.map(|at| at.max(0).cast_unsigned()),'
@@ -106,23 +90,15 @@ verdicts:
       text: >-
         // A scope this build doesn't know narrows the token to nothing rather
         than widening it.
-    - path: crates/seikika-store/src/pg.rs
-      line: 1317
-      text: >-
-        /// token is returned too, so it is refused as expired rather than as
-        unknown. An error means
     - path: crates/seikika-serve/src/server/database_tests.rs
       line: 11
       text: async fn a_stored_token_answers_as_its_first_holder() {
-    - path: crates/seikika-serve/src/server/database_tests.rs
-      line: 43
-      text: async fn a_database_that_names_two_openfga_stores_stops_the_start() {
-    - path: crates/seikika-serve/tests/documents.rs
-      line: 224
-      text: async fn a_document_facet_hides_pages_links_and_search_results() {
-    - path: crates/seikika-cli/tests/serve.rs
-      line: 464
-      text: fn a_detached_server_that_is_killed_takes_openfga_with_it() {
+    - path: crates/seikika-serve/tests/mcp.rs
+      line: 1380
+      text: async fn members_the_portal_does_not_set_are_left_out() {
+    - path: crates/seikika-serve/tests/authz.rs
+      line: 1662
+      text: async fn a_run_on_a_hidden_entity_does_not_exist_for_others() {
 summary: >-
   What a server needs is in one place with a small interface. The end of a
   stored token depends on a line that no test covers.

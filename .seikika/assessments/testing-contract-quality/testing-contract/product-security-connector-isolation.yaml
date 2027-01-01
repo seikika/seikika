@@ -1,12 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 87c62a26ad03
+subjectHash: e8f50518895c
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
-  name: Codex 0.21 release evidence reviewer
-  model: gpt-6
+  name: Claude Code 0.23.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -25,69 +25,51 @@ contributors:
   - Claude Code production readiness reviewer
   - Claude Code 0.20.0 release assessor
   - Claude Code 0.21.0 release assessor
-at: 2026-12-31T03:34:02Z
+  - Codex 0.21 release evidence reviewer
+at: 2027-01-01T15:10:52Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      The updated connector list checks for an administrator inside the read.
-      The more consequential boundary remains process startup. The confinement
-      suite exercises sibling processes, inherited variables, mounted secrets,
-      writes outside granted paths and access to shared state. A list
-      permission could never establish process isolation.
+      The tests cover what a connector could reach: other processes, their
+      environment, files of the server, files of other connectors, and mounted
+      secrets. Since the last review they also cover which directories a
+      connector may ask for. I broke that part in four ways and a test failed
+      each time. Nothing here tests a connector on another system than Linux.
     quotes:
-    - path: crates/seikika-api/src/connectors.rs
-      line: 1201
-      text: crate::graphql::documents::CONNECTORS,
     - path: crates/seikika-api/src/confine.rs
       line: 254
       text: async fn a_confined_connector_cannot_read_a_sibling() {
-    - path: crates/seikika-cli/tests/serve.rs
-      line: 74
-      text: fn a_same_user_process_cannot_read_the_server_environment() {
-    - path: crates/seikika-cli/tests/serve.rs
-      line: 666
-      text: fn a_shared_server_signs_only_with_the_key_it_is_given() {
+    - path: crates/seikika-api/src/confine/files.rs
+      line: 452
+      text: async fn a_connector_keeps_its_own_files_and_not_the_servers() {
+    - path: crates/seikika-api/src/confine/files.rs
+      line: 405
+      text: >-
+        fn
+        only_the_federation_connector_keeps_a_clones_directory_in_the_territory()
+        {
+    - path: crates/seikika-api/src/connectors.rs
+      line: 1476
+      text: >-
+        async fn a_connector_that_asks_for_the_clones_territory_does_not_start()
+        {
     - path: crates/seikika-cli/tests/serve.rs
       line: 112
       text: >-
         fn
         a_mounted_secrets_directory_stops_the_server_before_any_connector_starts()
         {
-    - path: crates/seikika-api/src/connectors.rs
-      line: 1775
-      text: async fn a_started_connector_has_only_the_listed_variables() {
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 1073
-      text: async fn the_datastore_uri_and_key_are_in_no_file() {
-    - path: crates/seikika-api/src/connectors.rs
-      line: 1810
-      text: >-
-        async fn a_shared_server_starts_a_connector_that_cannot_read_its_files()
-        {
-    - path: crates/seikika-api/src/surfaces.rs
-      line: 693
-      text: >-
-        async fn a_shared_server_starts_a_surface_that_cannot_read_its_files()
-        {
-    - path: crates/seikika-api/src/confine/files.rs
-      line: 400
-      text: async fn a_connector_keeps_its_own_files_and_not_the_servers() {
-    - path: crates/seikika-cli/tests/serve.rs
-      line: 137
-      text: >-
-        fn a_signal_while_openfga_starts_leaves_neither_it_nor_its_directory()
-        {
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      The unconstrained control first opens the same file a confined peer must
-      fail to read. The environment test reads back the variables from a
-      launched child. Required mode must refuse to start the connector when
-      the sandbox cannot be installed. These controls distinguish confinement
-      from a broken command or an unreadable fixture.
+      A control process without confinement first opens the file that the
+      confined one must not read, so a broken fixture cannot pass. A connector
+      that should work does its work in the same conditions: one test clones
+      and refreshes a child while confined. The start that is refused must
+      also appear in the status.
     quotes:
     - path: crates/seikika-api/src/confine.rs
       line: 289
@@ -96,34 +78,22 @@ verdicts:
       line: 297
       text: |-
         "a confined connector opened a sibling's memory"
-    - path: crates/seikika-api/src/confine.rs
-      line: 337
-      text: assert!(!confined, "a confined connector signalled a sibling");
-    - path: crates/seikika-api/src/connectors.rs
-      line: 1786
-      text: >-
-        let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
-    - path: crates/seikika-cli/tests/serve.rs
-      line: 130
-      text: assert!(!stderr.contains("sibling-key"), "{stderr}");
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 1085
-      text: assert_eq!(other.unwrap().stdout, b"");
     - path: crates/seikika-api/src/confine/files.rs
-      line: 466
+      line: 528
+      text: >-
+        async fn
+        the_federation_connector_clones_and_refreshes_a_child_while_confined() {
+    - path: crates/seikika-api/src/confine/files.rs
+      line: 520
       text: assert_eq!(free.lines().count(), 18, "{free}");
-    - path: crates/seikika-cli/tests/serve.rs
-      line: 180
-      text: '"the directory outlived the server"'
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      The supported Linux path exercises actual child processes and Landlock.
-      The sibling file test requires the host capability in CI. A separate
-      test of signals can skip on kernels without signal scopes. The
-      best-effort case separately exposes a missing boundary. These results do
-      not extend the isolation guarantee to other operating systems.
+      The tests start real processes. With SEIKIKA_REQUIRE_LANDLOCK set they
+      fail on a kernel without the feature and for a privileged user, and do
+      not skip. I ran them that way, as a user without privileges. One test
+      about signals can still skip on an older kernel.
     quotes:
     - path: crates/seikika-api/src/confine.rs
       line: 258
@@ -133,17 +103,8 @@ verdicts:
       text: '"SEIKIKA_REQUIRE_LANDLOCK is set, but this test cannot run as root"'
     - path: crates/seikika-api/src/confine.rs
       line: 314
-      text: >-
-        eprintln!("skipped: this kernel cannot keep signals inside a domain");
-    - path: crates/seikika-api/src/confine/files.rs
-      line: 281
-      text: >-
-        "SEIKIKA_REQUIRE_LANDLOCK is set, but this kernel cannot keep files from
-        a connector"
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 1094
-      text: fn without_such_memory_they_are_in_a_private_file_until_dropped() {
+      text: 'eprintln!("skipped: this kernel cannot keep signals inside a domain");'
 summary: >-
-  Reviewed the 0.21 projection on c98ab763 with #1049 (2566b252), #1026
-  (f666dd6f) and #1051 (406f589b). The tests compare confined and
-  unconstrained access. The evidence is specific to supported Linux hosts.
+  Confined connectors are compared with an unconfined control, and the
+  directories they may ask for are now tested too. The evidence holds for
+  Linux.

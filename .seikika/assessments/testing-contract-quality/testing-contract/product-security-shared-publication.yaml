@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: b18745199bd5
+subjectHash: d3c6bd49c960
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.22 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.23.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Claude Code 0.21.0 release assessor
   - Claude Code 0.20.0 release assessor
@@ -24,99 +27,61 @@ contributors:
   - Codex 0.20 startup review
   - Codex 0.21 panel release assessor
   - Codex 0.21 release evidence reviewer
-at: 2026-12-31T16:38:34Z
+  - Codex 0.22 release assessor
+at: 2027-01-01T15:10:52Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      The PostgreSQL test holds an ingest write open, starts a second writer
-      and checks that the watermark stays behind the uncommitted version. The
-      second writer can block. M3 challenges entity visibility during
-      revocation and tests a restricted SQL reader across two child endpoints.
+      One test holds a write open while a second writer starts, and checks
+      that readers are not told of a version before all earlier writes are in.
+      Another lets permissions change while several instances answer, and
+      looks for an entity that somebody may no longer see. A revoked token is
+      tried on both instances.
     quotes:
     - path: crates/seikika-store/tests/publication.rs
       line: 68
       text: async fn watermark_covers_every_committed_writer() {
-    - path: crates/seikika-store/tests/publication.rs
-      line: 131
-      text: assert_eq!(after.version, ingest_version.max(native_version));
-    - path: scripts/m3-acceptance.sh
-      line: 103
-      text: echo "SQL treated hidden rules as complete" >&2
-    - path: scripts/m3-acceptance.sh
-      line: 108
-      text: >-
-        jq -e '.incomplete and .http_reads == 2 and [.rows[].portal] ==
-        ["east","west"] and
-    - path: scripts/m3-acceptance.sh
-      line: 162
-      text: '[ ! -s "$WORK/revoked.json" ]'
-    - path: crates/seikika-store/tests/publication.rs
-      line: 108
-      text: >-
-        while !native.is_finished() && !waiting_for_lock(&db,
-        "watermark-native").await {
-    - path: crates/seikika-store/tests/publication.rs
-      line: 133
-      text: before_release.version < ingest_version,
     - path: scripts/m3-acceptance.sh
       line: 289
       text: >-
         contract revocation seikika-api snapshot_checks
         no_instance_shows_a_revoked_entity_while_permissions_change
+    - path: scripts/m3-acceptance.sh
+      line: 162
+      text: '[ ! -s "$WORK/revoked.json" ]'
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      Returning any error would be too weak. The restricted query must return
-      both named children, two reads and redaction in every row. The revoked
-      query must yield HTTP 401 and empty output. The failed publication case
-      separately checks the observed version against the previous one. The
-      snapshot test checks visible entities against independent membership
-      history at the version returned. A redaction flag alone cannot exclude
-      leakage of individual fields.
+      The version that readers see is compared with the versions that the two
+      writers got. What a caller sees is compared with a separate record of
+      who was a member at that version. A revoked token must give HTTP 401 and
+      no output, so another error does not count.
     quotes:
-    - path: scripts/m3-acceptance.sh
-      line: 108
-      text: >-
-        jq -e '.incomplete and .http_reads == 2 and [.rows[].portal] ==
-        ["east","west"] and
-    - path: scripts/m3-acceptance.sh
-      line: 109
-      text: >-
-        all(.rows[]; (.failing | fromjson | .redacted == true))'
-        "$WORK/erin.json" >/dev/null
-    - path: scripts/m3-acceptance.sh
-      line: 163
-      text: grep -q 'HTTP 401' "$WORK/revoked.err"
-    - path: scripts/m3-acceptance.sh
-      line: 191
-      text: if [ "$seen" != "$V" ]; then
+    - path: crates/seikika-store/tests/publication.rs
+      line: 131
+      text: assert_eq!(after.version, ingest_version.max(native_version));
     - path: crates/seikika-api/tests/snapshot_checks.rs
       line: 417
       text: let allowed = self.was_member(*version);
-    - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 419
-      text: '!sees || allowed,'
+    - path: scripts/m3-acceptance.sh
+      line: 163
+      text: grep -q 'HTTP 401' "$WORK/revoked.err"
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      I traced both commands after the acceptance split. M2 explicitly runs
-      the ignored publication suite against PostgreSQL. M3 waits for the
-      second replica to reach the ingested snapshot. Both completion checks
-      remain on the service worker. This exercises a real publication race but
-      cannot establish continuity across database failover.
+      M2 and M3 run these tests against a real Postgres, and CI looks for the
+      line that says they passed. I ran both on this code, and both passed.
+      They do not cover a database that fails over.
     quotes:
     - path: scripts/m2-acceptance.sh
       line: 157
       text: >-
         cargo test --locked -p seikika-store --test publication -- --ignored
         --test-threads=1
-    - path: scripts/m3-acceptance.sh
-      line: 101
-      text: as dave -f "$REPLICA_URL/v1/snapshot?min_snapshot=$V" >/dev/null
     - path: .github/workflows/ci.yml
       line: 797
       text: |-
@@ -126,6 +91,6 @@ verdicts:
       text: |-
         grep -Fx 'M3 acceptance: PASS' "$RUNNER_TEMP/m3.log"
 summary: >-
-  The service tests now challenge SQL redaction and revocation on top of
-  the publication checks. Live deployment capacity and production grant
-  coverage remain open.
+  Two instances and a real database show that readers never get ahead of a
+  write or behind a revocation. A failover of the database is outside
+  these tests.

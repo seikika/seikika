@@ -1,11 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-exec
 rubric: crate-design
-subjectHash: e79206d8d5ab
+subjectHash: 1a9a9c5d898d
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
-  name: Claude Code 0.21.0 release assessor
+  name: Claude Code 0.23.0 release assessor
   model: claude-opus-5-6
 contributors:
   - Claude Code 0.20.0 release assessor
@@ -18,18 +18,16 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex 0.18.1 release assessor
   - Codex 0.20 evidence reconciliation
-at: 2026-12-29T21:37:12Z
+  - Claude Code 0.21.0 release assessor
+at: 2027-01-01T15:10:52Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
-      The crate docs name one job, action runs, and list previews, executors,
-      the run lifecycle and approval grants between portals. They leave
-      authorization and storage to the caller, and the code follows. Inputs
-      that depend on other inputs, new since the last review, are checked
-      where previews are made. A server that stops can now end the commands
-      that this crate started.
+      The crate docs name one job, action runs, and leave authorization and
+      storage to the caller. Keeping a clone for runs of a child portal serves
+      that job.
     quotes:
     - path: crates/seikika-exec/src/lib.rs
       line: 1
@@ -43,77 +41,75 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      crates/seikika-cli/src/run.rs composes federation, prepare, run and
-      observer functions one by one, and crates/seikika-api/src/actions.rs
-      does the same. The API still compares run states as strings, so both
-      consumers must know the lifecycle. It also interprets the unreached mark
-      on a preview itself, in three places.
+      The API compares run states as strings and reads the unreached mark on a
+      preview itself, so a consumer must know the lifecycle. Target and
+      Federated also gained public fields for the roots and the key of a
+      child, which a caller that builds one must fill in.
     suggestion: >-
       Expose a typed transition and recovery facade, and make callers consume
       it for state-dependent operations.
     since: 2026-12-05
     quotes:
     - path: crates/seikika-api/src/actions.rs
-      line: 1605
+      line: 1624
       text: >-
         const WAITING: [&str; 4] = ["proposed", "dispatched",
         "executor_succeeded", "verifying"];
     - path: crates/seikika-api/src/actions.rs
-      line: 1065
+      line: 1078
       text: if e == lifecycle::TokenError::Stale && p.preview.unreached {
+    - path: crates/seikika-exec/src/federation.rs
+      line: 61
+      text: 'pub allowed_roots: Vec<PathBuf>,'
   - criterion: replaceable-defaults
     revision: 1
     verdict: pass
     reason: >-
-      Executor is a Seikika-owned trait, and configured implementations are
-      parsed behind it. The lifecycle dispatches through it without naming a
-      CI or forge client type. Resolution takes a plain function for
-      visibility, so it does not bind to the server or OpenFGA.
+      Executor is a trait that Seikika owns, and each configured
+      implementation is parsed behind it. Resolution takes a plain function
+      for visibility, so it binds neither to the server nor to OpenFGA.
     quotes:
     - path: crates/seikika-exec/src/executor/mod.rs
       line: 102
       text: 'pub trait Executor: std::fmt::Debug + Send + Sync + Any {'
     - path: crates/seikika-exec/src/federation.rs
-      line: 477
+      line: 525
       text: 'seen: &dyn Fn(&str) -> bool,'
   - criterion: tests-match-risk
     revision: 1
-    verdict: pass
+    verdict: fail
     reason: >-
-      The two losses that went unnoticed in the last review have tests: a run
-      that failed for a reason does not count as interrupted, and what a
-      failed command said is in the log and not in the result. I broke both
-      rules again, and a test failed each time. Self-approval, stale
-      verification, execution timeouts, a clone that somebody else holds, an
-      input whose condition does not hold and the credentials in a
-      repository's address have direct tests. A stopping server ends its
-      commands, also one that starts too late. I left out each kill, and a
-      test failed. It should start no further push to a repository either, and
-      no test notices when it does. All 72 tests passed here.
+      Self-approval, stale verification, time limits, half-made clones and the
+      choice of address have direct tests. I broke the code added since the
+      last review in ten ways, and a test failed for six. Preview, run and
+      recheck of a child portal each call a guard. The guard has a direct
+      test, and the three calls do not: I left out each in turn and all 78
+      tests passed. No test notices either when a preview does not bring the
+      clone up to date. The code does all four today.
+    suggestion: >-
+      Add a test that calls preview, run and recheck of a child that the guard
+      refuses, and expects the refusal from each. Add one that changes a child
+      between two previews and expects the second to show the change.
+    since: 2027-01-01
     quotes:
-    - path: crates/seikika-exec/src/run.rs
-      line: 544
-      text: fn a_run_that_failed_for_a_reason_was_not_interrupted() {
-    - path: crates/seikika-exec/src/executor/mod.rs
-      line: 728
-      text: fn what_a_failed_command_said_is_in_the_log_alone() {
     - path: crates/seikika-exec/src/executor/federated.rs
-      line: 328
-      text: fn a_clone_moves_only_when_nobody_else_holds_it() {
-    - path: crates/seikika-exec/src/check.rs
-      line: 290
-      text: fn an_input_whose_condition_does_not_hold_is_refused() {
+      line: 755
+      text: fn a_no_url_child_runs_only_under_an_allowed_root() {
+    - path: crates/seikika-exec/src/executor/federated.rs
+      line: 49
+      text: >-
+        fn preview(&self, ctx: &Context) -> Result<Preview, String> {
+        self.guard_run_dir()?; self.sync_clone()?;
+    - path: crates/seikika-exec/src/executor/federated.rs
+      line: 507
+      text: fn a_half_made_clone_is_rebuilt() {
     - path: crates/seikika-exec/src/run.rs
       line: 727
       text: fn approvals_need_someone_other_than_the_requester() {
-    - path: crates/seikika-exec/src/run.rs
-      line: 619
-      text: >-
-        fn verification_distinguishes_a_new_effect_from_an_existing_condition()
-        {
     - path: crates/seikika-exec/src/executor/mod.rs
       line: 791
       text: async fn stops_an_action_that_outlives_its_budget() {
 summary: >-
-  Action runs are one job with replaceable executors and direct tests of
-  the risky paths. Callers still have to know the run states.
+  Action runs are one job with replaceable executors. The calls to one
+  guard have no direct test, and callers still have to know the run
+  states.

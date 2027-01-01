@@ -1,109 +1,91 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:search
 rubric: page-experience
-subjectHash: 180d262607d6
+subjectHash: 1d1767a76df0
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor:
   kind: agent
-  name: Codex 0.21 release evidence reviewer
-  model: gpt-6
-contributors: [search-reviewer-7, Claude Code 0.21.0 release assessor]
-at: 2026-12-31T03:34:01Z
+  name: Claude Code 0.23.0 release assessor
+  model: claude-opus-5-6
+contributors:
+  - search-reviewer-7
+  - Claude Code 0.21.0 release assessor
+  - Codex 0.21 release evidence reviewer
+at: 2027-01-01T15:10:52Z
 verdicts:
-  - criterion: answers-first
-    revision: 1
-    verdict: pass
-    reason: >-
-      With this repository loaded, seikika-api was first at 390 and 1280
-      pixels. The type and description distinguished the crate from other
-      matches. The visible counts were 50 of 103. Neither settled page
-      scrolled sideways. Several other reads timed out under concurrent load.
-    quotes:
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 338
-      text: <a :href="row.href">{{ row.label }}</a>
-  - criterion: honest-gaps
-    revision: 1
-    verdict: pass
-    reason: >-
-      The results disclosed the 50-item cut and offered a narrower query. For
-      the empty control the entity list said nothing matched. During a 429 on
-      the documentation search I saw a separate error and Retry on that
-      section. It did not report a clean zero for the failed read.
-    quotes:
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 326
-      text: >-
-        The best ${items.length} of ${matches.length.toLocaleString()} matches.
-        Add a word to narrow them
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 324
-      text: Nothing that has been read so far matches
-  - criterion: leads-somewhere
-    revision: 1
-    verdict: pass
-    reason: >-
-      I opened the crate by keyboard and pointer and reached its catalog
-      detail. The link uses the crate identifier even when another result
-      shares its title. The no-match case also offers a route to browse the
-      catalog.
-    quotes:
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 325
-      text: >-
-        Try fewer or other words, or <a href="#catalog">browse the catalog</a>.
-  - criterion: plain-words
-    revision: 1
-    verdict: fail
-    reason: >-
-      The result list uses names and kinds. The error state does not meet that
-      standard. On a desktop search for vzxq00000709721 the documentation
-      section used too-many-filters as its heading after a 429. I had set no
-      filter. The internal code suggests changing the query when the server is
-      asking me to wait.
-    quotes:
-    - path: crates/seikika-api/src/turns.rs
-      line: 102
-      text: '"too-many-filters",'
-    - path: npm/ui/src/components/PortalStatus.vue
-      line: 34
-      text: >-
-        <strong v-else>{{ result.body?.title ?? (result.status === 0 ? "Unable
-        to connect" : "HTTP " + result.status) }}</strong>
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 291
-      text: /** Two rows that read the same are told apart by their id. */
-    since: 2026-12-31
-    suggestion: >-
-      Use a heading such as Search is busy. Keep Retry beside it and leave the
-      server code in diagnostic details.
-  - criterion: keeps-place
-    revision: 1
-    verdict: pass
-    reason: >-
-      On both widths I opened the first result with Enter and by pointer. Back
-      restored focus on the same link. In a separate phone run Back showed
-      Unable to connect in both sections as the test portal stopped. I then
-      interrupted one documentation request on a fresh portal at 202378b0. At
-      both widths I used Enter to narrow manifest results by kind and to
-      retry. The response was 200. Focus moved to the documentation list and
-      the filter stayed selected. Back from an entity restored the query, kind
-      and link focus.
-    quotes:
-    - path: npm/ui/src/components/PortalDocSearch.vue
-      line: 26
-      text: >-
-        <PortalStatus v-if="result?.status !== 200" :result="result"
-        loading="Searching documentation…" :next="() => answer" @retry="reload"
-        />
-    - path: npm/ui/src/components/PortalStatus.vue
-      line: 16
-      text: onUnmounted(() => giveBack?.(props.next));
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 289
-      text: onlyKind.value = history.state?.kept?.["search kind"] ?? "";
+- criterion: answers-first
+  revision: 1
+  verdict: pass
+  reason: >-
+    A search for seikika-api put the crate first at 1280 and 390 pixels,
+    above the files with that name in their path. The kind and a description
+    tell it from the module and the unit with the same title. Neither width
+    scrolled sideways.
+  quotes:
+  - path: npm/ui/src/components/PortalLiveView.vue
+    line: 338
+    text: <a :href="row.href">{{ row.label }}</a>
+- criterion: honest-gaps
+  revision: 1
+  verdict: pass
+  reason: >-
+    The page said that it shows the best 50 of 102 matches and how to narrow
+    them. For a name that nobody has, both sections said that nothing
+    matches. The code has another sentence for the time while sources are
+    still being read.
+  quotes:
+  - path: npm/ui/src/components/PortalLiveView.vue
+    line: 326
+    text: matches. Add a word to narrow them
+  - path: npm/ui/src/components/PortalLiveView.vue
+    line: 324
+    text: Nothing that has been read so far matches
+- criterion: leads-somewhere
+  revision: 1
+  verdict: pass
+  reason: >-
+    The first result opened the page of the crate, with Enter and with the
+    pointer. A search without a match offers other words or the catalog.
+  quotes:
+  - path: npm/ui/src/components/PortalLiveView.vue
+    line: 325
+    text: >-
+      Try fewer or other words, or <a href="#catalog">browse the catalog</a>.
+- criterion: plain-words
+  revision: 1
+  verdict: fail
+  reason: >-
+    The results use names and kinds that a contributor knows. The busy state
+    does not. I gave the page the answer that the server sends when somebody
+    has too many searches waiting. Both sections then had the heading
+    too-many-filters, although the reader had set no filter. The sentence
+    below it says what to do.
+  suggestion: >-
+    Use a heading such as Search is busy. Keep Retry beside it and leave the
+    server code in diagnostic details.
+  since: 2026-12-31
+  quotes:
+  - path: crates/seikika-api/src/turns.rs
+    line: 102
+    text: '"too-many-filters",'
+  - path: npm/ui/src/components/PortalStatus.vue
+    line: 34
+    text: <strong v-else>{{ result.body?.title ??
+- criterion: keeps-place
+  revision: 1
+  verdict: pass
+  reason: >-
+    After I opened the first result and went back, the query was still there
+    and the focus was on the same link. This held for Enter and the pointer,
+    at both widths. I read in the code that the chosen kind is kept too, and
+    did not try it this time.
+  quotes:
+  - path: npm/ui/src/components/PortalLiveView.vue
+    line: 289
+    text: onlyKind.value = history.state?.kept?.["search kind"] ?? "";
+  - path: npm/ui/src/components/PortalStatus.vue
+    line: 16
+    text: onUnmounted(() => giveBack?.(props.next));
 summary: >-
-  Reviewed the 0.21 projection on c98ab763 with #1049 (2566b252), #1026
-  (f666dd6f) and #1051 (406f589b). An exact name leads to the right crate
-  at both widths. A throttled documentation search displays the internal
-  error code as a heading.
+  A name leads to the right entity at both widths. A busy search still
+  shows an internal code as its heading.
