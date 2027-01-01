@@ -5,9 +5,6 @@
 Runs Seikika self-service actions. It handles previews, confirmation, execution, and
 verification, and supports approval grants between portals.
 
-This Rust crate is part of the Seikika framework. Use it when maintaining Seikika's
-internals.
-
 ## Where to start
 
 Operators and users can start with the action guide. Callers provide storage and access

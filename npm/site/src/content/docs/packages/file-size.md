@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Use `file-size` to set a line limit for files you want to keep small. For example, check production TypeScript files while excluding tests. The package reports each file's line count, the number of lines over the limit, and a fix.
+If you set a line limit for production TypeScript, you may want to leave the tests out of the count. Choose which files to check. For each one, `file-size` reports the line count, how far it exceeds the limit and a suggested fix.
 
 ## Configure the limit
 

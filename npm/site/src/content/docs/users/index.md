@@ -5,7 +5,9 @@ sidebar:
   order: 1
 ---
 
-Use the catalog to find software, check who owns it, and understand why it received a score. Your operator supplies the portal URL and tells you how to sign in. To practice with sample data, start with [Explore a portal](/start/portal/).
+Who owns this service? Why did its score drop? Start with the catalog entry and follow the evidence back to the rule that changed the result.
+
+Ask your operator for the portal URL and sign-in instructions. To try the same investigation with sample data, [explore a portal](/start/portal/).
 
 When a rule flags your software, inspect the evidence. Repair the defect or show the owner a case where the rule gives the wrong advice. [Project charter](/philosophy/)
 

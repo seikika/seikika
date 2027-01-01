@@ -2,9 +2,7 @@
 
 [Check shell scripts in a repository](https://seikika.com/packages/shell/).
 
-The package puts ShellCheck and shfmt results in Seikika's runner and ratchet. The
-tools also run independently. Bats runs directly in CI so contributors see which
-behavior test failed.
+You can run ShellCheck and shfmt separately while you edit. In Seikika, Runner collects their results so you can compare them with your baseline. Bats runs directly in CI to show contributors which behavior test failed.
 
 | Requirement | Command |
 | --- | --- |

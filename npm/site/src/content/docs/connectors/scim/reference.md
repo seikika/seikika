@@ -81,7 +81,11 @@ Attributes that the portal does not keep are ignored. `Remove` on `members` with
 
 ### Through release 0.20
 
-The connector updates a user or group only from a complete object sent with PUT. It answers PATCH (SCIM PatchOp) with 501 Not Implemented, so configure your provider to send full replacements. It has no list, filter or discovery endpoints: `GET /scim/v2/Users?filter=…` and `GET /scim/v2/ServiceProviderConfig` return 405. Check that your provider can create users and groups without looking them up first. The connector keeps resource IDs in memory. After restarting it, replay users before groups to restore that lookup state. Until then, a delete returns 404 and the user or group stays in the portal. A rename in that time leaves the old record too. Before release 0.20, a rename always leaves the old group with its members, so delete the group and create it again instead.
+The connector updates a user or group only from a complete object sent with PUT. It answers PATCH (SCIM PatchOp) with 501 Not Implemented, so configure your provider to send full replacements. It has no list, filter or discovery endpoints: `GET /scim/v2/Users?filter=…` and `GET /scim/v2/ServiceProviderConfig` return 405. Check that your provider can create users and groups without looking them up first.
+
+The connector keeps resource IDs in memory. After restarting it, replay users before groups to restore that lookup state. Until then, a delete returns 404 and the user or group stays in the portal.
+
+A rename in that time leaves the old record too. Before release 0.20, a rename always leaves the old group with its members, so delete the group and create it again instead.
 
 [Provisioning script](https://github.com/seikika/seikika/blob/main/examples/reference-portal/tools/scim_feed.py) · [Connector acceptance test](https://github.com/seikika/seikika/blob/main/scripts/m4-acceptance.sh)
 

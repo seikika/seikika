@@ -175,7 +175,7 @@ Run `seikika test . --format json` and inspect `diagnostics` along with the fixt
 A required endpoint with no observed edge reports `relation.cardinality-unobserved`. Look at
 the inputs and rerun after an incomplete collector catches up. Cardinality checks run on the
 declaring portal's resolved identities. To check exclusivity across child portals, ingest and
-reconcile their claims into one relation in the parent. Simply displaying two child reports
+reconcile their claims into one relation in the parent. Displaying two child reports
 together leaves their registries independent. A served portal exposes operator diagnostics in
 the administrator's Operations view. A Port-compatible scalar relation cannot represent two
 targets and returns `null` in that case. Choose any CI enforcement explicitly.

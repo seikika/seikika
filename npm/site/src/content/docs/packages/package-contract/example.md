@@ -6,8 +6,7 @@ sidebar:
   order: 3
 ---
 
-A package author wants to rewrite a package's adapter in another language, and
-needs to know first which consumer settings would break.
+You’re rewriting a package adapter in another language. Which settings will teams expect to keep using when they upgrade?
 
 ## Replay the fixture
 

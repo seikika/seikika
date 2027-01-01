@@ -7,7 +7,9 @@ sidebar:
   order: 14
 ---
 
-Your identity provider can keep the portal's people and groups current. It sends each change to the [SCIM connector](/connectors/scim/), which stores it in the portal. Someone who is deactivated, deleted or removed from a group loses the access that depended on it at the portal's next catalog update.
+Someone moves to another team. When do they lose access to the old team's data?
+
+Your identity provider sends membership changes to the [SCIM connector](/connectors/scim/). The portal stores the changes and applies them at the next catalog update. That is when access tied to a deleted or deactivated account or a former group membership ends.
 
 This setup was tested with the requests that Microsoft and Okta document, with an independent SCIM test client and with processes that were killed in the middle of changes. **No one has tried it with a real Entra ID or Okta tenant yet.** Start with one test user and one test group, and follow [Check that removed access ends](#check-that-removed-access-ends) before you rely on it.
 

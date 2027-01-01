@@ -7,7 +7,7 @@ sidebar:
   order: 10
 ---
 
-Seikika can run a Backstage software template from the repository it already lives in. The template file and its skeleton stay as they are, so Backstage can keep using them while you compare. People get the same form, see every change before they confirm it, and find the new repository in the catalog.
+Keep your Backstage template and skeleton in their current repository. You can run the same template from Seikika while Backstage still uses it. Compare the forms, preview the files Seikika proposes to create and look for the new repository in the catalog after you confirm.
 
 Templates can live in GitHub, GitHub Enterprise Server or GitLab. Their steps can change these places:
 
@@ -62,7 +62,9 @@ To try this without a GitHub account, use the [example portal](https://github.co
 
 ## What happens in a run
 
-A preview goes through every step in memory. It lists each repository, commit, pull request, permission and other change that the template would make, and makes none of them. It does send the reads: `GET` requests and catalog lookups, because later steps use the answers. The run goes through the template again at the same commit and compares the changes with the confirmed ones before it makes any. It then checks each change once more, and stops at one that differs from the preview.
+A preview goes through every step in memory. It lists each repository, commit, pull request, permission and other change that the template would make, and makes none of them. It does send the reads: `GET` requests and catalog lookups, because later steps use the answers.
+
+The run goes through the template again at the same commit and compares the changes with the confirmed ones before it makes any. It then checks each change once more, and stops at one that differs from the preview.
 
 These differ from Backstage:
 

@@ -6,7 +6,9 @@ sidebar:
   order: 3
 ---
 
-A responder needs to find the team responsible for Checkout. From the source checkout used by the package reference, run the tests and generate an offline report. [Parameter reference](/packages/service-inventory/reference/)
+Checkout needs attention. Which team should you contact?
+
+Run the tests and build an offline report from the checkout in the [parameter reference](/packages/service-inventory/reference/).
 
 ```sh
 seikika test packages/service-inventory/tests

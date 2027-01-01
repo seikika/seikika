@@ -3,11 +3,11 @@ title: The catalog
 description: Follow a connector record through the manifest to a catalog entity and scorecard.
 ---
 
-A catalog is the collection of software, people, and other things a portal tracks. Seikika calls each item an **entity**. Each entity has an ID, a kind, and fields.
+When you look up a service, you might want to find its owner, the repository that contains its code and the last check that failed. A **catalog** brings these records together. Each item you can look up is an **entity**. Its ID tells you which one, its kind tells you what it represents, and its fields hold the details.
 
 ## How a record becomes a score
 
-The repo starter includes a README that links to a missing runbook. Follow one fact from the checkout to the decision a reviewer makes. [Starter fixture](https://github.com/seikika/seikika/blob/main/examples/repo-portal-starter/fixtures/workspace.ndjson)
+A reviewer sees a failed check on a README. Where did the missing filename come from? Follow it through the [starter repository's recorded inputs](https://github.com/seikika/seikika/blob/main/examples/repo-portal-starter/fixtures/workspace.ndjson).
 
 <ol class="record-path">
 <li><strong>Read the checkout</strong>The workspace connector checks the README and emits a document record. Its list of broken links contains <code>docs/runbook.md</code>.</li>

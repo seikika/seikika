@@ -5,8 +5,7 @@
 Receives user and group changes from an identity provider over System for Cross-domain
 Identity Management (SCIM) 2.0 and sends them to Seikika.
 
-This connector brings data from its source into a Seikika portal. Use the binary
-with the matching Seikika release or build both from the same source checkout.
+Use the connector binary from the same release as your Seikika CLI. If you build from source, build both from the same checkout.
 
 ## Use the connector
 

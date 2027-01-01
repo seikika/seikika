@@ -1,14 +1,13 @@
 # seikika-connector-assessments
 
-A tool in the box that reads a portal's assessment files, the judgements people and agents record
+This connector reads a portal's assessment files, the judgements people and agents record
 against its rubrics, and reports one `assessment` record per entity and rubric and one `finding`
 per failed or unsure verdict. With the portal manifest, it checks each file against the rubric it
 names and reports whether the review covers the rubric's current version. It was part of
 `seikika-connector-workspace` until
 [workspace-debundling.md](../../docs/design/workspace-debundling.md) moved it here.
 
-This connector brings data from its source into a Seikika portal. Use the binary
-with the matching Seikika release or build both from the same source checkout.
+Use the connector binary from the same release as your Seikika CLI. If you build from source, build both from the same checkout.
 
 ## Use the connector
 

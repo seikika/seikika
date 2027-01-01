@@ -69,8 +69,8 @@ secondary coverage.*
 2. The power of DST comes from its **oracles** (invariants plus a model of the expected state), not
    from fault injection alone.
 3. **Reference models** make oracles cheap. Seikika's core is largely *pure derivation* (merge →
-   entities → tuples → scores → shaped responses), so a slow, obviously-correct reference
-   implementation of the whole pipeline is feasible. This is our biggest structural advantage.
+   entities → tuples → scores → shaped responses), so we can write a second implementation
+   of the pipeline for comparison. Keep it small enough to review, even if that makes it slow.
 4. **External oracles** exist for several of our semantics, and we should use them: real OpenFGA for
    authorization, the CEL spec conformance suite for expressions, Postgres vs. SQLite vs. the
    in-memory model for storage.
@@ -179,7 +179,7 @@ liveness phase):**
 |---|---|---|---|---|
 | L0 | Types, `forbid(unsafe)` in core, clippy bans (§3), `cargo-deny`, **`cargo-semver-checks`** on SDK/IR crates, JSON-Schema compatibility checks on the manifest IR and MCP tool schemas | All crates | Compiler/linters | Every commit |
 | L1 | **TDD unit tests + snapshot tests** (insta), golden manifests, MCP tool-surface snapshots | All | Expected values / reviewed snapshots | Every commit |
-| L2 | **Property-based tests against executable reference models** (ShardStore approach) using `proptest`/`bolero` | Merge, identity matching, derivation, scoring, response shaping, native store, plan diff | `seikika-ref` crate: slow, obviously-correct models | Every commit (bounded); continuous campaign on `main` (deep) |
+| L2 | **Property-based tests against executable reference models** (ShardStore approach) using `proptest`/`bolero` | Merge, identity matching, derivation, scoring, response shaping, native store, plan diff | `seikika-ref` crate: small, independently reviewed reference models | Every commit (bounded); continuous campaign on `main` (deep) |
 | L3 | **Differential and conformance testing vs. external oracles** | Embedded OpenFGA datastore adapter vs the stock OpenFGA server with its own storage (conformance corpus of ~1,200 checks + random model/tuple fuzzing); DBSP incremental vs batch evaluation of the same circuit (E1); CEL vs the **cel-spec conformance suite**; Backstage descriptor parsing vs Backstage; read-only GQL subset vs Neo4j (later); stores vs each other (E5) | The external implementation | Per PR (corpora + random) |
 | L4 | **Fuzzing** (cargo-fuzz/bolero, structure-aware), enrolled in OSS-Fuzz | Parsers (OpenFGA DSL, YAML/catalog-info, CEL, manifest JSON, connector-protocol NDJSON, MCP JSON-RPC, AuthZEN), the WASM host boundary, the OpenFGA C ABI | Crash-freedom, sanitizers, round-trip properties | Continuous |
 | L5 | **Bounded proofs** (Kani via bolero harnesses) | Small critical pure functions: ref/alias normalisation, C ABI buffer encode/decode, CEL cost accounting (no overflow, bounded), the facet-redaction function (totality, never emits a disallowed path) | Model checker | Per PR (changed harnesses) |

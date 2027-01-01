@@ -5,9 +5,7 @@ availability:
   requires: [distributed-inputs]
 ---
 
-`seikika report --input-plan FILE` selects how to collect or reuse each
-connector's records. Check `seikika report --help` for this experimental
-option in your build.
+Use `seikika report --input-plan FILE` to choose a collection method for each connector. For instance, one source might need a fresh read while another can reuse records. Check `seikika report --help` first. The option is experimental.
 
 Three documents have similar names. Check the `format` field.
 

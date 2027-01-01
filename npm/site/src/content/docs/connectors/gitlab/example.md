@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-An engineer has a GitLab project called store and needs its place in a four-level group hierarchy. Reading the short name loses the information that distinguishes this store from any other project with the same name.
+You’ve found a GitLab project called `store`. Before you send the team a link, trace its path through four levels of groups. Another group can have a `store` of its own.
 
 ## What the operator connects
 
@@ -14,7 +14,7 @@ The operator maps a project by numeric ID and maps its namespace to a Group. A s
 
 ## Read the result
 
-From a Seikika source checkout, run the CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Install Seikika](/start/install/)
+[Install Seikika](/start/install/) and run this command from the root of the Seikika source checkout. It builds an HTML report from local samples, so you can follow along without a provider account.
 
 ```sh
 seikika report examples/nested-monorepo/.seikika --fixtures -o html --out gitlab-report.html

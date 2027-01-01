@@ -3,9 +3,6 @@
 Defines and validates the portal manifest, which is the configuration that tells Seikika
 what to collect, map, and check. It also defines shared protocol and report types.
 
-This Rust crate is part of the Seikika framework. Use it when maintaining Seikika's
-internals.
-
 ## Where to start
 
 For validation in Rust, start with `validate_portal`. It loads included files, validates

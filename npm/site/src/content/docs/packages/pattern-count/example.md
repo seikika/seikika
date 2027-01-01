@@ -6,11 +6,11 @@ sidebar:
   order: 3
 ---
 
-A team has routed database access through a helper. A reviewer wants to find callers that still use the ORM directly without flagging the helper’s own implementation.
+Your team introduced a helper for database access. Find the callers that still use the ORM directly, taking care to exclude the helper itself.
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/pattern-count/tests

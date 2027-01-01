@@ -5,7 +5,9 @@ sidebar:
   order: 5
 ---
 
-Reading a finding? Follow the **entity** to its **scorecard**, then compare the result with the **baseline**. Publishing a check? A **package** carries it and the operator includes it in a **manifest**.
+A report starts with the thing you checked, the **entity**. Its **scorecard** groups the rules that apply to it. Compare the results with a saved **baseline** to see what changed.
+
+If you're sharing those rules, put them in a **package**. The operator includes that package in the portal's **manifest**.
 
 | Term | Meaning |
 |---|---|

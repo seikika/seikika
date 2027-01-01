@@ -15,7 +15,9 @@ claim_sources:
   - https://github.com/hashicorp/go-plugin/blob/415e29b9562b51ba63782ecbd719927b022c43eb/README.md
 ---
 
-The Terraform plugin protocol is gRPC between Terraform Core and a provider started as a child process for one plan or apply. Its writes are the strongest on this list. Core checks every apply against its plan for every resource and provider. Schemas are typed and versioned with state migration, and the provider catalog is enormous. Seikika is a long-running session with a scheduler, cursors, deadlines and a remote transport. Its action previews bind a plan by digest. Each action defines its own postcondition for verification, where Terraform Core checks every write.
+Who checks that the change matched the plan? Terraform Core verifies each apply against the plan for every provider and resource. It starts a provider process for a plan or apply and communicates over gRPC. Terraform offers a large provider catalog and typed, versioned schemas with state migration.
+
+Seikika keeps a session open and can schedule requests with deadlines, use cursors and connect remotely. A digest ties each action to its preview. The action author defines the condition that verifies the result.
 
 :::note[Tell us where this is wrong]
 This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to Terraform or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20Terraform) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/terraform.md). To check the page with a coding agent, use the prompt below. Corrections that show Seikika should change are the most useful kind.
@@ -79,7 +81,13 @@ Keep Terraform for infrastructure lifecycle with reviewed plans. Its plan-apply 
 
 ## Try both on the same input
 
-We have not run this evaluation. It is a proposal, and its results would replace the claims above. Point the Terraform GitHub provider and Seikika's GitHub connector at the same repositories. Delete one outside both tools and compare `terraform plan -refresh-only` with a Seikika resync. Add one outside both and see whether `terraform query` (where the provider implements list resources) or a Seikika full scan finds it. Then save a Terraform plan, change the repository outside Terraform, apply, and note what blocks it. Do the same with a Seikika preview and run.
+We haven’t run this test yet. Until we do, our comparison rests on the published sources.
+
+
+
+Point the Terraform GitHub provider and Seikika's GitHub connector at the same repositories. Delete one outside both tools and compare `terraform plan -refresh-only` with a Seikika resync. Add one outside both and see whether `terraform query` (where the provider implements list resources) or a Seikika full scan finds it.
+
+Then save a Terraform plan, change the repository outside Terraform, apply, and note what blocks it. Do the same with a Seikika preview and run.
 
 ## Questions we could not settle
 

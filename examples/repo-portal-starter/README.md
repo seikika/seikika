@@ -1,6 +1,6 @@
 # Repo portal starter
 
-A minimal Seikika portal for one repository ([docs/design/repo-portals.md](../../docs/design/repo-portals.md)).
+A minimal Seikika portal for one repository ([repository portals](../../docs/design/repo-portals.md)).
 Start with a [repository audit](https://seikika.com/start/quickstart/#audit-your-repository) to decide which of the example checks fit.
 Copy `seikika.yaml`, `fixtures/`, and `tests/` into `.seikika/` and add the
 [report action](../../actions/report/README.md): the repository is then scored on every push, and a
@@ -20,7 +20,7 @@ broken links.
 
 **Personal repositories.** Silver does not require a GitHub team. A catch-all `* @you` plus a LICENSE
 is enough. Mixing `@org/team` with `@user` still fails silver — keep owners all-teams or all-personal
-([D01M7Y57FVX0XYNGMX0A0XJ4GK9](../../docs/decisions/D01M7Y57FVX0XYNGMX0A0XJ4GK9.md)).
+([personal code owners and pnpm workspaces](../../docs/decisions/D01M7Y57FVX0XYNGMX0A0XJ4GK9.md)).
 
 **JS/TS repositories.** Ignore `.seikika/**` in ESLint (and similar linters). The portal’s
 `tests/*.yaml` fixtures are not JavaScript; linting them fails with parse errors such as

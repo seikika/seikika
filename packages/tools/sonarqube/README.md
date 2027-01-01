@@ -1,6 +1,7 @@
 # SonarQube on a component’s page
 
-Shows a project’s quality gate and measures from SonarQube Server or SonarQube Cloud. It holds settings and no code or standards. Portal operators can use it without writing a connector.
+Use this panel to see a project’s quality gate and measures from SonarQube Server or SonarQube Cloud. The package contains only settings. You can add the panel without writing a connector.
+
 [Set up tool panels](https://seikika.com/next/operators/tool-panels/)
 
 1. Store `sonarqube-token`, a user token that may browse the project, in your [secret store](https://seikika.com/operators/secrets/).

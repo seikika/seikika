@@ -3,7 +3,7 @@ title: This repository, scored
 description: Trace a rule through Seikika’s software guide, review the rule itself and share a finding with its evidence.
 ---
 
-This is the snapshot Seikika publishes from its own repository. You can inspect the same checks maintainers use when reviewing a docs change.
+Look up a file you’ve read in these docs. You can see the checks Seikika maintainers use when they review a change to that file. This report is a snapshot of Seikika’s own repository.
 
 ## Find your way into the code
 
@@ -53,10 +53,14 @@ Open **Full overview** to see the individual levels.
 
 Open the [check map](/report/#overview?view=outcomes), choose a nonzero count
 and follow a rule to one item. **Share finding** opens a link to that item
-within its rule. Send it to someone who can open the same report. When a static
+within its rule. Send it to someone who can open the same report.
+
+When a static
 report can compute a data ID, the link includes it. Opening that link in a
 different edition hides the finding. A match confirms identical report
-data in the same JSON order. It cannot prove who published it. A link
+data in the same JSON order. It cannot prove who published it.
+
+A link
 without a data ID follows the current selection. Keep the original HTML
 file for a permanent record.
 

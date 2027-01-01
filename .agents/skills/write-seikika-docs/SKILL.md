@@ -94,6 +94,24 @@ seikika assess brief 'site-page:npm/site/src/content/docs/operators/standards.md
 
 Complete the following guide checks separately. A passing score covers the automated rules above.
 
+## Voice and tone
+
+| Context | How to write | Example |
+|---|---|---|
+| Tutorial | Warm, direct, and encouraging. Explain why the step matters. | Record a baseline so the next run can tell you what changed. |
+| Procedure | Start with an action verb. Say where the reader works and what they need. | From your repository root, run `seikika doctor .seikika`. |
+| Reference | Use present tense and name the behavior, inputs, and limits. | `--ci` exits with an error if the baseline is stale. |
+| Troubleshooting | Stay calm. Name the symptom, give a check, and explain how to recover. | If the port is in use, set `--listen` to an unused loopback port. |
+| Security and status | State the condition and its consequence. | In development mode, anyone with access to the port can claim any identity. |
+
+Use active voice and address the reader as “you.” Name the program or person that takes each action. Prefer familiar words, one idea per sentence, short paragraphs, and US English. Use sentence case for headings. Avoid idioms, filler such as “simply” and “obviously,” unsupported superlatives, and claims about how long a task takes.
+
+Use **portal** for a configured catalog, **repo portal** for the local reporting workflow, **manifest** for the portal's configuration, and **baseline** for saved results. Introduce **ratchet** as the comparison that catches regressions. Use “software development lifecycle” before “SDLC” where the acronym helps, and name the relevant lifecycle.
+
+## Editorial library
+
+Read the surrounding paragraphs. Choose a situation from the [editorial examples](https://seikika.com/maintainers/writing/#editorial-examples) that fits the reader. For example, “Apply the same release rule to Python and Rust test results” tells readers what “Try OpenClauseSpec” leaves them to guess. Use an existing example to show why a decision matters. Give readers a concrete next step.
+
 ## Write plain sentences
 
 Run `mise run check:writing PATH` from the checkout root on each saved page or component README.
@@ -103,7 +121,7 @@ text for the installation guide. Fix errors and new warnings before review.
 The [writing profiles](https://github.com/seikika/seikika/blob/main/docs/design/writing.md)
 explain the per-file baseline and how to report a false positive.
 
-Readers skim technical pages and paste sentences into translators and search. Write each sentence so that someone who reads only that sentence learns one complete fact.
+Readers skim technical pages and paste sentences into translators and search. Make warnings and lookup entries understandable on their own. In a narrative, let the question and its answer work together.
 
 | Instead of | Write | Why |
 |---|---|---|

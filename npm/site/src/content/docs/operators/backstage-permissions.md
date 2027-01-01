@@ -5,7 +5,9 @@ availability:
   requires: [browser-sign-in]
 ---
 
-A Backstage permission policy is a TypeScript function that returns allow, deny, or a condition for each request. In Seikika, the same decisions are an [OpenFGA](https://openfga.dev/docs/concepts) model with relationships that the portal derives from the catalog. This page lists the Seikika form of each common Backstage rule and the rules that have no equivalent.
+Start with a request your Backstage policy allows and another it denies. Can the same people still do the same things after the move?
+
+A Backstage policy returns an approval, a denial or a condition from a TypeScript function. In Seikika you express permissions in an [OpenFGA model](https://openfga.dev/docs/concepts) and the portal derives relationships from the catalog. Use the mapping below to identify decisions you can reproduce and the ones that need a different policy.
 
 The mapping describes the permission framework in Backstage 1.58. The [complete example](https://github.com/seikika/seikika/tree/main/examples/backstage-permissions) moves one policy, with its tests.
 

@@ -5,7 +5,9 @@ availability:
   requires: [portal-notifications]
 ---
 
-Everyone who signs in to a portal has an inbox. The **Notifications** link shows how many messages are unread. Approvals and run results arrive without configuration. You can also let a connector send messages, such as incidents from your paging tool.
+When a developer requests an action that needs approval, who gets the message? What happens to it after someone approves?
+
+Everyone who signs in has an inbox. **Notifications** shows the unread count. Approvals and run results arrive automatically. A connector can also send messages, such as incidents from a paging tool.
 
 ## What people receive
 

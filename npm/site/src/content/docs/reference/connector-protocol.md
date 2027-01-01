@@ -3,7 +3,9 @@ title: Connector stdio protocol v1
 description: Look up registration, scans, targeted reads, actions, completion, and failure handling for a connector written in any language.
 ---
 
-A stdio connector is a child process that reads commands from standard input and writes replies to standard output. Use this reference when implementing a connector without an SDK or interpreting a failed host check. [Build your first stdio connector](/authors/connector-quickstart/)
+A stdio connector runs as a child process. It reads commands from standard input and writes replies to standard output. Compare those messages with the examples here when a host check fails or you’re implementing the protocol yourself.
+
+[Build your first stdio connector](/authors/connector-quickstart/)
 
 To watch the protocol run before you write one, open the [connector workbench](/connector-sandbox/). It runs JavaScript connectors in your browser against the host rules from the current source on `main`, which can be newer than your CLI. Its [protocol tour](/connector-sandbox/tour/) shows one rule per chapter.
 
@@ -19,7 +21,11 @@ This page describes the v1 protocol as the Seikika 0.22.0 CLI and the Python, No
 | `SEIKIKA_CONNECTOR_PROTOCOL` | Accept `v1`, or an absent variable, which means v1 for older hosts. Exit before registering on any other value. |
 | stdin and stdout | Read and write one UTF-8 JSON object per line, terminated with LF. Flush each reply. Send human-readable diagnostics to stderr. |
 
-The SDKs limit frames to 8 MiB before LF. The 0.22.0 host enforces the same limit. It restarts a supervised connector that runs past a command deadline plus its grace period. From 0.20, the Rust SDK skips oversized records and logs a warning. The host replaces NUL characters with U+FFFD and quarantines a record whose `externalId` is longer than 2,000 bytes. A remote connector sends a batch of up to 8 MiB, where earlier hosts accept 2 MiB, and the Rust SDK sends a larger result in several requests. For production sizing and recovery, qualify the host build you will run. [Wire limits and host behavior](https://github.com/seikika/seikika/blob/v0.22.0/extensions/connectors/v1.md#frames-and-limits) · [Host qualification checks](https://github.com/seikika/seikika/blob/v0.22.0/extensions/connectors/operations.md)
+The SDKs limit frames to 8 MiB before LF. The 0.22.0 host enforces the same limit. It restarts a supervised connector that runs past a command deadline plus its grace period.
+
+From 0.20, the Rust SDK skips oversized records and logs a warning. The host replaces NUL characters with U+FFFD and quarantines a record whose `externalId` is longer than 2,000 bytes.
+
+A remote connector sends a batch of up to 8 MiB, where earlier hosts accept 2 MiB, and the Rust SDK sends a larger result in several requests. For production sizing and recovery, qualify the host build you will run. [Wire limits and host behavior](https://github.com/seikika/seikika/blob/v0.22.0/extensions/connectors/v1.md#frames-and-limits) · [Host qualification checks](https://github.com/seikika/seikika/blob/v0.22.0/extensions/connectors/operations.md)
 
 ## Registration and a full scan
 

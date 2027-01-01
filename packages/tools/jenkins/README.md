@@ -1,6 +1,7 @@
 # Jenkins on a component’s page
 
-Shows the latest builds of a component’s job, or the last build of each branch or job when it names a multibranch project or folder. It holds settings and no code or standards. Portal operators can use it without writing a connector.
+Use this panel to see the latest builds of a component’s job, or the last build of each branch or job when it names a multibranch project or folder. The package contains only settings. You can add the panel without writing a connector.
+
 [Set up tool panels](https://seikika.com/next/operators/tool-panels/)
 
 1. Store `jenkins-user`, a user who can read the job, and `jenkins-token`, an API token of that user, in your [secret store](https://seikika.com/operators/secrets/).

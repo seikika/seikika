@@ -15,7 +15,11 @@ claim_sources:
   - https://github.com/microsoft/language-server-protocol/blob/78d0093f452920febabb3d50b89c00ce693f8c48/_specifications/lsp/3.18/metaModel/metaModel.json
 ---
 
-LSP connects an editor to a long-running language server. It does no catalog sync, so most catalog rows below do not apply. This page includes LSP as the best-known design for a host that supervises a tool process, a job LSP does better than Seikika. LSP has a machine-readable meta model, partial results and a response to every cancel. Its edits can name a document version, and their failure handling is negotiated. It has kept backward compatibility since 3.0. Seikika adds what records need and documents do not: deletion, cursors, priorities and deadlines.
+An editor and a portal both have to supervise a long-running process. What should happen when the user cancels a request halfway through?
+
+The Language Server Protocol (LSP) defines cancellation responses, partial results and a machine-readable model. Edits can specify document versions and negotiate failure handling. LSP has maintained backward compatibility since 3.0.
+
+LSP doesn't synchronize catalogs. Seikika adds record deletion, cursors, priorities and deadlines for that work.
 
 :::note[Tell us where this is wrong]
 This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to LSP or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20LSP) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/lsp.md). To check the page with a coding agent, use the prompt below. Corrections that show Seikika should change are the most useful kind.
@@ -78,7 +82,9 @@ Use LSP whenever a tool serves an editor. LSP was designed for editors, and Seik
 
 ## Try both on the same input
 
-We have not run this evaluation. It is a proposal, and its results would replace the claims above. Wrap one linter as a language server and as a Seikika connector. Push the same 1,000-file repository through each, comparing workspace pull diagnostics with a resync. Change one file and measure what each sends again. Cancel mid-run and check whether partial output survives. Kill each process and compare how each recovers and what is lost.
+We haven’t run this test yet. Until we do, our comparison rests on the published sources.
+
+Wrap one linter as a language server and as a Seikika connector. Push the same 1,000-file repository through each, comparing workspace pull diagnostics with a resync. Change one file and measure what each sends again. Cancel mid-run and check whether partial output survives. Kill each process and compare how each recovers and what is lost.
 
 ## Questions we could not settle
 

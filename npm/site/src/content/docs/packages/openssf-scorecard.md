@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Use `openssf-scorecard` to track Open Source Security Foundation (OpenSSF) Scorecard checks in your repo portal. Each result keeps the upstream score, reason, and check documentation. Seikika records a baseline so a later score drop shows up in review.
+When a repository’s security score drops, you’ll want to know which check changed and why. The package keeps the score, reason and documentation from each Open Source Security Foundation (OpenSSF) Scorecard check. Seikika saves a baseline so the drop shows up during review.
 
 ## Add the local checks
 

@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-The payments team wants to keep its service description beside its code. The operator also wants an owner claim to have a reviewer who can speak for the repository. The reference portal joins a Git descriptor with GitHub’s repository and CODEOWNERS records.
+The payments team keeps its service description beside the code. If someone changes the owner in that file, who gets to review the change?
 
 ## What the operator connects
 
@@ -14,7 +14,7 @@ The operator reads `catalog-info.yaml` in the default, unsplit mode. The referen
 
 ## Read the result
 
-From a Seikika source checkout, run the CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Install Seikika](/start/install/)
+[Install Seikika](/start/install/) and run this command from the root of the Seikika source checkout. It builds an HTML report from local samples, so you can follow along without a provider account.
 
 ```sh
 seikika report examples/reference-portal --fixtures -o html --out git-files-report.html

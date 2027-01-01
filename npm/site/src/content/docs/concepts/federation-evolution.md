@@ -3,9 +3,11 @@ title: Changing a federation safely
 description: How a reorganization, a new version of a standard, or adoption without a root portal can change a federation of portals without passing through an invalid state.
 ---
 
-A federation of portals changes in many manifests at once, and each manifest has its own owner. When a team moves, the old parent's owner and the new parent's owner each make an edit. When a shared standard changes, every portal that includes it changes on its owner's schedule. Seikika treats each change as a short protocol with a few named steps. Seikika's validation and vocabulary checks evaluate every state in between, and the plan stops before any step that would add an error. A full-stack test confirms that these checks agree with `seikika validate --tree` on the catalog's organizations.
+Your team is moving to another division. If the old division removes your portal on Friday and the new one adds it on Monday, where will your services appear over the weekend?
 
-This page explains that model. It is for operators who run a portal in a federation and for authors of standards that other portals include. It assumes you know how portals compose, from [Federation across teams](/concepts/federation/).
+Seikika breaks a move into steps the portal owners can take independently. It checks each intermediate configuration and stops the plan before a step would introduce an error. The same approach lets teams adopt a new standard at different times. A full-stack test compares these checks against `seikika validate --tree` for the organizations in the catalog.
+
+Start with [Federation across teams](/concepts/federation/) if you're setting up your first parent portal. The examples below follow the people who operate the portals and the authors who publish standards for them.
 
 The change engine and the peer model are prototypes. They are a library, `crates/seikika-org`, and no command uses them yet. See the [source for the prototype](https://github.com/seikika/seikika/tree/a1724d2e586906fd97d4e2a020723e80946e169a/crates/seikika-org/src). You can run them in the [evolution simulator](/federation/evolution/), which compiles them to WebAssembly. `federation.peers` is a proposal. The [last section](#what-you-can-use-today) lists what is built and what is planned.
 
@@ -85,7 +87,9 @@ The examples above assume a top portal that composes everyone. Many teams adopt 
 - **A portal that goes quiet is suspected, then dropped.** A dropped portal keeps a tombstone, so an older roster can't bring it back.
 - **A root that arrives later is one more peer.** When a CTO's office adopts Seikika, its portal links both ways with the divisions, and nothing about the divisions changes.
 
-The peer prototype has five property tests, run with the roots removed. Two run over all sixteen organizations. Every portal learns exactly the portals joined to it by a chain of mutual links. A portal's own view validates as it did under its root, with one exception: a parent that only groups components can't be composed from below by one of them. The other three each run on one organization. They check that a one-sided link lets a portal discover another without federating with it, that a portal that leaves stays gone, and that a network split divides the views along the cut until the network heals and the views merge again.
+The peer prototype has five property tests, run with the roots removed. Two run over all sixteen organizations. Every portal learns exactly the portals joined to it by a chain of mutual links. A portal's own view validates as it did under its root, with one exception: a parent that only groups components can't be composed from below by one of them.
+
+The other three each run on one organization. They check that a one-sided link lets a portal discover another without federating with it, that a portal that leaves stays gone, and that a network split divides the views along the cut until the network heals and the views merge again.
 
 ## Explore it in the simulator
 

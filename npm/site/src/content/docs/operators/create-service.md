@@ -7,7 +7,9 @@ sidebar:
   order: 9
 ---
 
-Give developers one form that creates a service repository. The portal shows every change before anyone confirms it, waits for an approval, creates the repository, and adds the service to the catalog with the template version it came from.
+A new developer wants to start a service. Which template should they use? Who approves the repository, and who adds it to the catalog?
+
+You can offer all three steps through one form. The developer previews the changes and requests approval. Once approved, the action creates the repository and registers the service with the version of the template it used.
 
 This guide first runs the example against a practice GitHub on your machine, which needs no account. It then connects your own organization.
 

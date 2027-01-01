@@ -1,11 +1,10 @@
 # seikika-connector-tokei
 
-A tool in the box that counts lines of code, comments and blanks per language. It links the
+This connector counts lines of code, comments and blanks per language. It links the
 [tokei](https://github.com/XAMPPRocky/tokei) library into the binary, so no `tokei` executable is
 needed, and the counts match `tokei <root>` run with the same options.
 
-This connector brings data from its source into a Seikika portal. Use the binary
-with the matching Seikika release or build both from the same source checkout.
+Use the connector binary from the same release as your Seikika CLI. If you build from source, build both from the same checkout.
 
 ## Use the connector
 
@@ -35,7 +34,7 @@ It emits three record kinds:
 - `code-unit` (`code-unit:<group>/<path>`): one per unit directory with counted files, with its
   totals, `primary` language and per-language `languages` rows, plus `linguistLanguages`: the
   same rows summed by `slug`, most code first. Offered only with `units`. The languages package
-  adds its line counts to the core's `unit:<group>/<path>` (D01M9G7X9HH856F7EC2M41ZZ1SE).
+  adds its line counts to the core's `unit:<group>/<path>` ([shared language and unit records](../../docs/decisions/D01M9G7X9HH856F7EC2M41ZZ1SE.md)).
 - `source-file` (`source-file:<path>`): one per counted file, as `tokei --files` lists them, with
   its `language` id, the language's `name` and `slug`, and the file's `code`, `comments`, `blanks`
   and `lines`.

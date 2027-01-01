@@ -8,7 +8,9 @@ evidence:
   url: https://github.com/seikika/seikika/actions/runs/46451450755/job/141962795693
 ---
 
-A group administrator wants to know which teams can run a pipeline. The platform team puts one standard in its portal. GitLab lists the active projects the operator can read, including projects in nested subgroups. For each default branch, Seikika records the commit SHA and asks GitLab to validate its CI configuration. A project needs no Seikika files to appear in the report.
+Which projects in your GitLab group have a CI configuration that GitLab will accept? You can check the whole group from one portal, even if the projects have no Seikika files.
+
+GitLab lists the active projects you can read, including those in nested subgroups. For each default branch, Seikika records the commit SHA and asks GitLab to validate the CI configuration.
 
 ## What happened on a real group
 

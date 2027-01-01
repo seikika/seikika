@@ -6,7 +6,11 @@ sidebar:
   order: 1
 ---
 
-Include the service catalog package to add searchable `Service` and `ServiceEnvironment` kinds. Give each service a stable slug, title, description, accountable team, lifecycle, and source repository. Use `{title, url}` entries for the source, runbook, dashboard, or on-call links. [Pin and install a package](/packages/#pin-and-install) · [Manifest and inventory examples](https://github.com/seikika/seikika/tree/main/examples/cloudflare-containers/seikika-forks)
+Start with the details someone needs when they look up a service. Who owns it? Where’s the code? Which dashboard shows what’s happening in production?
+
+The package adds two searchable kinds, `Service` and `ServiceEnvironment`. Give each service a stable slug, title, description, accountable team, lifecycle and source repository. Use `{title, url}` entries for source, runbook, dashboard and on-call links.
+
+[Pin and install a package](/packages/#pin-and-install) · [Manifest and inventory examples](https://github.com/seikika/seikika/tree/main/examples/cloudflare-containers/seikika-forks)
 
 ## Configure the inventory
 

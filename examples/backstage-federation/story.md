@@ -5,11 +5,19 @@ tool: Backstage
 fixtureReport: true
 ---
 
-Acme runs Backstage. It acquired Globex and Initech, which run their own. A platform engineer at Acme now answers for every component in all three catalogs, and wants one standard for them without migrating anyone’s Backstage. The portal declares one entry of the Backstage connector per deployment, Acme first so that its claims win, and includes the Backstage package to map the catalogs into one set of kinds. The `group-catalog` scorecard asks every Component for an owner at bronze, and for a system and a lifecycle other than `deprecated` at silver.
+Acme needs to know who owns each component at the two companies it just acquired. Globex and Initech already have catalogs in Backstage. Can Acme check all three catalogs without moving anyone’s data to a new Backstage deployment?
+
+The portal declares one Backstage connector entry per deployment. Acme comes first so its claims take precedence. The Backstage package maps all three catalogs to the same kinds.
+
+For bronze, the `group-catalog` scorecard requires an owner for each Component. For silver, it also requires a system and a lifecycle other than `deprecated`.
 
 ## Find the components that miss the standard
 
-Open the fixture scorecards and select **group-catalog**. Three components reach silver and three stop at bronze. Each ID names the deployment that catalogued it, such as `component:globex/ledger`. Initech’s `tps-reports` fails both silver rules: it has no system and its lifecycle is deprecated. Two Acme components have no system. Globex’s `shared-ui` is not listed, because the reviewed `aliases` merge it into `component:acme/design-system`. Initech’s stub of Acme’s identity API merges the same way, so `api:acme/identity` lists `tps-reports` as a consumer. Jun Park has one email in two catalogs and is one user, a member of both payments teams.
+Select **group-catalog** in the fixture scorecards. Three components reach silver and three stop at bronze. Two Acme components lack a system. Initech’s `tps-reports` also lacks a system and its lifecycle is deprecated, so it fails both silver rules.
+
+Each ID tells you which deployment supplied the record, as in `component:globex/ledger`. Where did Globex’s `shared-ui` go? The reviewed `aliases` merge it into `component:acme/design-system`.
+
+Initech’s stub for the identity API merges the same way. Look up `api:acme/identity` and you’ll find `tps-reports` among its consumers. Jun Park has the same email in two catalogs, so one user belongs to both payments teams.
 
 ## Verify the fixture
 

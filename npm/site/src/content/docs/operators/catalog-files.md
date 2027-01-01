@@ -7,7 +7,9 @@ sidebar:
   order: 13
 ---
 
-If your repositories hold `catalog-info.yaml` files, Seikika can read them without a running Backstage. You get the same entities, IDs and relations that the [Backstage connector](/connectors/backstage/) gives, including groups and users. A person's ID is the email in their User file, such as `user:grace@acme.example`, so `owner: user:grace` in a file appears under that ID.
+If your teams already maintain `catalog-info.yaml` files, point Seikika at those files. You can build the catalog without running Backstage. The entities, IDs and relationships match those from the [Backstage connector](/connectors/backstage/).
+
+When you check ownership, look up the email address in the User file. A reference such as `owner: user:grace` can resolve to `user:grace@acme.example`.
 
 If Backstage still runs, start with [Move from Backstage to Seikika](/operators/migrate-from-backstage/) and come back for its last step.
 
@@ -33,7 +35,13 @@ seikika catalog draft /srv/catalog --members teams.csv --dry-run
 seikika catalog draft /srv/catalog --members teams.csv
 ```
 
-The first command only says what the second one writes: a `catalog-info.yaml` in each checkout, and `org/org.yaml` with the groups and users. The owner is the first team on the last `CODEOWNERS` rule for all files (`*`). The command prints each owner and any other team on that rule, lists the repositories where it finds no team, and never changes a file that exists. It can't know what a component is, so `type` and `lifecycle` say `unknown`. Review the files, then commit each one to its repository. **Whoever can write `org.yaml` decides who is in a team,** so give `org` a repository of its own. The files do not follow later changes to `CODEOWNERS`. For repositories you add later, run the command again. It then needs no `--members`, and names the groups that `org.yaml` lacks.
+Preview the files with the first command. The second writes `catalog-info.yaml` in each checkout and lists groups and users in `org/org.yaml`. It leaves existing files alone.
+
+Check the owners before you commit. The command takes the first team on the last `CODEOWNERS` rule that covers all files (`*`). It prints the other teams on that rule and lists repositories where it found none. Fill in `type` and `lifecycle` wherever the command left `unknown`, then commit each file to its repository.
+
+**Whoever can write `org.yaml` decides who is in a team,** so give `org` a repository of its own. The files do not follow later changes to `CODEOWNERS`.
+
+For repositories you add later, run the command again. It then needs no `--members`, and names the groups that `org.yaml` lacks.
 
 You can also write the files yourself. They look like this:
 
@@ -74,7 +82,11 @@ seikika init portal --name acme --from-catalog /srv/catalog --org-from org
 | `--owner` | In the Next edition, the group that owns the portal, such as `platform`. It names who is responsible, and the policy gives it no extra access. Without it, the owner is the administrator's group, or else `group:maintainers`, and `init` says if your files lack that group |
 | `--admin` | Optional, an administrator. The email in a person's User file, or a group such as `group:default/platform`, which makes every member an administrator |
 
-Without `--org-from`, the command writes nothing and lists the repositories that define groups or users. If no repository defines any, the Next edition creates the portal without them: programs can read it, and people can sign in once you add them. **Name only repositories whose writers may decide who is in a team.** Membership decides access. Seikika ignores a group or user in any other repository and names the file in its log. Protect the default branch of the repositories you do name. Give groups and users a repository of their own if you can, because one error among them, or in a file that names their files, keeps all of them as they were.
+Without `--org-from`, the command writes nothing and lists the repositories that define groups or users. If no repository defines any, the Next edition creates the portal without them: programs can read it, and people can sign in once you add them.
+
+**Name only repositories whose writers may decide who is in a team.** Membership decides access. Seikika ignores a group or user in any other repository and names the file in its log.
+
+Protect the default branch of the repositories you do name. Give groups and users a repository of their own if you can, because one error among them, or in a file that names their files, keeps all of them as they were.
 
 A portal works without an administrator. Then nobody sees the restricted fields, which are people's `email` and the computed `apiSuppliers`.
 
@@ -108,7 +120,9 @@ connectors:
 | `deployment` | The word in front of every name. With `default`, the component `payments` is `component:default/payments` |
 | `orgFrom` | The repositories that may define groups and users. In the Next edition, an empty list says that none may |
 
-A `Location` entity adds more files from its own repository, by path or pattern. Seikika does not follow a URL or a path that leaves the repository. GitHub lists only part of the files of a repository with many thousands of files, and there Seikika follows paths and logs each pattern it skips. In the Next edition, it lists the folder of a pattern by itself there, and skips the pattern only if that folder is too large as well.
+A `Location` entity adds more files from its own repository, by path or pattern. Seikika does not follow a URL or a path that leaves the repository.
+
+GitHub lists only part of the files of a repository with many thousands of files, and there Seikika follows paths and logs each pattern it skips. In the Next edition, it lists the folder of a pattern by itself there, and skips the pattern only if that folder is too large as well.
 
 **To read GitHub instead of checkouts,** remove `root` and set `org` to your GitHub organization and `token: ${env:GITHUB_TOKEN}`. Then add `freshness` beside `records`, with a value such as `backstage-component: 5m` for every kind. It says how old each kind may get before the portal reads it again.
 
@@ -177,9 +191,15 @@ The first page shows up to 100 component IDs and owners. If `next_cursor` has a 
 
 Every field is under `fields`. IDs are in lowercase, whatever the file says. The people in a team are in the `members` field of its Group, by email. Without the header the same request returns HTTP 401. In the browser, the components are at `http://127.0.0.1:8080/#catalog/Component`.
 
-This token reads every entity, with its owner, lifecycle and relations. The restricted fields come back as `{"redacted":true}`. A person's ID holds the email too, so few programs need more. For one that does, or for a person, create the token with the email in a User file, such as `--user grace@acme.example`. It sees what that person may see. If you see HTTP 403 with the code `identity-unmapped`, no User entity has that email. `/v1/me` shows who a token stands for, with `"admin":true` for an administrator.
+This token reads every entity, with its owner, lifecycle and relations. The restricted fields come back as `{"redacted":true}`. A person's ID holds the email too, so few programs need more.
 
-`--detach` returns once the portal answers and has read your files, or says after 15 seconds that it still reads. It prints where its log is. `seikika serve portal --stop` stops it. In the Next edition, a server that crashes starts again by itself with the data it had. After a reboot, and in 0.20 after a crash, run the same `serve` command, or let the system run `seikika serve portal --listen 127.0.0.1:8080` without `--detach`, with the same variables, for example as a systemd service with `Restart=always`. Run `install` as the user that the service runs as, because the programs are in that user's cache.
+For one that does, or for a person, create the token with the email in a User file, such as `--user grace@acme.example`. It sees what that person may see.
+
+If you see HTTP 403 with the code `identity-unmapped`, no User entity has that email. `/v1/me` shows who a token stands for, with `"admin":true` for an administrator.
+
+`--detach` returns once the portal answers and has read your files, or says after 15 seconds that it still reads. It prints where its log is. `seikika serve portal --stop` stops it.
+
+In the Next edition, a server that crashes starts again by itself with the data it had. After a reboot, and in 0.20 after a crash, run the same `serve` command, or let the system run `seikika serve portal --listen 127.0.0.1:8080` without `--detach`, with the same variables, for example as a systemd service with `Restart=always`. Run `install` as the user that the service runs as, because the programs are in that user's cache.
 
 To put the portal behind HTTPS or in a container, see [Deploy and operate a portal](/operators/deploy/).
 
@@ -226,13 +246,21 @@ curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8080/v1/connect
   jq -r '.connectors[].failed_reads // {} | .[].error.message' | sort -u
 ```
 
-The command prints nothing when all is well. For an alert, use `seikika_connector_incomplete_read` in [the metrics](/operators/observability/). It is 1 while a file is left out or a name leads nowhere. A portal that has never read the file without the error counts the read in `seikika_connector_failed_reads` instead, so alert on both. In the Next edition, it is also 1 while an entity is declared twice or a `kind` is misspelled, and `seikika_connector_held_removals` counts the removals that the portal holds back. In 0.20 these show only in the log: look for `is declared`, `kinds not read` and `held resync deletes`.
+The command prints nothing when all is well. For an alert, use `seikika_connector_incomplete_read` in [the metrics](/operators/observability/). It is 1 while a file is left out or a name leads nowhere.
+
+A portal that has never read the file without the error counts the read in `seikika_connector_failed_reads` instead, so alert on both. In the Next edition, it is also 1 while an entity is declared twice or a `kind` is misspelled, and `seikika_connector_held_removals` counts the removals that the portal holds back. In 0.20 these show only in the log: look for `is declared`, `kinds not read` and `held resync deletes`.
 
 **Before an upgrade or a connector settings change, repair broken files and resolve duplicate declarations.** Save the component IDs and owners from step 4. An ordinary restart with Postgres preserves the connector’s history. In 0.20, an upgrade or a settings change can clear it. The Next edition still knows which repository holds each entity afterward. Without Postgres, every restart clears all of it.
 
-**Repair the files that step 2 warns about before you start a new portal.** In 0.20, a new portal may show almost no entries while a single file is broken. In the Next edition it shows every entry it can read. Until you repair the files there, another repository can declare an entity that a broken file holds, and the portal shows that one. Once both can be read, it chooses neither. The same holds later for a new name that somebody declares while your file is broken. What each repository held before stays with it.
+**Repair the files that step 2 warns about before you start a new portal.** In 0.20, a new portal may show almost no entries while a single file is broken. In the Next edition it shows every entry it can read. Until you repair the files there, another repository can declare an entity that a broken file holds, and the portal shows that one.
 
-**After the history is cleared,** the portal no longer knows who held what. While a file is unreadable, or a `Location` names one that does not exist, it then defers new entries that another repository might also declare. This can delay a healthy file too. Trusted groups and users can still update independently. If two repositories claim the same entity after repair, it chooses neither. A saved record can remain visible until the next complete read. A shared portal without Postgres may show almost nothing until the file is repaired.
+Once both can be read, it chooses neither. The same holds later for a new name that somebody declares while your file is broken. What each repository held before stays with it.
+
+**After the history is cleared,** the portal no longer knows who held what. While a file is unreadable, or a `Location` names one that does not exist, it then defers new entries that another repository might also declare. This can delay a healthy file too.
+
+Trusted groups and users can still update independently. If two repositories claim the same entity after repair, it chooses neither.
+
+A saved record can remain visible until the next complete read. A shared portal without Postgres may show almost nothing until the file is repaired.
 
 Keep the declaration in the intended repository, wait for a complete read, then compare owners with your saved list. If you use owner-only fields, check one with two non-admin accounts before reopening access. A member of the owning group should see its value. A nonmember should see a redaction. The file export in step 2 shows readable declarations and cannot verify portal access.
 
@@ -270,7 +298,9 @@ catalog:
   script: [seikika catalog check]
 ```
 
-Give all repositories the variables `SEIKIKA_URL`, the address of your portal, and `SEIKIKA_TOKEN`, a token with `--scope read` that CI keeps secret. On GitHub these are an organization variable and secret, on GitLab group variables that branches which are not protected can read. With them, the check asks the portal whether another repository has the entity already, and whether the group that owns it exists. Without them it leaves both out. The runner must reach the portal. A change from a fork usually gets no secrets, and then the check fails.
+Give all repositories the variables `SEIKIKA_URL`, the address of your portal, and `SEIKIKA_TOKEN`, a token with `--scope read` that CI keeps secret. On GitHub these are an organization variable and secret, on GitLab group variables that branches which are not protected can read. With them, the check asks the portal whether another repository has the entity already, and whether the group that owns it exists. Without them it leaves both out.
+
+The runner must reach the portal. A change from a fork usually gets no secrets, and then the check fails.
 
 Then make the job required: a required status check on GitHub, or **Pipelines must succeed** on GitLab. In another CI system or on your own machine, name the branch that the change goes into, with the whole history in the checkout: `seikika catalog check --base origin/main`.
 
@@ -296,7 +326,9 @@ Two kinds of repositories need an option, or the input of the same name in the a
 
 **To remove an entity on purpose,** write the line that the error shows in a commit message of the change. A comma separates several entities. To move one to another repository, remove it first, wait until the portal has read that, and then add it. A new owner that exists does not fail the job. The check prints it as a note, for the reviewer.
 
-What was wrong before the change is a note too, so you can add the check to a catalog that still has mistakes. Read the notes when somebody leaves: while a file with groups or users is broken, the portal keeps everyone's membership, so the person you remove keeps access until the file is repaired. Without a base to compare with, the check says so, and every mistake fails it. Exit code 1 means a mistake, and 2 that the check could not tell, such as when the portal does not answer.
+What was wrong before the change is a note too, so you can add the check to a catalog that still has mistakes. Read the notes when somebody leaves: while a file with groups or users is broken, the portal keeps everyone's membership, so the person you remove keeps access until the file is repaired.
+
+Without a base to compare with, the check says so, and every mistake fails it. Exit code 1 means a mistake, and 2 that the check could not tell, such as when the portal does not answer.
 
 The check does not see two open changes that add the same entity. The portal does when both are merged: the first one that it read keeps the entity, and the [alert](#5-check-that-edits-arrive) fires. The check also does not read the portal's own configuration. For that, run `seikika connector records --portal portal --name catalog --strict` in the CI of the repository that holds `portal`.
 

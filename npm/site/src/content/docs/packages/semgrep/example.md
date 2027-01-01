@@ -6,11 +6,11 @@ sidebar:
   order: 3
 ---
 
-A platform team has a Semgrep rule for a restricted ORM call. A reviewer needs to see both the remaining call and the exceptions that developers have added.
+Your team restricts direct calls to the ORM. Check where Semgrep still finds the call and where developers have made exceptions.
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/semgrep/tests

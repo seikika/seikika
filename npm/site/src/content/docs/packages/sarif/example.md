@@ -6,11 +6,11 @@ sidebar:
   order: 3
 ---
 
-A Python maintainer wants to fix an active lint finding while respecting the team’s existing suppressions. The operator has configured Runner to ingest Ruff’s SARIF output.
+Ruff’s report includes a finding the team has already suppressed. Find the one that still needs a fix. Runner reads both from Ruff’s SARIF output.
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/sarif/tests

@@ -5,10 +5,9 @@ availability:
   requires: [distributed-inputs]
 ---
 
-`--dataset-grants FILE` applies the reader's local policy to a `--dataset`
-read. For every component, the reader sets a **grant** that limits the
-publisher's authority. The publisher supplies a detached **attestation**
-with a signature over the component digest and its delivery terms.
+A publisher signs a component digest and its delivery terms in a separate file called an **attestation**. The reader decides which claims the publisher has authority to make. Those limits form a **grant**.
+
+Pass `--dataset-grants FILE` with `--dataset` to enforce the reader's local grants on each component.
 
 The `seikika.dataset-grants/1` policy and signing profile are experimental.
 [Dataset v1](/data/formats/) stays the interchange format. Check

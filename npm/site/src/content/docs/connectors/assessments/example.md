@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-A maintainer owns a scorecard that an agent reviewed against the scorecard-quality rubric. The report shows that one review fails. Which criterion failed, why, and which findings are still open?
+An agent reviewed your scorecard against the scorecard quality rubric. One verdict failed. Find the criterion the agent used and the evidence you’ll need to check its reasoning.
 
 ## What the operator connects
 

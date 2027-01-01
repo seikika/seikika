@@ -2,7 +2,7 @@
 
 Worked example: the same logical `${secret:…}` names resolve from environment variables in
 dev, and from GCP Secret Manager in production, without changing connector config. Seikika
-keeps the values in memory and reads none from a file (D01M8VTR44WHRZXHKDKCWYZ7JP0).
+keeps the values in memory and reads none from a file ([in-memory secrets](../../docs/decisions/D01M8VTR44WHRZXHKDKCWYZ7JP0.md)).
 
 ## Secrets to create
 
@@ -61,4 +61,4 @@ commit PEMs. Optional nightly: OIDC → SM read smoke.
 - [`seikika.yaml`](./seikika.yaml) — connector configs with logical `${secret:…}` only
 - [`secrets.yaml`](./secrets.yaml) — backend chain + GCP map (runtime config)
 
-Design: [`docs/design/secret-vault.md`](../../docs/design/secret-vault.md). Decision: D01M8174KFJCBKKG37B9SS8P9RF.
+Design: [`docs/design/secret-vault.md`](../../docs/design/secret-vault.md). Read the decision on [secret backends](../../docs/decisions/D01M8174KFJCBKKG37B9SS8P9RF.md).

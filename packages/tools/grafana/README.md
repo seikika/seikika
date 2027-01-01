@@ -1,6 +1,7 @@
 # Grafana on a component’s page
 
-Shows the dashboards tagged for a component, and its firing alerts. It holds settings and no code or standards. Portal operators can use it without writing a connector.
+Use this panel to see the dashboards tagged for a component, and its firing alerts. The package contains only settings. You can add the panel without writing a connector.
+
 [Set up tool panels](https://seikika.com/next/operators/tool-panels/)
 
 1. Store `grafana-token`, the token of a service account with the Viewer role, in your [secret store](https://seikika.com/operators/secrets/).

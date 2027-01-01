@@ -6,7 +6,9 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`, or pass them through the [languages package](/packages/languages/) parameters of the same names. [Install a connector](/start/install/#install-a-connector) · [Connector overview](/connectors/tokei/) · [Worked example](/connectors/tokei/example/)
+If you use the [languages package](/packages/languages/), set these options in the package parameters. For a direct connection, use the same names under the connector’s `config` in `seikika.yaml`.
+
+[Install a connector](/start/install/#install-a-connector) · [Connector overview](/connectors/tokei/) · [Worked example](/connectors/tokei/example/)
 
 ## Settings
 

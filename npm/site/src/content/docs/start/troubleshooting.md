@@ -5,7 +5,7 @@ sidebar:
   order: 7
 ---
 
-Find the symptom you see, run the check, and confirm that the original command works after the fix.
+Start with the error you saw. After each repair, rerun the command that failed. If it still fails, keep the output from both runs so you can see what changed.
 
 ## Installation and scoring
 

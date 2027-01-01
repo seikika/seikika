@@ -5,7 +5,9 @@ sidebar:
   order: 9
 ---
 
-Use **action federation** when teams own their actions in Git and you want to offer those actions from one portal. The **parent portal** lists each **child repository**, shows its actions, and records approvals. The child keeps its action definition and pins the keys of the parents whose approvals it accepts.
+Each team wants to review its own action definitions in Git. Developers want one place to request a change. How do you give them both?
+
+With **action federation**, the parent portal lists the actions from each child repository and records approvals. The repository keeps the definition and pins the keys of the parents it trusts to approve requests.
 
 This tutorial runs one approved action against a disposable local Git repository. You need Bash, Git, `jq`, and [Seikika](/start/install/) with its [federation connector](/connectors/federation/). You also need a clone of the [Seikika repository](https://github.com/seikika/seikika) for the example files. Start in the root of that clone. The tutorial uses a local identity for each role.
 

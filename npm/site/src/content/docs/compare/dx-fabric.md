@@ -13,7 +13,9 @@ claim_sources:
   - https://github.com/seikika/seikika/blob/main/docs/research.md
 ---
 
-DX is an engineering intelligence platform. DX Fabric includes a catalog, SQL scorecards, and self-service workflows. Seikika provides a code-configured portal that can run standards checks over data from connectors and tools.
+Pick a question you answer with a SQL scorecard in DX Fabric. Which data does the query need, and who owns it?
+
+DX Fabric combines a catalog, SQL scorecards and self-service workflows in an engineering intelligence platform. In Seikika you configure a portal in code and evaluate records supplied by connectors and tools. Trace the inputs before deciding whether to move the check.
 
 | Need | Where to look |
 |---|---|

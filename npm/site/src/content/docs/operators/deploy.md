@@ -5,7 +5,9 @@ sidebar:
   order: 5
 ---
 
-A shared portal needs a validated configuration, a persistent Postgres database, identities for callers, and the connector binaries and credentials the manifest requires. Use the [local tutorial](/start/portal/) to try the product with fixtures before configuring a shared deployment.
+Before you invite anyone to a shared portal, decide how they’ll sign in and where the catalog will live. You need persistent Postgres storage, a validated manifest and the connector binaries and credentials it calls for.
+
+For a first look at the catalog, [run the local tutorial](/start/portal/) with sample data.
 
 To apply your organization's branding, [add a logo and brand color](/operators/branding/) before validating and deploying the manifest.
 

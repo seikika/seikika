@@ -1,9 +1,19 @@
 ---
 title: Federation across teams
-description: How kind extensions, namespaces and declared terms let many teams' portals compose into one view without overwriting each other.
+description: See how the checkout team combines front-end, back-end and security checks while each department manages its own standards.
 ---
 
-Federation lets each group in an organization run its own Seikika portal for its own slice of standards, and lets a parent portal compose those portals into one view. A platform team scores every repository on its standard, a division scores its own services, and the CTO's office sees all of it. This page covers the three manifest features that make the composition safe. To see them in sixteen organization structures, browse the [federation catalog](/federation/) or open the [playground](/federation/playground/). When teams move, a standard changes, or teams adopt Seikika before there is a root portal, [Changing a federation safely](/concepts/federation-evolution/) explains how to change the federation without passing through an invalid state. The [evolution simulator](/federation/evolution/) shows each step.
+Your team is getting ready to release a change to checkout. The web bundle is 212 KB, under the front-end team's 250 KB limit. The checkout API responds to 99% of requests in 180 milliseconds or less, well within the back-end team's 300 ms limit.
+
+Would you ship it? The security team found a critical vulnerability in the checkout API.
+
+You could put all three checks in one portal. But the security team needs to find critical vulnerabilities across every product. Your team needs to see everything that affects checkout, from the size of the web bundle to who's on call if the release goes wrong.
+
+In this example, each department runs its own portal and publishes its standards as a package. The checkout team adds five standards packages to the shared service catalog, one each from front-end engineering, back-end engineering, quality assurance, operations and security. When the security team changes a rule, the checkout team can adopt the updated package without rewriting the rule.
+
+Engineering leadership brings the six portals together in a parent portal. This is **federation**. The same vulnerability appears in the security team's view, the checkout team's view and the engineering overview.
+
+Explore “Functional departments, each owning one layer” in the [federation catalog](/federation/).
 
 ## Who owns what
 
@@ -16,7 +26,11 @@ Federation lets each group in an organization run its own Seikika portal for its
 
 ## Extend a kind under your own namespace
 
-A kind has one owner. Other teams add fields under a namespace they own. The fields fold into the kind as `<namespace>.<field>`, and CEL reads them as `entity.<namespace>.<field>`.
+The checkout team can tell who supplied each measurement. The front-end team records bundle size in `fe.bundleKb` and the back-end team records response time in `be.p99ms`. You can use the same technique to add build times to a service catalog.
+
+In the example below, the platform team owns the `Service` kind and the continuous integration (CI) team tracks build times. The CI team adds its fields under a name it controls, `ci`. This is its **namespace**. In the rule below, `entity.ci.minutes` is the build time in minutes. The service meets the rule if the CI team supplied a time and the build took ten minutes or less.
+
+Each kind has one owner. If the owner allows extensions, other teams can add fields under their own namespaces. In Common Expression Language (CEL), read an extension field as `entity.<namespace>.<field>`.
 
 ```yaml
 kindExtensions:
@@ -39,7 +53,11 @@ scorecards:
       - {name: fast, level: bronze, check: "has(entity.ci.minutes) && entity.ci.minutes <= 10"}
 ```
 
-- An extension's map rules decorate entities. They never create them: the kind's `identityFrom` still determines which entities exist.
+Two services fail the rule. One took eleven minutes to build. The other has no build time in the catalog. Before you ask a team to speed up its build, check whether `ci.minutes` has a value.
+
+Keep these details in mind when you add your own fields.
+
+- An extension adds fields to existing entities. The kind’s `identityFrom` still determines which entities exist.
 - Every entity of the kind has each namespace as an object, empty when there is no data, so `has(entity.ci.minutes)` is always safe to ask.
 - Two extensions with one namespace merge only when they have the same owner. With different owners, `seikika validate` reports `extension.namespace` and lists both.
 - A namespace can't shadow a base field (`extension.namespace`) or be `id` (`extension.reserved`), and a kind with `extensible: false` refuses extensions (`extension.closed`).
@@ -49,7 +67,9 @@ scorecards:
 
 ## Declare what a word means
 
-Within one portal a kind name is unique, and a second declaration is an error that lists both owners. Across portals the same word is common, and only the owners can say whether it is one concept. A parent declares it for the portals below it:
+The checkout team and all five departments use the architecture team's definition of `Service`. The parent portal inherits that definition. It can combine the records for `shop/checkout-api` without anyone having to declare what a service is a second time.
+
+What if two teams use the same word for different things? A platform team might call a deployable unit a component, while the team maintaining a React library calls a button a component. Each kind name must be unique within a portal. Across portals, the parent can declare which names have the same meaning and which to keep separate.
 
 ```yaml
 federation:
@@ -108,6 +128,10 @@ In the platform portal, list the team report sources as `adopters`. In each team
 The [GitLab walkthrough](https://github.com/seikika/seikika/tree/main/examples/gitlab-federal-adoption) includes both manifests and a replay that shows adoption, a version mismatch, and a team catching up. Use a CLI whose manifest schema includes `federation.standards`.
 
 `validate --tree` exits non-zero when any portal is invalid or any vocabulary finding is an error. `--format json` adds a `vocabulary` array with each composing portal's findings. Each scenario page in the [federation catalog](/federation/) shows the commands that write that scenario out as a checkout to try this on.
+
+## Explore different team structures
+
+Try the [federation playground](/federation/playground/) or browse the sixteen organizations in the [federation catalog](/federation/). If a team moves, a standard changes or teams start with separate portals, follow [Changing a federation safely](/concepts/federation-evolution/) and try each step in the [evolution simulator](/federation/evolution/).
 
 ## Related designs
 

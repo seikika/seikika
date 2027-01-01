@@ -5,7 +5,9 @@ sidebar:
   order: 8
 ---
 
-Define an action in the repository that owns the change. The definition states what a user can request, who must approve, and how Seikika checks the result. Follow [Federate repository actions](/operators/federate-actions/) when people should request actions from a shared parent.
+A team wants contributors to be able to request a change without giving everyone permission to make it directly. Put the action definition in the repository that owns the change. Specify what people can request, who approves it and how to verify the result.
+
+If people need one place to request changes across repositories, [offer the actions through a parent portal](/operators/federate-actions/).
 
 ## Define the change and its inputs
 
@@ -107,7 +109,11 @@ A requester can type any text into a field with suggestions. The portal does not
 
 **A `change` edits the Git checkout that contains the directory where you started `seikika`, not the repository of the target.** In the Next edition, the preview names the repository. In 0.20 it names only the branch. Start the server inside the checkout that the action changes, for example with `cd portal` and then `seikika serve .`. To change each component's own repository, declare the action there and [federate it](/operators/federate-actions/).
 
-Keep a repository change's effects inside its worktree. Seikika previews a `change` by running its command in a scratch worktree, then showing the diff. A side effect outside that worktree can happen during preview. A `change` or `command` starts with a cleared environment. To pass it a credential, set the variable on the server and list its name in the executor, such as `secrets: [DEPLOY_TOKEN]`. Use the least access needed for the target. A `command` runs in the directory where you started `seikika`.
+Keep a repository change's effects inside its worktree. Seikika previews a `change` by running its command in a scratch worktree, then showing the diff. A side effect outside that worktree can happen during preview.
+
+A `change` or `command` starts with a cleared environment. To pass it a credential, set the variable on the server and list its name in the executor, such as `secrets: [DEPLOY_TOKEN]`. Use the least access needed for the target.
+
+A `command` runs in the directory where you started `seikika`.
 
 ### Say how a command is checked
 
@@ -134,7 +140,9 @@ What a command prints on standard output is its answer:
 
 Send messages for operators to standard error. When the command fails, the requester sees only its exit status. In the Next edition, the last 20 lines of standard error go to the server's log.
 
-`succeeded` means Seikika observed the expected result. A completed command with no postcondition, or with a condition that was already true, can finish as `unverified`. In the Next edition, a run can also tell the requester what it made. Return `links` as a list of `title` and `url`, and `text` as a list of `title` and `content`, in the run's outputs. For a `command`, print them as the last line of its output, in one JSON object. The run's page shows web addresses as links and the rest as plain text.
+`succeeded` means Seikika observed the expected result. A completed command with no postcondition, or with a condition that was already true, can finish as `unverified`. In the Next edition, a run can also tell the requester what it made.
+
+Return `links` as a list of `title` and `url`, and `text` as a list of `title` and `content`, in the run's outputs. For a `command`, print them as the last line of its output, in one JSON object. The run's page shows web addresses as links and the rest as plain text.
 
 See the [executor and action schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/manifest.schema.json) for all executor types and options.
 
@@ -149,7 +157,9 @@ seikika test .seikika
 
 Expect five passing cases. They check who may approve, what happens with invalid input, what happens when a precondition blocks a run, and how a run fails when the origin rejects its push. The approved case checks the exact file on the scratch base. For a `change`, `seikika test` uses scratch repositories and leaves the real origin alone.
 
-**For a `command`, the test runs the command for real.** Anything it does outside the scratch copy happens, such as a call to a service or an edit to a file by its absolute path. For such an action, test only the requests that are refused, or point the command at a test system. In the Next edition, a case runs a command only if it says `runCommand: true`. Connectors still read your real checkout during a test, so a test cannot meet a postcondition about a file that a `command` changes. Check that case in a local portal.
+**For a `command`, the test runs the command for real.** Anything it does outside the scratch copy happens, such as a call to a service or an edit to a file by its absolute path. For such an action, test only the requests that are refused, or point the command at a test system.
+
+In the Next edition, a case runs a command only if it says `runCommand: true`. Connectors still read your real checkout during a test, so a test cannot meet a postcondition about a file that a `command` changes. Check that case in a local portal.
 
 List each test file under `tests` in the manifest, for example `tests: [tests/add-code-of-conduct.test.yaml]`. If `seikika test` prints `0 passed, 0 failed`, no file is listed. In the Next edition it also says `no tests`.
 

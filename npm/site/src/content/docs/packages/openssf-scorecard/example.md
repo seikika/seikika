@@ -1,6 +1,6 @@
 ---
 title: Worked example — Choose a dependency pinning repair
-description: "A maintainer is choosing which supply-chain check to work on before raising the repository’s baseline."
+description: "Before you raise the repository’s baseline, read the reasons behind its OpenSSF Scorecard results. Which supply chain check would you tackle first?"
 sidebar:
   label: Worked example
   order: 3
@@ -10,7 +10,7 @@ A maintainer is choosing which supply-chain check to work on before raising the 
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/openssf-scorecard/tests

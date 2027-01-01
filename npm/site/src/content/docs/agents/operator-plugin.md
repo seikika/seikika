@@ -5,7 +5,9 @@ sidebar:
   order: 2
 ---
 
-Start with `seikika --help` and the [operator guide](/operators/standards/). The CLI works without a plugin. Install the optional `seikika` skill for help adopting or changing standards, reviewing evidence and previewing actions. If you follow standards in an application repository, use the [repository workflow skill](/agents/repository-workflow/).
+Run `seikika --help` to see what you can do with the CLI alone. For help adopting a standard, reviewing evidence or previewing an action, install the optional `seikika` skill and read the [operator guide](/operators/standards/).
+
+If you're changing application code under an existing policy, use the [repository workflow skill](/agents/repository-workflow/).
 
 ## Upgrade from command skills
 

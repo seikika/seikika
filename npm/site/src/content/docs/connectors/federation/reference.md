@@ -6,7 +6,9 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. The Federation connector ships separately. Releases up to 0.6.0 read the same settings with the Workspace connector. [Install a connector](/start/install/#install-a-connector) · [Connector overview](/connectors/federation/) · [Worked example](/connectors/federation/example/)
+In `seikika.yaml`, find the entry for this connector and put these settings under `config`.
+
+The Federation connector ships separately. Releases up to 0.6.0 read the same settings with the Workspace connector. [Install a connector](/start/install/#install-a-connector) · [Connector overview](/connectors/federation/) · [Worked example](/connectors/federation/example/)
 
 ## Settings
 

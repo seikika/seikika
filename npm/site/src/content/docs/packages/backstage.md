@@ -8,7 +8,9 @@ sidebar:
   order: 1
 ---
 
-Include the Backstage package to turn the records of the [Backstage connector](/connectors/backstage/) into catalog entities: `Domain`, `System`, `Component`, `API` and `Resource`, plus the reserved `Group` and `User` kinds. Its rules read every entry of the connector. Declare one connector entry per Backstage deployment, and the package reads them all without your listing their names. [Pin and install a package](/packages/#pin-and-install)
+Each Backstage deployment can keep its own catalog. Add one [Backstage connector](/connectors/backstage/) entry per deployment. The package reads them all automatically.
+
+You can search across deployments for `Domain`, `System`, `Component`, `API` and `Resource` entities, along with the reserved `Group` and `User` kinds. [Pin and install a package](/packages/#pin-and-install)
 
 ## Configure the deployments
 

@@ -13,14 +13,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 }}>
   <div class="fed">
     <p>
-      A seeded simulation runs a portal and one connector against an upstream that changes, slows, fails, crashes the
-      connector, returns empty pages and malformed ids. One arm uses Seikika's connector rules, the same code
-      <code>seikika serve</code> runs; the other is the sync most teams write first: apply each message as it arrives,
-      mirror every full read, no deadlines, no coalescing of identical requests, restart at once, and nobody notices
-      lost work. Both see the same faults from the same seed.
-      Time is virtual, so fifteen minutes take well under a second, and <code>cargo test</code> runs the same
-      simulation and checks the same invariants. Seikika does not win everything: with one command at a time, a long
-      full read can make an interactive request wait. The <a href={`${base}/connector-sandbox/`}>workbench</a> shows
+      What happens to the catalog if a connector crashes halfway through a read? Run two approaches side by side. The same seed gives both the same slow replies, failures, crashes, empty pages, malformed IDs and changes upstream.
+    </p>
+    <p>
+      One uses the connector rules in <code>seikika serve</code>. The other applies messages as they arrive and mirrors each full read. It restarts immediately after a crash, sets no deadlines, handles duplicate requests separately and leaves lost work undetected.
+    </p>
+    <p>
+      Watch how long an interactive request waits behind a full read. Seikika handles one command at a time, so it can be slower here. The simulation uses a virtual clock. Fifteen minutes pass in less than a second, and <code>cargo test</code> checks the same conditions in the same simulation. The <a href={`${base}/connector-sandbox/`}>workbench</a> shows
       each rule on a real connector.
     </p>
   </div>

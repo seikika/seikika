@@ -6,11 +6,11 @@ sidebar:
   order: 3
 ---
 
-A CI owner is deciding whether an unstable default branch needs attention before another merge. They inspect a bounded window of runs on main.
+A workflow on `main` failed. Before you hold the next merge, check how often the same thing happened in the recent runs the fixture captured.
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/github-actions/tests

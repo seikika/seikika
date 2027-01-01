@@ -11,7 +11,7 @@ repository, and a page is held to the same shape of standard as a skill or a plu
 
 ## 1. Conclusion
 
-**A docs page is a catalog entity. The site is not a second product.**
+**Each page in `npm/site/src/content/docs` has its own catalog entry.** Look up the page to see which checks passed. Then try the task. A page can earn gold while a contributor following its instructions still can’t build the project.
 
 The pages under `npm/site/src/content/docs` are what GitHub Pages serves. The scorecard checks the
 facts a reader hits: a title, a description, links that resolve, a place in the sidebar, no

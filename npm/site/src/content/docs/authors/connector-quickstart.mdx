@@ -6,7 +6,7 @@ description: Write a Python, TypeScript, Go, or raw stdio connector and read its
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 import AvailableDocs from '../../../components/AvailableDocs.astro';
 
-Build an executable that turns one inventory item into a catalog entity. You’ll see the item twice. First, you’ll read the record your connector sends. Then you’ll ask a local portal for the entity it created from that record.
+Follow one inventory item from your program to the catalog. First you'll inspect the record your executable writes. Then you'll ask a local portal for the entity it built from that record. Comparing the two helps you tell a connector bug from a mapping problem.
 
 You need Bash, Git, curl, and **one** of the runtimes below. Put the Seikika CLI on your `PATH`. This walkthrough uses the Seikika 0.22.0 CLI and the SDK source from the same release. You can do the whole exercise with fixture data and no upstream account. [Build the tagged CLI](/start/versions/#build-a-tagged-example) · [0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0)
 
@@ -250,13 +250,19 @@ curl -fsS -H 'x-seikika-user:reader' \
   http://127.0.0.1:3100/v1/entities/example-item:alpha
 ```
 
-Look for `"title":"Example alpha"` under `fields`. If you get a 404 just after startup, retry after the scan. If it persists, check the first terminal for a startup error and compare the ID in the URL with `kinds[].map[].id` in `portal/seikika.yaml`. If the program runs in your shell but fails under `serve`, check that the host can execute the file in `SEIKIKA_CONNECTORS_DIR` and run its interpreter. Use the interpreter from the connector’s virtual environment for Python. For Node, install the dependency in the project that owns `inventory.mts`.
+Look for `"title":"Example alpha"` under `fields`. If you get a 404 just after startup, retry after the scan. If it persists, check the first terminal for a startup error and compare the ID in the URL with `kinds[].map[].id` in `portal/seikika.yaml`. If the program runs in your shell but fails under `serve`, check that the host can execute the file in `SEIKIKA_CONNECTORS_DIR` and run its interpreter.
+
+Use the interpreter from the connector’s virtual environment for Python. For Node, install the dependency in the project that owns `inventory.mts`.
 
 Press Ctrl+C in the first terminal to stop the portal. To clean up, close the tutorial shell and remove the `inventory-connector` directory when you are finished with your source files.
 
 ## Connect your own source
 
-Replace the fixture scan with a read of every upstream page. Keep each item's external ID stable across runs. Return a missing value from lookup only when the upstream confirms the item is absent. If reading a page fails, raise or return an error. A completed scan lets the portal remove records missing from that scan. A lookup that finds nothing does not remove the entity. Set `freshness: {example-item: 15m}` on the connector in the manifest, or the portal scans once when it starts. If a scan would remove 90% or more of a kind's records, the portal keeps them and logs `held resync deletes`. [Accept or refuse that](/operators/observability/#fix-a-connector-that-fails-or-falls-behind) as an administrator.
+Replace the fixture scan with a read of every upstream page. Keep each item's external ID stable across runs. Return a missing value from lookup only when the upstream confirms the item is absent.
+
+If reading a page fails, raise or return an error. A completed scan lets the portal remove records missing from that scan.
+
+A lookup that finds nothing does not remove the entity. Set `freshness: {example-item: 15m}` on the connector in the manifest, or the portal scans once when it starts. If a scan would remove 90% or more of a kind's records, the portal keeps them and logs `held resync deletes`. [Accept or refuse that](/operators/observability/#fix-a-connector-that-fails-or-falls-behind) as an administrator.
 
 An error of your own code reaches the portal as `source failed`, because its message may hold a secret. Throw or return a `ConnectorError` with a short public message to tell operators why. In the Next edition of the SDKs, the server's log also names the lines that failed. Bound each upstream request with a timeout and keep tokens out of diagnostics. [Worked Grafana readers in all three SDKs](https://github.com/seikika/seikika/tree/v0.22.0/extensions/connectors#read-a-grafana-dashboard) · [Configure connector secrets](/authors/secrets/)
 

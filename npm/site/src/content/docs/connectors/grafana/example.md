@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-A service owner sees a quiet dashboard during a rollout. Did the collector measure zero records, or did the query return no series? Those outcomes call for different next steps.
+The dashboard goes quiet during a rollout. Did the collector measure zero records, or did the query return no series?
 
 ## What the operator connects
 
@@ -14,7 +14,7 @@ The operator selects a Prometheus data source, a dashboard and a small set of in
 
 ## Read the result
 
-From a Seikika source checkout, run the CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Install Seikika](/start/install/)
+[Install Seikika](/start/install/) and run this command from the root of the Seikika source checkout. It builds an HTML report from local samples, so you can follow along without a provider account.
 
 ```sh
 seikika report examples/service-catalog --fixtures -o html --out grafana-report.html
