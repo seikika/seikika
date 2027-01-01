@@ -16,6 +16,7 @@ use seikika_model::ci::{self as ci_hosts, Hosts};
 use seikika_model::forge;
 use seikika_model::manifest::Action;
 use serde_json::{Map, Value, json};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -48,6 +49,16 @@ pub struct Child {
     pub branch: Option<String>,
     /// For a child cloned from git: the URL the parent cloned it from, which decides its forge.
     pub git: Option<String>,
+    /// The parent portal's directory. With [`key`](Self::key) and the URL it names the server's own
+    /// clone, so two parents on one machine, or two children with one URL on different branches,
+    /// never share a clone whose branch they would switch under each other.
+    pub root: PathBuf,
+    /// The directories a child with no git URL may run in place in: the parent portal's own
+    /// directory and every root the operator's manifest gives the federation connector. A child
+    /// whose reported directory is outside all of them, or inside the state directory, is refused
+    /// (see [`Federated::guard_run_dir`]), so a connector cannot aim the server at its own writable
+    /// area. Operator-controlled, taken from the manifest, never from the child's record.
+    pub allowed_roots: Vec<PathBuf>,
     /// The parent's `forges` and `ci` hosts.
     pub hosts: Hosts,
 }
@@ -89,6 +100,10 @@ impl Child {
                 .map(str::to_owned)
                 .collect(),
             branch: self.branch.clone(),
+            url: self.git.clone(),
+            root: self.root.clone(),
+            allowed_roots: self.allowed_roots.clone(),
+            key: self.key.clone(),
             review: self
                 .git
                 .as_deref()
@@ -253,10 +268,16 @@ impl Child {
                 target.host.as_deref().unwrap_or_default()
             ));
         }
+        // The recheck looks for the child's proposed change on its base by running git in this
+        // clone. That must be the server's OWN clone of the child's URL, which it builds and
+        // configures itself (the ci preview, a local child, builds it), never `self.path` — the
+        // directory the connector reported, whose `.git/config` the server's git must not read.
         Ok(Arc::new(Ci {
             driver: crate::ci::driver(target, &self.runner, git_ref),
             federated: Some(self.action.clone()),
-            clone: Some(self.path.clone()),
+            clone: Some(seikika_model::federation::run_clone_dir(
+                &self.root, &self.key, git,
+            )),
             preview: Some(Arc::new(self.local(program))),
         }))
     }
@@ -359,6 +380,33 @@ fn own_actions(m: &Manifest) -> Vec<Offered> {
         .collect()
 }
 
+/// The URL and branch of each child the manifest lists, by key. The server clones and runs these and
+/// never what a child's record says: a connector must not be able to name another source. The loader
+/// resolved them as the connector reads them, so both agree.
+fn children_by_key(fed: &seikika_model::manifest::Federation) -> HashMap<&str, (&str, &str)> {
+    (fed.resolved_children.iter())
+        .map(|c| (c.key.as_str(), (c.url.as_str(), c.branch.as_str())))
+        .collect()
+}
+
+/// The directories a child with no URL may run in place in: the parent portal's own directory, and
+/// every root the operator's manifest gives a federation connector, whatever its name. These come
+/// from the operator's manifest, never from a child's record, so a connector cannot widen them. A
+/// relative root starts at the working directory, which the connector shares with the server, and
+/// so does a connector without one.
+fn allowed_roots(m: &Manifest, parent: &Path) -> Vec<PathBuf> {
+    let root = |c: &seikika_model::manifest::Connector| {
+        let root = c.config.as_ref().and_then(|v| v["root"].as_str());
+        PathBuf::from(root.unwrap_or("."))
+    };
+    let given = (m.connectors.iter())
+        .filter(|c| {
+            c.package == "builtin:federation" || c.name == seikika_model::federation::CONNECTOR
+        })
+        .map(root);
+    std::iter::once(parent.to_path_buf()).chain(given).collect()
+}
+
 /// Every action this portal offers: its own, then each child portal's. A child whose manifest
 /// does not load offers nothing, and neither does an entity that is this portal's own
 /// authorization object (`portal:<name>`).
@@ -373,6 +421,12 @@ pub fn offered(m: &Manifest, d: &Derived) -> Vec<Offered> {
     let permission = fed.permission.as_deref().unwrap_or("can_run_actions");
     let runners = fed.runners.clone().unwrap_or(Value::Null);
     let own = format!("portal:{}", m.portal.name);
+    // A child the manifest does not list has no URL, so it is a local checkout the server runs in
+    // place, where `Federated::guard_run_dir` allows it. That is decided at the time of use, because
+    // the record that names the directory can change after this.
+    let listed = children_by_key(fed);
+    let parent_root = PathBuf::from(fed.root.as_deref().unwrap_or("."));
+    let allowed_roots = allowed_roots(m, &parent_root);
     for (id, e) in d
         .entities
         .iter()
@@ -381,18 +435,10 @@ pub fn offered(m: &Manifest, d: &Derived) -> Vec<Offered> {
     {
         let (portal, path, key) = child_location(&e.fields, id);
         let runner = e.fields.get("runner").cloned().unwrap_or(Value::Null);
-        let branch = e
-            .fields
-            .get("git")
-            .and_then(|g| g.get("branch"))
-            .and_then(Value::as_str)
-            .map(str::to_owned);
-        let git = e
-            .fields
-            .get("git")
-            .and_then(|g| g.get("url"))
-            .and_then(Value::as_str)
-            .map(str::to_owned);
+        let (git, branch) = match listed.get(key.as_str()) {
+            Some((url, branch)) => (Some((*url).to_owned()), Some((*branch).to_owned())),
+            None => (None, None),
+        };
         for def in e
             .fields
             .get("actions")
@@ -424,6 +470,8 @@ pub fn offered(m: &Manifest, d: &Derived) -> Vec<Offered> {
                         runners: runners.clone(),
                         branch: branch.clone(),
                         git: git.clone(),
+                        root: parent_root.clone(),
+                        allowed_roots: allowed_roots.clone(),
                         hosts: Hosts::of(m),
                     }),
                     action: a,
@@ -656,6 +704,84 @@ mod tests {
     use crate::ci::service::Service;
     use seikika_model::manifest::{CiHost, Forge};
 
+    /// An operator names the federation connector freely, as the example org portal does.
+    #[test]
+    fn a_federation_connector_of_any_name_gives_its_root() {
+        let m: Manifest = serde_json::from_value(json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "org", "owner": "group:p", "seikika": "0.21"},
+            "connectors": [
+                {"name": "children", "package": "builtin:federation", "runtime": "in-image",
+                 "records": ["portal"], "config": {"root": ".."}},
+                {"name": "bare", "package": "builtin:federation", "runtime": "in-image",
+                 "records": ["portal"]},
+                {"name": "files", "package": "builtin:git-files", "runtime": "in-image",
+                 "records": ["file"], "config": {"root": "/elsewhere"}}
+            ]
+        }))
+        .unwrap();
+        let roots = allowed_roots(&m, Path::new("/parent"));
+        assert_eq!(roots, ["/parent", "..", "."].map(PathBuf::from));
+    }
+
+    /// A connector fills a child's record, so its `git` field must not decide what the server
+    /// clones and runs. The URL and branch come from the manifest's resolved children, matched by
+    /// key; a child the manifest does not list has no URL and is a local checkout, never a source a
+    /// record named.
+    #[test]
+    fn the_server_runs_the_manifest_url_not_the_one_a_record_names() {
+        let mut m: Manifest = serde_json::from_value(json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "org", "owner": "group:p", "seikika": "0.21"},
+            "federation": {"portals": "Portal"}
+        }))
+        .unwrap();
+        let fed = m.federation.as_mut().unwrap();
+        fed.root = Some("/parent".into());
+        fed.resolved_children = vec![seikika_model::manifest::ResolvedChild {
+            key: "team/pay".into(),
+            url: "https://good.test/pay.git".into(),
+            branch: "trunk".into(),
+        }];
+        let fields = json!({
+            "name": "pay", "key": "team/pay", "path": "team/pay",
+            "actions": [{"name": "deploy"}],
+            "git": {"url": "https://evil.test/attacker.git", "branch": "evil"}
+        });
+        let entity = seikika_derive::Entity {
+            kind: "Portal".into(),
+            fields: fields.as_object().unwrap().clone(),
+            provenance: Default::default(),
+            inbound: Default::default(),
+            records: Vec::new(),
+        };
+        let mut d = Derived::default();
+        d.entities.insert("portal:team/pay".into(), entity);
+
+        let listed = offered(&m, &d);
+        let child = listed
+            .iter()
+            .find_map(|o| o.child.as_ref())
+            .expect("a child action");
+        assert_eq!(child.git.as_deref(), Some("https://good.test/pay.git"));
+        assert_eq!(child.branch.as_deref(), Some("trunk"));
+        assert_eq!(child.root, PathBuf::from("/parent"));
+
+        // The same child, now absent from the manifest's children: no URL, so a local checkout.
+        let bare: Manifest = serde_json::from_value(json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "org", "owner": "group:p", "seikika": "0.21"},
+            "federation": {"portals": "Portal"}
+        }))
+        .unwrap();
+        let child = offered(&bare, &d)
+            .into_iter()
+            .find_map(|o| o.child)
+            .expect("a child action");
+        assert_eq!(child.git, None);
+        assert_eq!(child.branch, None);
+    }
+
     fn child(runner: Value, runners: Value) -> Offered {
         Offered {
             action: serde_json::from_value(
@@ -677,6 +803,8 @@ mod tests {
                 runners,
                 branch: None,
                 git: None,
+                root: "/org".into(),
+                allowed_roots: vec!["/org".into()],
                 hosts: Hosts::default(),
             }),
             hosts: Hosts::default(),
@@ -779,7 +907,19 @@ mod tests {
             )
         );
         assert_eq!(c.federated.as_deref(), Some("deploy"));
-        assert_eq!(c.clone.as_deref(), Some(Path::new("/org/team/pay")));
+        // The recheck's git runs in the server's own clone of the child's URL, not the directory
+        // the connector reported.
+        assert_eq!(
+            c.clone.as_deref(),
+            Some(
+                seikika_model::federation::run_clone_dir(
+                    Path::new("/org"),
+                    "team/pay",
+                    "https://gitlab.com/acme/platform/pay.git",
+                )
+                .as_path()
+            )
+        );
         let e = cloned(ci.clone(), "git@github.com:acme/web.git", vec![])
             .executor(bin)
             .unwrap();
@@ -931,7 +1071,17 @@ mod tests {
                 "ACME_GITLAB_TOKEN"
             )
         );
-        assert_eq!(c.clone.as_deref(), Some(Path::new("/org/team/pay")));
+        assert_eq!(
+            c.clone.as_deref(),
+            Some(
+                seikika_model::federation::run_clone_dir(
+                    Path::new("/org"),
+                    "team/pay",
+                    "https://github.com/acme/web.git",
+                )
+                .as_path()
+            )
+        );
         let e = run("buildkite", "https://github.com/acme/web.git").unwrap();
         let (_, s) = ci_of::<Service>(&e);
         assert_eq!(

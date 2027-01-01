@@ -1,0 +1,7 @@
+{
+  "connectors": {},
+  "format": "seikika-lock/v1",
+  "packages": {
+    "github:acme/pkg@1.0.0": "0f4230a3f83283b1dd632e82b914c5b126f4aad96d9c629016d23d54a3f79b14"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://seikika.com/schema/lock.schema.json",
+  "title": "Seikika lock",
+  "description": "seikika.lock: what `seikika install` pinned for a portal. It names each package by its content and each connector archive by its SHA-256, so that a later install accepts only the same files. docs/reference/package-identity.md specifies a package pin.",
+  "type": "object",
+  "required": ["format"],
+  "properties": {
+    "format": {
+      "const": "seikika-lock/v1",
+      "description": "The format of this file. A reader refuses a format it does not know."
+    },
+    "packages": {
+      "type": "object",
+      "description": "The pin of each package, by its `include` spec exactly as the portal writes it.",
+      "additionalProperties": {
+        "type": "string",
+        "description": "`v2:sha256:` and 64 lowercase hex digits. Bare hex digits are the old format, which is still checked and which `seikika install` replaces.",
+        "pattern": "^(v2:sha256:)?[0-9a-f]{64}$"
+      }
+    },
+    "connectors": {
+      "type": "object",
+      "description": "The SHA-256 of each released connector's archive, by its package and then by platform.",
+      "additionalProperties": {
+        "type": "object",
+        "description": "Target triple to archive digest.",
+        "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}
