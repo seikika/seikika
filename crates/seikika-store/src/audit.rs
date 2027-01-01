@@ -7,6 +7,7 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+#[cfg(any(test, feature = "postgres"))]
 use std::collections::{BTreeSet, HashSet};
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -14,6 +15,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// The longest text an event keeps of anything, in bytes.
 const TEXT: usize = 300;
 /// How many changed permissions one event names. Further ones are in further events.
+#[cfg(any(test, feature = "postgres"))]
 const NAMED: usize = 50;
 
 /// What came of what was tried.
@@ -260,10 +262,12 @@ impl Event {
 }
 
 /// `(object, relation, subject)`.
+#[cfg(any(test, feature = "postgres"))]
 type Tuple = (String, String, String);
 
 /// Those of `all` that say who holds something on the portal itself or reads its log: the portal's
 /// tuples and those of `readers`, and of every group or other object that they lead to.
+#[cfg(any(test, feature = "postgres"))]
 fn on_portal<'a>(all: &[&'a Tuple], readers: &'a [String]) -> BTreeSet<&'a Tuple> {
     let mut found = BTreeSet::new();
     let mut seen: HashSet<&str> = HashSet::new();
@@ -290,6 +294,7 @@ fn on_portal<'a>(all: &[&'a Tuple], readers: &'a [String]) -> BTreeSet<&'a Tuple
 
 /// The events for a publication that changes who holds something on the portal itself, such as its
 /// administrators, or is in one of the groups that read the log. `all` is what holds from now on.
+#[cfg(any(test, feature = "postgres"))]
 pub(crate) fn access_change(
     all: &[Tuple],
     added: &[&Tuple],

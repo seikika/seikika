@@ -11,6 +11,7 @@ pub mod model_kinds;
 pub mod plan;
 pub mod pyjson;
 mod relations;
+mod source_hash;
 pub mod testing;
 mod traversal;
 
@@ -340,7 +341,7 @@ struct Pipeline<'m> {
     m: &'m Manifest,
     /// Each expression the manifest declares, compiled on first use: a rule whose source sent no
     /// records, like most of the reserved kinds' in a portal that doesn't feed them, costs nothing.
-    exprs: HashMap<String, OnceLock<Result<Expr, String>>>,
+    exprs: HashMap<String, OnceLock<Result<Expr, String>>, source_hash::SourceHash>,
     policy: ExprValue,
     contracts: HashMap<&'m str, &'m seikika_model::manifest::EntityTrait>,
 }
