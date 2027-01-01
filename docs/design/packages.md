@@ -110,7 +110,7 @@ README.md  CHANGELOG.md  LICENSE
 apiVersion: seikika.com/package/v0
 name: github.com/acme/seikika-standards/ci   # identity = git path (+ subdirectory)
 version: 1.4.0                               # package semver (may lag the git tag consumers pin)
-seikika: ">=0.2 <0.4"                         # compatible Seikika versions
+seikika: ">=0.24 <1.0"                        # releases it works with; see below
 description: CI security and reliability standards built on zizmor and actionlint.
 parameters:
   failRateBronze: {type: integer, default: 20, description: "Max % failed runs on main for bronze."}
@@ -124,6 +124,19 @@ requires:                                     # kinds and connector records it r
 dependencies:
   - github.com/acme/seikika-standards/core@^2
 ```
+
+**The `seikika` range is enforced.** A release outside it refuses the package, and the error names
+both. `seikika install` then writes no pin. The syntax is a bare oldest release (`"0.24"`), the same
+with `>=`, or `">=0.24 <1.0"`, each with an optional patch number. A bare release is not an exact
+one. A pre-release counts as the release it leads to. One function reads the range,
+`seikika_model::release::Range::parse`, so another file that names a release can use the same rules.
+Releases before this check ignore the key, so a range cannot keep a package from those.
+
+**What has no effect is a warning.** `seikika validate` prints `setting.no-effect` for a key that
+this release does not read, such as `exports`, `requires` and `dependencies` above or a misspelled
+`tighten`, and for a `seikika` value that is not a range. These do not fail, because packages that
+work today would stop loading. An unquoted `seikika: 0.20` is the number 0.2 in YAML, so the warning
+asks for quotes.
 
 **Version vs git tag.** Ideal design keeps `version:` equal to the release tag (Pkl-style). In
 practice the package YAML `version:` and the Seikika **git tag that first contains the package

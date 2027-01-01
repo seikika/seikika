@@ -8,9 +8,10 @@
 //! Loading never touches the network: it reads the cached copy and checks the pin.
 //!
 //! A package directory holds `seikika-package.yaml`:
-//! `{apiVersion: seikika.com/package/v0, name, version, description?, parameters?: {name: {type,
-//! default, description?, tighten?: lower|higher}}, fragments?: [glob]}` (default
-//! `fragments/*.yaml`). Types are `string` (default), `integer`, `number`, `boolean`, `array` and
+//! `{apiVersion: seikika.com/package/v0, name, version, description?, seikika?: ">=0.22 <1.0",
+//! parameters?: {name: {type, default, description?, tighten?: lower|higher}}, fragments?: [glob]}`
+//! (default `fragments/*.yaml`). A release outside the `seikika` range refuses the package
+//! ([`crate::release`]). Types are `string` (default), `integer`, `number`, `boolean`, `array` and
 //! `object`. Fragments are manifest YAML. Every string `${param:name}` is replaced by the
 //! parameter's value (keeping its type when it is the whole string; inside a longer string a
 //! non-string value is written as JSON, which is also a CEL list or map literal). A parameter with `tighten`
@@ -18,11 +19,28 @@
 //! weaker. A parameter whose default is `null` is optional: left unset, a mapping entry whose whole
 //! value is that parameter is dropped (a scorecard's `track:`, for a portal that has tracks).
 
+use crate::diagnostics::Diagnostic;
+use crate::release::{self, Range};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use std::path::{Component, Path, PathBuf};
 
 pub mod pin;
+
+pub(crate) const METADATA: &str = "seikika-package.yaml";
+
+/// The keys of [`METADATA`] that are read, or that describe the package to people and checks.
+const KEYS: &[&str] = &[
+    "apiVersion",
+    "name",
+    "version",
+    "description",
+    "seikika",
+    "parameters",
+    "fragments",
+    "tools",
+];
+const PARAMETER_KEYS: &[&str] = &["type", "default", "description", "tighten", "deprecated"];
 
 /// A git-hosted package: repository, optional subdirectory, version.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -405,7 +423,7 @@ pub fn fragments(
     with: &Map<String, Value>,
     portal: &str,
 ) -> Result<Vec<(String, Value)>, String> {
-    fragments_with_paths(dir, with, portal).map(|fragments| {
+    fragments_with_paths(dir, &metadata(dir)?, with, portal).map(|fragments| {
         fragments
             .into_iter()
             .map(|f| (f.label, f.document))
@@ -413,22 +431,70 @@ pub fn fragments(
     })
 }
 
+/// The package's `seikika-package.yaml`, if this release can use the package.
+pub(crate) fn metadata(dir: &Path) -> Result<Value, String> {
+    let text = std::fs::read_to_string(dir.join(METADATA)).map_err(|e| {
+        format!(
+            "{}: {e} (run `seikika install` for github: and oci:// packages)",
+            dir.join(METADATA).display()
+        )
+    })?;
+    let meta: Value = serde_norway::from_str(&text).map_err(|e| format!("{METADATA}: {e}"))?;
+    // Before anything else: a package for a later release may be unreadable for this one.
+    if let Some(Ok(range)) = meta["seikika"].as_str().map(Range::parse) {
+        range.check("this package", release::RUNNING).map_err(|e| {
+            format!("{e}. Use one of those releases, or another version of the package")
+        })?;
+    }
+    if meta["apiVersion"] != "seikika.com/package/v0" {
+        return Err(format!(
+            "{METADATA}: apiVersion must be seikika.com/package/v0"
+        ));
+    }
+    Ok(meta)
+}
+
+/// What `seikika-package.yaml` says that has no effect. These are not errors, because packages that
+/// work today would stop loading.
+pub(crate) fn without_effect(meta: &Value) -> Vec<Diagnostic> {
+    let name = meta["name"].as_str().unwrap_or("package");
+    let warning = |path: String, message: String| Diagnostic {
+        code: "setting.no-effect",
+        file: format!("{name}:{METADATA}"),
+        path,
+        message,
+    };
+    let mut out = Vec::new();
+    let mut unread = |at: &str, map: &Value, known: &[&str]| {
+        for key in map.as_object().into_iter().flat_map(Map::keys) {
+            if !known.contains(&key.as_str()) {
+                let path = format!("{at}/{}", key.replace('~', "~0").replace('/', "~1"));
+                out.push(warning(
+                    path,
+                    format!("{key} has no effect in this release"),
+                ));
+            }
+        }
+    };
+    unread("", meta, KEYS);
+    for (name, parameter) in meta["parameters"].as_object().into_iter().flatten() {
+        unread(&format!("/parameters/{name}"), parameter, PARAMETER_KEYS);
+    }
+    let why = match meta.get("seikika") {
+        None => None,
+        Some(Value::String(text)) => Range::parse(text).err(),
+        Some(_) => Some("a release must be text, in quotes: \"0.22\"".into()),
+    };
+    out.extend(why.map(|why| warning("/seikika".into(), format!("seikika has no effect: {why}"))));
+    out
+}
+
 pub(crate) fn fragments_with_paths(
     dir: &Path,
+    meta: &Value,
     with: &Map<String, Value>,
     portal: &str,
 ) -> Result<Vec<Fragment>, String> {
-    let text = std::fs::read_to_string(dir.join("seikika-package.yaml")).map_err(|e| {
-        format!(
-            "{}: {e} (run `seikika install` for github: and oci:// packages)",
-            dir.join("seikika-package.yaml").display()
-        )
-    })?;
-    let meta: Value =
-        serde_norway::from_str(&text).map_err(|e| format!("seikika-package.yaml: {e}"))?;
-    if meta["apiVersion"] != "seikika.com/package/v0" {
-        return Err("seikika-package.yaml: apiVersion must be seikika.com/package/v0".into());
-    }
     let params = meta["parameters"].as_object().cloned().unwrap_or_default();
     let vals = values(&params, with)?;
     let globs: Vec<String> = meta["fragments"]
@@ -452,7 +518,7 @@ pub(crate) fn fragments_with_paths(
             if let Some(cards) = doc.get_mut("scorecards").and_then(Value::as_array_mut) {
                 for card in cards {
                     if let Some(guide) = card.get_mut("guidance").and_then(Value::as_object_mut) {
-                        resolve_guidance(dir, &meta, guide).map_err(|e| format!("{rel}: {e}"))?;
+                        resolve_guidance(dir, meta, guide).map_err(|e| format!("{rel}: {e}"))?;
                     }
                 }
             }

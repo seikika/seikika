@@ -26,6 +26,8 @@ A package typically includes these files:
 
 If a threshold should move only in one direction, set its parameter's `tighten` value to `lower` or `higher`. For example, a lower failure-rate limit makes a rule stricter. Validation rejects a value that would loosen that limit.
 
+From release 0.24, a package can say which releases it works with. Add `seikika: ">=0.25"` to `seikika-package.yaml` when it needs something that 0.24 lacks. Release 0.24 then refuses the package and names the range. Releases up to 0.23 ignore the key. To set an end too, write `">=0.25 <1.0"`. Always quote the value. `seikika validate` also warns about keys in that file that have no effect, such as a misspelled `tighten`.
+
 ## Choose when a standard applies
 
 In a package fragment, put the `lifecycle` map on the scorecard or rubric you already ship. For example, use `lifecycle: {pre-edit: advisory, pre-pr: required, ci: required}` to show a requirement early and enforce it at review. Operators can use the same fields for portal-owned standards.

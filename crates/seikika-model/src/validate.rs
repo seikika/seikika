@@ -24,6 +24,7 @@ pub fn validate_portal(path: &Path) -> Result<Report, LoadError> {
     let mut report = Report {
         manifest: src.manifest_file.clone(),
         included: src.included.clone(),
+        warnings: src.warnings.clone(),
         ..Report::default()
     };
     let (manifest, mut errors) = validate_source(&src);
@@ -37,7 +38,7 @@ pub fn validate_portal(path: &Path) -> Result<Report, LoadError> {
         warnings.extend(left_out_of_the_ui(m, &src.manifest_file));
         as_written(m, &mut warnings);
         src.relocate(&mut warnings);
-        report.warnings = warnings;
+        report.warnings.extend(warnings);
         let mut file_errors = check_files(&src.root, &src.manifest_file, m);
         as_written(m, &mut file_errors);
         src.relocate(&mut file_errors);
