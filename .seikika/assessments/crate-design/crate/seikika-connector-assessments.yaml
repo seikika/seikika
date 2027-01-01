@@ -1,0 +1,56 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-connector-assessments
+rubric: crate-design
+subjectHash: 006928796c65
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:35:19Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Read assessment files and resolve their evidence. The crate
+      documentation identifies that boundary and the implementation enters
+      through fn main.
+    quotes:
+    - path: crates/seikika-connector-assessments/src/main.rs
+      line: 1
+      text: >-
+        //! The `assessments` connector (in-image, stdio): assessment files —
+        agents' judgements of
+    - &id001
+      path: crates/seikika-connector-assessments/src/main.rs
+      line: 384
+      text: async fn main() {
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The program is invoked across a process boundary. Internal modules are
+      not required by consumers.
+    quotes: &id002
+    - *id001
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: Quote resolution is owned here. The host consumes assessment records.
+    quotes: *id002
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      Changing directory must not change which source a nested assessment
+      quotes.
+    quotes:
+    - path: crates/seikika-connector-assessments/tests/checkout.rs
+      line: 41
+      text: >-
+        fn
+        a_nested_portal_resolves_quotes_from_the_checkout_in_every_directory() {
+    - path: crates/seikika-connector-assessments/tests/checkout.rs
+      line: 47
+      text: assert!(
+summary: >-
+  Read assessment files and resolve their evidence. Reviewed the caller
+  boundary and the assertion for a nested portal resolves.

@@ -1,0 +1,45 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:docs-explainers
+rubric: testing-contract-quality
+subjectHash: 6be196d869b4
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:49:17Z
+verdicts:
+  - criterion: risk-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      The walkthrough exercises keyboard navigation and compares answers with
+      the guide. The architecture suite challenges the build with a forbidden
+      dependency.
+    quotes:
+    - &id002
+      path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 556
+      text: >-
+        await check("carry-over checklist answers as the guide does",
+        "next/operators/how-it-works/", async page => {
+    - &id001
+      path: npm/site/scripts/explainers.test.mjs
+      line: 19
+      text: test('a server crate that depends on a capability fails', () => {
+  - criterion: meaningful-oracles
+    revision: 2
+    verdict: pass
+    reason: >-
+      A deliberately misplaced dependency has an expected rejection
+      independent of the renderer. Matching the guide checks fidelity of the
+      displayed text.
+    quotes: [*id001]
+  - criterion: reliable-execution
+    revision: 2
+    verdict: pass
+    reason: >-
+      The browser runs the interactive walkthrough. The dependency case alters
+      the graph supplied to the build to isolate a forbidden edge.
+    quotes: [*id002]
+summary: >-
+  The walkthrough exercises keyboard navigation and compares answers with
+  the guide. The architecture suite challenges the build with a forbidden
+  dependency.

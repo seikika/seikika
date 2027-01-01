@@ -81,14 +81,20 @@ config=$(jq -nc --arg url "$TOOLS_URL/tech-radar" '{tool: "The tech radar", url:
   >"$WORK/conformance.out" 2>&1 || fail "$(cat "$WORK/conformance.out")"
 tail -1 "$WORK/conformance.out"
 
-(cd "$WORK/portal" && exec "$BIN/seikika" serve . --listen 127.0.0.1:0) >"$WORK/serve.log" 2>&1 &
+(cd "$WORK/portal" && exec env RUST_LOG=info "$BIN/seikika" serve . --listen 127.0.0.1:0) >"$WORK/serve.log" 2>&1 &
 PIDS+=($!)
-for _ in $(seq 100); do
+server=$!
+ready=false
+for _ in $(seq 600); do
+  kill -0 "$server" 2>/dev/null || break
   URL=$(grep -oE 'http://127\.0\.0\.1:[0-9]+' "$WORK/serve.log" | head -1 || true)
-  if [ -n "$URL" ] && curl -sf "$URL/readyz" >/dev/null; then break; fi
+  if [ -n "$URL" ] && curl -sf --max-time 1 "$URL/readyz" >/dev/null; then
+    ready=true
+    break
+  fi
   sleep 0.1
 done
-[ -n "$URL" ] || fail "the portal did not start: $(tail -5 "$WORK/serve.log")"
+"$ready" || fail "the portal did not become ready: $(tail -5 "$WORK/serve.log")"
 get() { curl -sS -H 'x-seikika-user: ann' "$URL/v1/$1"; }
 payments=entities/component:default%2Fpayments
 

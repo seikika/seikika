@@ -1,0 +1,87 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/service-inventory
+rubric: maintainer-package-contract-review
+subjectHash: b009d9b60ca3
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:23Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      root selects services discovered under a repository root. The path names
+      the source tree, so moving the reader need not change the service
+      inventory.
+    quotes:
+    - &id001
+      path: packages/service-inventory/seikika-package.yaml
+      line: 7
+      text: 'type: string'
+    - path: packages/service-inventory/seikika-package.yaml
+      line: 10
+      text: Checkout containing catalog/services.yaml, relative to where Seikika
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds root to services discovered under a repository root.
+      Compare that observable across implementations. The two CLIs each
+      evaluated 2 assertions with no failures.
+    quotes:
+    - path: packages/service-inventory/README.md
+      line: 9
+      text: '- package: packages/service-inventory'
+    - path: packages/service-inventory/README.md
+      line: 30
+      text: >-
+        Before changing the pin, compare `root` and services discovered under a
+        repository root.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The current checkout is the natural starting point for a repository
+      inventory.
+    quotes:
+    - path: packages/service-inventory/seikika-package.yaml
+      line: 8
+      text: 'default: .'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to local
+      service inventory. Compare defaults and results before moving the pin.
+      The two CLIs each evaluated 2 assertions with no failures.
+    quotes:
+    - path: packages/service-inventory/README.md
+      line: 29
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/service-inventory/README.md
+      line: 31
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/service-inventory/README.md
+      line: 35
+      text: >-
+        This check covers local service inventory. Verify other provider
+        versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for services discovered under
+      a repository root. Undeclared services are invisible. Compare discovered
+      names with the deployment inventory.
+    quotes:
+    - path: packages/service-inventory/README.md
+      line: 36
+      text: >-
+        Undeclared services are invisible. Compare discovered names with the
+        deployment inventory.
+summary: >-
+  Checked service-inventory against both CLIs. The two CLIs each evaluated
+  2 assertions with no failures.

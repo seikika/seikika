@@ -1,0 +1,8 @@
+{
+  "evals": [
+    {
+      "prompt": "A private package finds a lockfile two directories above it. Is installation covered?",
+      "expected": "Check root workspace membership and run the CI locked install in a disposable checkout. An ancestor lock alone is inconclusive."
+    }
+  ]
+}

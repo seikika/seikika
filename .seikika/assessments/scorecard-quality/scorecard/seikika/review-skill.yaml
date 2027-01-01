@@ -1,0 +1,76 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/review-skill
+rubric: scorecard-quality
+subjectHash: a073f8a3765a
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:03Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Skill review quality is one question for the maintainer of Skill. The
+      current review and remaining gaps are checked separately from a
+      demonstrated trial.
+    quotes:
+    - &id004
+      path: .seikika/standards/skills.yaml
+      line: 379
+      text: 'title: Skill review'
+    - &id001
+      path: .seikika/standards/skills.yaml
+      line: 401
+      text: "check: entity.reviewState == 'fresh'"
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      The current review and remaining gaps are checked separately from a
+      demonstrated trial.
+    quotes: &id002
+    - *id001
+    - &id003
+      path: .seikika/standards/skills.yaml
+      line: 423
+      text: "check: entity.trialState == 'demonstrated'"
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      Good written instructions can clear review without a successful trial.
+      That shortcut cannot meet the observed-use rule.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For current-review the proposed repair targets the input to the
+      predicate. Brief the skill (`seikika assess brief skill:DIR --portal
+      .seikika --rubric skill-quality`), read it as an agent would, and write
+      the review with a quote for each verdict..
+    quotes:
+    - path: .seikika/standards/skills.yaml
+      line: 404
+      text: Brief the skill (`seikika assess brief skill:DIR --portal .seikika
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: Observed performance is a stronger signal than a review of the text.
+    quotes:
+    - path: .seikika/standards/skills.yaml
+      line: 395
+      text: 'levels: [bronze, silver, gold]'
+    - *id003
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The current review and remaining gaps are checked separately from a
+      demonstrated trial. The fixture distribution includes bronze 1, gold 1,
+      none 1, silver 1. These are fixture results only.
+    quotes: [*id004, *id003]
+summary: >-
+  Skill review quality. Observed performance is a stronger signal than a
+  review of the text.

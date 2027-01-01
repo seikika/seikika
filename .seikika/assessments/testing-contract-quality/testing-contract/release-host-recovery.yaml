@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: d54d77d7be5b
+subjectHash: 0cf5bffde034
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.22 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex SQL release reviewer, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -24,7 +24,8 @@ contributors:
   - Codex 0.19 release assessor
   - Claude Code 0.20.0 release assessor
   - Claude Code 0.21.0 release assessor
-at: 2026-12-31T16:38:34Z
+  - Codex 0.22 release assessor
+at: 2027-01-01T04:53:44Z
 verdicts:
 - criterion: risk-coverage
   revision: 1
@@ -134,6 +135,7 @@ verdicts:
       await assert.rejects(waitForInstallers("102", sha, read(resume,
       restored, { head_sha: "e".repeat(40) }), pause));
 summary: >-
-  The added SQL and split install tests do not replace the interruption,
-  digest or Stable recovery cases. Review the live installer and Pages
-  runs independently.
+  The Linux size check runs before attestation. Recovery still uses the
+  original inventory and rejects conflicting digests. The simulated host
+  exercises retry behavior. Verify public delivery on the linked Pages
+  run.

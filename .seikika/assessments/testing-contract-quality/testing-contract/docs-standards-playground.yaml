@@ -1,0 +1,47 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:docs-standards-playground
+rubric: testing-contract-quality
+subjectHash: f37d46aa5e70
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:49:17Z
+verdicts:
+  - criterion: risk-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      The exercise changes the standard and checks generated criteria and
+      scoring. Losing the last working output after an invalid edit has a
+      dedicated assertion.
+    quotes:
+    - &id002
+      path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 437
+      text: >-
+        assert.match(await review.textContent(), /entity\.lines <= 3/, "an
+        invalid draft keeps the last successful output");
+    - &id001
+      path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 429
+      text: >-
+        assert.match(await review.textContent(), /## Review
+        criteria[\s\S]*subtracts tax from price/);
+  - criterion: meaningful-oracles
+    revision: 2
+    verdict: pass
+    reason: >-
+      The test specifies a line limit and a review phrase independently of
+      compiler output. A successful response with missing guidance cannot
+      satisfy both.
+    quotes: [*id001]
+  - criterion: reliable-execution
+    revision: 2
+    verdict: pass
+    reason: >-
+      The browser loads the compiler and renders both outputs. A separate Next
+      route checks delivery of the WASM asset.
+    quotes: [*id002]
+summary: >-
+  The exercise changes the standard and checks generated criteria and
+  scoring. Losing the last working output after an invalid edit has a
+  dedicated assertion.

@@ -1,114 +1,130 @@
 apiVersion: seikika.com/assessment/v1
 entity: practice:clippy
 rubric: ci-adequacy
-subjectHash: 10ea282bb2bc
+subjectHash: 0bfc092678d4
 rubricHash: 8445e77149fbe9acedd093c908ac0f6d44a12aa09261ec304fd71da11909b342
-assessor:
-  kind: agent
-  name: Codex blind reader
-  model: GPT-6
-  config: brief-only
-at: 2026-12-25T01:49:54Z
+assessor: {kind: agent, name: Codex, model: GPT-6}
+contributors: [Codex blind reader]
+at: 2027-01-01T07:48:16Z
 verdicts:
   - criterion: purpose
     revision: 1
     verdict: pass
     reason: >-
-      Maintainers check all 40 workspace crates for warnings such as comparing
-      length to zero. Including tests addresses a previously missed warning.
-      Default features bound compilation work.
+      Maintainers need lint coverage of tests as well as binaries. The earlier
+      review missed a test warning. Cargo lists 45 default members, equal to
+      the workspace population. This scope does not cover every feature
+      combination.
     quotes:
     - path: .seikika/adequacy/README.md
       line: 14
       text: >-
         | clippy | Root Cargo workspace with default features and all targets |
         Introduce a warning in a test target |
-    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
-      line: 58
-      text: >-
-        criteria. A broader review found a Clippy issue in a test outside that
-        policy.
+    - {path: Cargo.toml, line: 3, text: 'members = ["crates/*"]'}
   - criterion: actionable
     revision: 1
     verdict: pass
     reason: >-
-      The guide gives the Rust lint task and directs contributors to repair
-      the affected target. The linked procedure specifies the root workspace,
-      default features and test targets.
+      The guide identifies the warning repair, the direct Rust lint task and
+      the cached dependencies needed for the adoption check. The task denies
+      warnings on all targets.
     quotes:
     - path: AGENTS.md
-      line: 115
+      line: 152
       text: >-
         the baseline. For Rust warnings run `mise run lint:rust` and repair the
         affected target.
-    - path: .seikika/adequacy/README.md
-      line: 14
+    - path: mise.toml
+      line: 167
       text: >-
-        | clippy | Root Cargo workspace with default features and all targets |
-        Introduce a warning in a test target |
+        run = ["python3 scripts/clean-target.py --when-low", "cargo clippy
+        --all-targets --locked -- -D warnings"]
   - criterion: reproducible
     revision: 1
     verdict: pass
     reason: >-
-      The earlier local run finished successfully and the Rust task remains
-      unchanged. CI calls the same locked all-targets command with warnings
-      denied. The offline inventory separately measured 40 clean workspace
-      crates. Cargo metadata confirms all 40 remain default members in 0.17.
+      The local adoption report matched its locked baseline for all 45
+      packages. Its offline adapter requests every target and records warning
+      codes. The direct CI task also denies warnings and runs a disk check
+      first. The report alone cannot attest that hosted step.
     quotes:
     - path: mise.toml
-      line: 119
-      text: run = "cargo clippy --all-targets --locked -- -D warnings"
-    - path: .github/workflows/ci.yml
-      line: 613
-      text: "- run: mise run lint:rust"
-    - {path: Cargo.toml, line: 3, text: 'members = ["crates/*"]'}
+      line: 254
+      text: >-
+        "target/debug/seikika report .seikika/adoption --baseline
+        .seikika/adoption/results.json --ci --fail-on-unknown",
+    - path: crates/seikika-facts/src/clippy.rs
+      line: 28
+      text: '"--all-targets",'
+    - path: mise.toml
+      line: 167
+      text: >-
+        run = ["python3 scripts/clean-target.py --when-low", "cargo clippy
+        --all-targets --locked -- -D warnings"]
   - criterion: eligible
     revision: 1
     verdict: pass
     reason: >-
-      PR opening, updates and reopening trigger rust-workspace. Its direct
-      lint step follows setup and formatting without a path filter or
-      conditional wrapper.
+      Opening, reopening or updating a PR selects rust-workspace. It runs
+      lint:rust directly without a path filter. Merge groups also trigger CI.
+      Other unresolved shell calls in the reader do not control this direct
+      route.
     quotes:
     - path: .github/workflows/ci.yml
       line: 8
-      text: "pull_request: {types: [opened, synchronize, reopened]}"
+      text: 'pull_request: {types: [opened, synchronize, reopened]}'
     - path: .github/workflows/ci.yml
-      line: 613
-      text: "- run: mise run lint:rust"
+      line: 11
+      text: 'merge_group: {types: [checks_requested], branches: [main]}'
+    - path: .github/workflows/ci.yml
+      line: 620
+      text: '- run: mise run lint:rust'
+    - path: mise.toml
+      line: 167
+      text: >-
+        run = ["python3 scripts/clean-target.py --when-low", "cargo clippy
+        --all-targets --locked -- -D warnings"]
   - criterion: enforced
     revision: 1
     verdict: unsure
+    suggestion: >-
+      Trace a test-target warning through the hosted lint job and the required
+      merge status on the same revision.
     since: 2026-12-25
     reason: >-
-      Main now requires merge-readiness and the replay rejected a failed
-      workspace job. Verify the hosted run on this revision and trace a
-      test-target warning through rust-workspace to the required status.
+      On 2027-01-01 the GitHub branch rules for main required merge-readiness.
+      Its job checks rust-workspace. The local run has no corresponding hosted
+      result for this staged tree. Show a hosted run where a test target
+      introduces a warning and follow the failure to the required status.
     quotes:
-    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
-      line: 83
-      text: >-
-        required the merge-readiness status. This changes the evidence needed
-        for
-    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
-      line: 84
-      text: >-
-        the three open enforcement questions. A hosted run on this revision
-        remains
+    - {path: .github/workflows/ci.yml, line: 1413, text: '- rust-workspace'}
+    - path: .github/workflows/ci.yml
+      line: 1446
+      text: '- name: Require all test jobs to pass or be skipped as unaffected'
+    - path: .github/workflows/ci.yml
+      line: 1450
+      text: all(to_entries[]; .value.result == "success" or (.value.result ==
   - criterion: progression
     revision: 1
     verdict: pass
     reason: >-
-      All 40 watched crate manifests agree in count with the 40 clean
-      packages. The adapter rejects missing workspace artifacts and the
-      warning fixture fails the report. Check the next manifest against Cargo
-      membership before updating the baseline.
+      Cargo membership and the 45 clean records agree. The adapter refuses
+      missing members or a missing finish event. A consumer fixture challenges
+      the clean level. Check nondefault engine features separately and compare
+      new manifests with Cargo before advancing the baseline.
     quotes:
-    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
-      line: 17
-      text: >-
-        | Workspace packages with clean default-feature Clippy results | 40/40 |
-        40/40 |
+    - path: .seikika/adoption/results.json
+      line: 138
+      text: '"crate:crates/seikika-cli/Cargo.toml": {'
     - path: crates/seikika-facts/src/clippy.rs
       line: 98
       text: if seen.len() != members.len() || !finished {
+    - path: packages/task-runner/tests/test_adoption.py
+      line: 94
+      text: ("clippy", "gradual-rust", "crate:Cargo.toml", "clean"),
+summary: >-
+  The new workflow scans dependency locks separately. The PR check still
+  routes through rust-workspace and lint:rust. I verified all targets on
+  the standard, lite and complete CLI configurations. A required hosted
+  failure on this revision remains unverified.

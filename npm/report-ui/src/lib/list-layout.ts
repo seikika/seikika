@@ -1,4 +1,4 @@
-import { ref, watch, type Ref } from "vue";
+import { computed, ref, watch, type Ref } from "vue";
 import { useCollectionLayout, type CollectionLayout } from "@seikika/ui/collection-view";
 import { currentRoute, replaceRoute } from "./nav";
 import type { Route } from "./routes";
@@ -28,5 +28,17 @@ export function useListLayout(route: () => Route, list: string | (() => string),
 export function useListQuery(route: () => Route): Ref<string> {
   const query = ref(route().query?.q ?? "");
   watch(() => (route().query?.role ?? "") + "\u0000" + (route().query?.q ?? ""), () => { query.value = route().query?.q ?? ""; });
-  return query;
+  // Only edits write history. Synchronizing an incoming route must never
+  // rewrite the destination with the departing page's text.
+  return computed({
+    get: () => query.value,
+    set(value: string) {
+      query.value = value;
+      const [path, search] = currentRoute().slice(1).split("?", 2);
+      const params = new URLSearchParams(search);
+      if (value) params.set("q", value);
+      else params.delete("q");
+      replaceRoute(path + (params.size ? "?" + params : ""));
+    },
+  });
 }

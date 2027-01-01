@@ -1,0 +1,97 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:federation.guide
+rubric: page-experience
+subjectHash: 7b0b7022057e
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: unsure
+    reason: At 1280 and 390, opening overview?view=guide showed Inside Seikika for Seikika. That
+      answers a local search question. It offers no comparison of terms from several
+      publications.
+    quotes:
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 127
+        text: "!props.requestAction && !props.filterCatalog && !props.extraViews?.length &&
+          directoryFirst(federation.value));"
+      - path: npm/report-ui/src/ReportView.vue
+        line: 439
+        text: <SoftwareGuide :data="data" :query="route.query" />
+      - path: npm/report-ui/src/views/FieldGuide.vue
+        line: 55
+        text: <h2>What’s in these projects?</h2>
+    suggestion: Review the same address on a Seikika directory containing two real publications with
+      a shared term.
+    since: 2027-01-01
+  - criterion: honest-gaps
+    revision: 1
+    verdict: unsure
+    reason: I saw the warning about seven unread sources. Local inventory totals cannot tell me
+      whether two mentions of a term count as one record in the directory.
+    quotes:
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+      - path: npm/report-ui/src/views/FieldGuide.vue
+        line: 73
+        text: <p class="fd-small">Each term counts once per record, even when a source mentions it
+          twice.
+    suggestion: Compare a repeated term with its count in the contributing publication.
+    since: 2027-01-01
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: unsure
+    reason: I could open local search results. The source link for an example term requires the
+      directory view, which never opened here.
+    quotes:
+      - path: npm/report-ui/src/views/FieldGuide.vue
+        line: 49
+        text: <a :href="link('overview',{source:example.row.source,scope})">Source · {{
+          data.sources?.[example.row.source]?.title || example.row.source }}</a>
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 203
+        text: if (!directoryAvailable.value) return false;
+    suggestion: Open a common term, its example and the source link in a published directory.
+    since: 2027-01-01
+  - criterion: plain-words
+    revision: 1
+    verdict: unsure
+    reason: I read the local topic search and inventory headings. The explanation of recurring terms
+      was absent at both sizes.
+    quotes:
+      - path: npm/report-ui/src/views/FieldGuide.vue
+        line: 56
+        text: <p v-if="columns.length">Explore terms repeated in a published list. Open a term to see
+          the records that mention it and the evidence each source supplied.</p>
+      - path: npm/report-ui/src/ReportView.vue
+        line: 439
+        text: <SoftwareGuide :data="data" :query="route.query" />
+    suggestion: Read the field names and the explanation of a term on a directory with published
+      list fields.
+    since: 2027-01-01
+  - criterion: keeps-place
+    revision: 1
+    verdict: unsure
+    reason: I navigated out of the local guide and back. There were no term links or matching
+      publication rows to return to.
+    quotes:
+      - path: npm/report-ui/src/views/FieldGuide.vue
+        line: 91
+        text: <a v-for="[value,rows] in topics.rows" :key="value" class="term"
+          :href="path({focus:value})">
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+    suggestion: Choose a repeated term by keyboard, open a record and check the selection and focus
+      after Back.
+    since: 2027-01-01
+summary: This address also serves the local software guide. The local portal cannot establish
+  how the publication guide works.

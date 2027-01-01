@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/release-installer.bats from the checkout root with Bash and standard Unix
+# tools. The suite exercises bash, curl, pnpm, sha256sum, tar. Exit 0 means every case passed.
+# Inspect the named case on failure.
 
 setup() {
   installer="$BATS_TEST_DIRNAME/../../actions/report/install.sh"
@@ -86,4 +89,33 @@ SCRIPT
   [ "$status" -eq 1 ]
   [ ! -e "$SEIKIKA_BIN/seikika-connector-workspace" ]
   ! grep -q 'seikika-connector-workspace' "$DOWNLOADS"
+}
+
+@test "a missing version or conflicting release tag cannot start a publish" {
+  cd "$BATS_TEST_DIRNAME/../.." || return
+  run env -u SEIKIKA_VERSION bash scripts/install-release.sh
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"set SEIKIKA_VERSION"* ]]
+  run bash scripts/publish-chart.sh 1.2.3
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"REGISTRY/PATH"* ]]
+  run env RELEASE_TAG=v1.2.3 bash scripts/start-dist-release.sh unrelated-commit
+  [ "$status" -ne 0 ]
+}
+
+@test "a dirty checkout blocks versioning before publishing changes" {
+  mkdir "$BATS_TEST_TMPDIR/dirty"
+  cd "$BATS_TEST_TMPDIR/dirty" || return
+  git init -q
+  git -c user.name=test -c user.email=test@example.com commit -q --allow-empty -m initial
+  touch untracked
+  run bash "$BATS_TEST_DIRNAME/../../scripts/version-packages.sh"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"clean checkout"* ]]
+  [ -f untracked ]
+}
+
+@test "the action install smoke test catches an invalid archive digest" {
+  run bash "$BATS_TEST_DIRNAME/../../scripts/test-action-install.sh"
+  [ "$status" -eq 0 ]
 }

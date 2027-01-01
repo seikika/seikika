@@ -1,0 +1,43 @@
+{
+  "candidate": "0.23 standard, SQLite",
+  "cli_sha256": "968cd671240d71b2d1d26527f0d8d5fef2357f0bd42d286c34c0f1a1995ac859",
+  "image": "sha256:e2ae145d4b28f33af13a9c6e9b99f260007fdd8482201cccff0e39a10de603f4",
+  "workers": {
+    "full": "6dc1f43b-e57e-4b6e-9d86-0e540d465358",
+    "reader": "8b572b0c-8461-4f8e-9d80-f8f3f40139eb"
+  },
+  "first": {
+    "reader": {
+      "first_ms": 2666,
+      "peak_bytes": 203440128,
+      "limit_bytes": 1073741824
+    },
+    "full": {
+      "first_ms": 3323,
+      "peak_bytes": 203796480,
+      "limit_bytes": 1073741824
+    }
+  },
+  "warm": {
+    "callers": 2,
+    "requests": 100,
+    "p50_ms": 216,
+    "p95_ms": 651,
+    "max_ms": 839,
+    "peak_bytes": 226975744,
+    "failures": 0,
+    "elapsed_ms": 16085.958623
+  },
+  "federation": {
+    "identity": "distinct bearer grants by alias",
+    "full_subjects": 5,
+    "reader_subjects": 2,
+    "requests": 4,
+    "offline_replay_requests": 0,
+    "denied_reader_status": 401,
+    "retired_grant_status": [
+      401,
+      401
+    ]
+  }
+}

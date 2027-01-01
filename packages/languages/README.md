@@ -112,3 +112,14 @@ seikika connector drive --kinds language,code-unit --config "$config" -- seikika
 [Operator guide](https://seikika.com/connectors/tokei/) ·
 [Package page](https://seikika.com/packages/languages/) ·
 [Connector source](../../crates/seikika-connector-tokei/README.md)
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `hidden` and source counts by language.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/languages/tests` and inspect the 10 fixture checks.
+This check covers Tokei language counts. Verify other provider versions separately.
+A language absent from the result may be excluded or unrecognized. Check the selected units before reporting zero.

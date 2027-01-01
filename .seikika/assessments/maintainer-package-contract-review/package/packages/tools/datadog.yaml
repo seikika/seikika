@@ -1,0 +1,93 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/tools/datadog
+rubric: maintainer-package-contract-review
+subjectHash: 73e29f831bca
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:23Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      select selects monitors with the component tag. The monitor tag
+      identifies the subject independent of the API host.
+    quotes:
+    - &id001
+      path: packages/tools/datadog/seikika-package.yaml
+      line: 31
+      text: 'type: string'
+    - path: packages/tools/datadog/seikika-package.yaml
+      line: 33
+      text: has(entity.annotations) && 'datadoghq.com/monitor-tag' in
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds select to monitors with the component tag. Compare
+      that observable across implementations. Both CLIs loaded the minimal
+      include. There are no fixture assertions here. Use the panel acceptance
+      suite to check requests.
+    quotes:
+    - path: packages/tools/datadog/README.md
+      line: 12
+      text: '- package: github:seikika/seikika/packages/tools/datadog@REVISION'
+    - path: packages/tools/datadog/README.md
+      line: 36
+      text: >-
+        Before changing the pin, compare `select` and monitors with the
+        component tag.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: unsure
+    reason: >-
+      The panel starts on Component entities. Its public facet controls access
+      within the visible catalog. Review this against the upstream account’s
+      permissions. A shared account can read more than individual viewers.
+      Actual visibility depends on the deployment.
+    quotes:
+    - path: packages/tools/datadog/seikika-package.yaml
+      line: 52
+      text: 'type: string'
+    - *id001
+    suggestion: >-
+      Test a viewer without upstream access before publishing this facet. Use
+      an owner or operator facet for restricted results.
+    since: 2027-01-01
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to Datadog
+      OpenAPI monitor fixtures. Compare defaults and results before moving the
+      pin. Both CLIs loaded the minimal include. There are no fixture
+      assertions here. Use the panel acceptance suite to check requests.
+    quotes:
+    - path: packages/tools/datadog/README.md
+      line: 35
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/tools/datadog/README.md
+      line: 37
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/tools/datadog/README.md
+      line: 42
+      text: >-
+        This check covers Datadog OpenAPI monitor fixtures. Verify other
+        provider versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for monitors with the
+      component tag. A missing tag can hide monitors. The panel does not check
+      other tags.
+    quotes:
+    - path: packages/tools/datadog/README.md
+      line: 43
+      text: A missing tag can hide monitors. The panel does not check other tags.
+summary: >-
+  Checked datadog against both CLIs. Both CLIs loaded the minimal include.
+  There are no fixture assertions here. Use the panel acceptance suite to
+  check requests.

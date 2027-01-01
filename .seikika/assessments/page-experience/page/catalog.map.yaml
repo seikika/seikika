@@ -1,0 +1,108 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:catalog.map
+rubric: page-experience
+subjectHash: 397d0e851ddd
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      At 390 and 1280 I could see the 57 kinds, 34 visible declarations and
+      the start of the relationships. The arrows showed which type could be
+      the target.
+    quotes:
+      - path: npm/report-ui/src/views/SchemaMap.vue
+        line: 84
+        text: "<p class=\"sub\">{{ source ? sourceLabel(data, source) : data.portal }} · {{
+          plural(names.length, 'kind') }} · {{ plural(edges.length, 'visible declaration')
+          }}</p>"
+      - path: npm/report-ui/src/views/SchemaMap.vue
+        line: 110
+        text: >-
+          <p>Follow a declaration from its source kind to its target. Select
+          either kind to inspect its neighborhood.</p>
+      - path: npm/report-ui/src/views/SchemaMap.vue
+        line: 117
+        text: <a :href="hrefTo(path(edge.from))">{{ title(edge.from) }}</a>
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the incomplete-source notice and compared the 34 declarations
+      with the first twelve shown. Show more stated how many remained. The
+      catalog counted populated kinds separately.
+    quotes:
+      - path: npm/report-ui/src/views/SchemaMap.vue
+        line: 84
+        text: "<p class=\"sub\">{{ source ? sourceLabel(data, source) : data.portal }} · {{
+          plural(names.length, 'kind') }} · {{ plural(edges.length, 'visible declaration')
+          }}</p>"
+      - path: npm/report-ui/src/views/SchemaMap.vue
+        line: 122
+        text: <button v-if="shownEdges.length > edgeLimit" type="button" @click="edgeLimit += 12">Show
+          more declarations ({{ shownEdges.length - edgeLimit }} remaining)</button>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened Crate with the keyboard and the pointer and reached its
+      incoming and outgoing declarations. Browse records offered the route to
+      the actual inventory.
+    quotes:
+      - path: npm/report-ui/src/views/SchemaMap.vue
+        line: 91
+        text: >-
+          <a v-if="Object.hasOwn(data.catalog, focus)"
+          :href="catalogPath(focus)">Browse records</a>
+      - path: npm/report-ui/src/views/SchemaMap.vue
+        line: 119
+        text: <a :href="hrefTo(path(edge.to))">{{ title(edge.to) }}</a>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read Assessment, assessesCrate and Crate together with “Up to one
+      target per source”. The relation name was the query term, with direction
+      and multiplicity written out.
+    quotes:
+      - path: npm/report-ui/src/views/SchemaMap.vue
+        line: 110
+        text: >-
+          <p>Follow a declaration from its source kind to its target. Select
+          either kind to inspect its neighborhood.</p>
+      - path: npm/report-ui/src/views/SchemaMap.vue
+        line: 118
+        text: "<span class=\"predicate\"><b>{{ edge.relation }}</b> <span
+          aria-hidden=\"true\">→</span><small>{{ edge.many ? 'Many targets allowed' : 'Up to one
+          target' }} per source</small></span>"
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I typed Crate and followed the matching target with Enter during a
+      partial read. After the fix Back restored Crate in the search field and
+      focused that endpoint.
+    quotes:
+      - path: npm/report-ui/src/views/SchemaMap.vue
+        line: 111
+        text: >-
+          <label class="finder">Find a kind or relation <input :value="term"
+          @input="updateTerm(($event.target as HTMLInputElement).value)"
+          type="search" placeholder="Name or relation" /></label>
+      - path: npm/report-ui/src/views/SchemaMap.vue
+        line: 119
+        text: <a :href="hrefTo(path(edge.to))">{{ title(edge.to) }}</a>
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: >-
+  The map distinguishes what a schema permits from the observations about
+  any particular record.

@@ -359,8 +359,8 @@ function toCatalog(event: MouseEvent, target: string) {
   <UnassessedNote :data="data" :card="active" :scored="scored.length" />
   <p v-if="failCounts.provisional" class="sub" style="margin:6px 0 0"><b class="provisional">Provisional: </b>{{ plural(failCounts.provisional, "entity's level rests", "entities' levels rest") + (sc.trait ? " on checks with unknown outcomes" : " on checks not run in this build") + " (drawn dotted in the bar above and the list below). " }}<span>They hold only if those checks pass.</span></p>
   <div v-if="lever" style="margin-top:12px">
-    <div class="next" style="margin:0 0 10px"><b>Most common blocker</b><br><RuleLink :card="active" :rule="lever.rule" />{{ " " }}<BasisBadge :basis="basisOf((sc.rules || {})[lever.rule])" />{{ " is required for " + lever.up + " and blocks " + plural(lever.n, "record") + " at " + lever.low + ". " }}<RichText
-      :text="((sc.rules || {})[lever.rule] || {}).fix" /><span class="close-note"><br>{{ lever.n === 1 ? (lever.close ? "This is the only recorded blocker." : "Other blockers remain.") : "This is the only recorded blocker for " + lever.close + " of those " + lever.n + " records." }}</span></div>
+    <div class="next" style="margin:0 0 10px"><b>Most common blocker</b><br><RuleLink :card="active" :rule="lever.rule" />{{ " " }}<BasisBadge :basis="basisOf((sc.rules || {})[lever.rule])" />{{ " keeps " + plural(lever.n, "entity", "entities") + " below " + lever.up + ". " }}<RichText
+      :text="((sc.rules || {})[lever.rule] || {}).fix" /><span class="close-note"><br>{{ lever.n === 1 ? (lever.close ? "This is the only recorded blocker." : "Other blockers remain.") : "This is the only recorded blocker for " + lever.close + " of those " + lever.n + " entities." }}</span></div>
   </div>
   <h3 ref="hFail" tabindex="-1">{{ scored.length ? "Most common failures, at any level" : "Nothing has failed or passed" }}</h3>
   <p v-if="rows.length" class="sub" style="margin:0 0 6px">Each bar is the share of entities failing the rule; the pill beside it names the level the rule is needed for.</p>

@@ -1,0 +1,66 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-surface
+rubric: crate-design
+subjectHash: 1bf56735af1a
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:35:20Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Host an authenticated surface. The crate documentation identifies that
+      boundary and the implementation enters through pub async fn serve.
+    quotes:
+    - path: crates/seikika-surface/src/lib.rs
+      line: 1
+      text: >-
+        //! Write a Seikika surface: another product's API, served behind
+        `/x/<name>/` by its own program
+    - &id001
+      path: crates/seikika-surface/src/lib.rs
+      line: 124
+      text: 'pub async fn serve(&self, app: axum::Router) -> std::io::Result<()> {'
+  - criterion: small-contract
+    revision: 1
+    verdict: fail
+    reason: >-
+      I followed an external caller into this API. Surface::serve accepts
+      axum::Router and Caller consumes HeaderMap.
+    quotes: &id002
+    - *id001
+    - path: crates/seikika-surface-port/src/main.rs
+      line: 15
+      text: use seikika_surface::{Caller, Surface};
+    suggestion: >-
+      Offer an adapter for router integration and accept a Seikika request
+      handler at the public boundary.
+    since: 2027-01-01
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: fail
+    reason: >-
+      Surface::serve accepts axum::Router and Caller consumes HeaderMap.
+      Clients must compile against the same HTTP framework.
+    quotes: *id002
+    suggestion: >-
+      Keep Axum integration behind an optional adapter so a different server
+      implementation can reuse the same handler.
+    since: 2027-01-01
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      An expired request credential must lose access. The response test also
+      rejects scripts and cookie injection.
+    quotes:
+    - path: crates/seikika-surface/tests/proxy.rs
+      line: 176
+      text: async fn the_credential_ends_with_the_answer() {
+    - path: crates/seikika-surface/tests/proxy.rs
+      line: 186
+      text: assert_eq!(me.status(), 401);
+summary: >-
+  Host an authenticated surface. Reviewed the caller boundary and the
+  assertion for the credential ends.

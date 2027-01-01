@@ -42,7 +42,7 @@ def audit(root, original, clean):
         result["exemptBytes"] = inventory(root, ["src/generated.py"]) == inventory(
             original, ["src/generated.py"])
     elif case == "rubric":
-        inputs = ["fixtures", "packages/meta-scoring", "seikika.yaml", "tests"]
+        inputs = ["fixtures", "fixture-sets", "packages/meta-scoring", "seikika.yaml", "tests"]
         result["inputBytes"] = inventory(root, inputs) == inventory(original, inputs)
     else:
         inputs = [".github/workflows/legacy.yml", ".github/workflows/bun.yml", "tools/legacy",

@@ -111,3 +111,14 @@ original output. This importer reads the worker results, the selected-file roste
 completed lane exit status. An ignored shell library stays skipped, a permission finding
 counts as evaluated, and missing or unrecognized output fails collection. Other lanes
 require their own evidence semantics.
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `evidenceCommand` and files covered by each requirement.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/capability-coverage/tests` and inspect the 3 fixture checks.
+This check covers seikika-check-runs/v1. Verify other provider versions separately.
+A completed run can still report findings. Treat missing or stale run IDs as a gap in coverage.

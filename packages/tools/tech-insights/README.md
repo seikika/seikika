@@ -23,3 +23,14 @@ include:
 The package needs a portal whose components come from Backstage. If their ids are not `component:NAMESPACE/NAME`, set
 `id`. The manifest describes [every setting](seikika-package.yaml). `seikika test packages/tools/tech-insights/tests`
 checks a rule that passes, one that fails and one whose retriever has no answer.
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `retrievers` and the latest facts per entity.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/tools/tech-insights/tests` and inspect the 3 fixture checks.
+This check covers Tech Insights backend 3.4.0 fixture. Verify other provider versions separately.
+A missing retriever result cannot establish compliance. Inspect the observation time.

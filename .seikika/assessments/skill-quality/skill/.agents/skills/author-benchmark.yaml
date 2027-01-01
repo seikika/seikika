@@ -1,0 +1,68 @@
+apiVersion: seikika.com/assessment/v1
+entity: skill:.agents/skills/author-benchmark
+rubric: skill-quality
+subjectHash: 42be7e2aaeca
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:37:56Z
+verdicts:
+  - criterion: routes-precisely
+    revision: 1
+    verdict: pass
+    reason: >-
+      The description selects a benchmark grader or claim. The worked
+      instructions narrow the trigger to that context.
+    quotes:
+    - path: .agents/skills/author-benchmark/SKILL.md
+      line: 3
+      text: >-
+        description: "Use before designing or changing a benchmark task, success
+        criterion, grader or control. Discover the configured checks, challenge
+        the measurement and record the limits of the resulting claim."
+  - criterion: steps-reach-outcome
+    revision: 1
+    verdict: pass
+    reason: >-
+      Play back the native decision and compare it with a separate oracle
+      before accepting a claim.
+    quotes:
+    - path: .agents/skills/author-benchmark/SKILL.md
+      line: 135
+      text: >-
+        Run the grader on all controls and save its original JSON receipt. Bind
+        each control to a distinct scalar observation using a JSON Pointer and
+        explicit acceptance and rejection values. The collector reads the saved
+        file
+  - criterion: forbids-the-shortcut
+    revision: 1
+    verdict: pass
+    reason: >-
+      Play back the native decision and compare it with a separate oracle
+      before accepting a claim.
+    quotes:
+    - path: .agents/skills/author-benchmark/SKILL.md
+      line: 135
+      text: >-
+        Run the grader on all controls and save its original JSON receipt. Bind
+        each control to a distinct scalar observation using a JSON Pointer and
+        explicit acceptance and rejection values. The collector reads the saved
+        file
+  - criterion: evals-discriminate
+    revision: 1
+    verdict: pass
+    reason: >-
+      A generic answer would miss this specific requirement. Run independent
+      target-miss, false-green and working controls through the native grader.
+      Preserve the false success and withhold the claim pending independent
+      review.
+    quotes:
+    - path: .agents/skills/author-benchmark/evals/evals.json
+      line: 5
+      text: >-
+        "expected": "Run independent target-miss, false-green and working
+        controls through the native grader. Preserve the false success and
+        withhold the claim pending independent review."
+summary: >-
+  Checked the instructions for a benchmark grader or claim against a
+  shortcut in a concrete prompt. This evaluates the case design, not agent
+  success rates.

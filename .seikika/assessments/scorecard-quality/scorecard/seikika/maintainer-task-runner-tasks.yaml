@@ -1,0 +1,85 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-task-runner-tasks
+rubric: scorecard-quality
+subjectHash: 31614d14e16d
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:03Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Individual task maintenance is one question for the maintainer of Task.
+      The card checks description, portability, naming and the length of the
+      declared command list.
+    quotes:
+    - &id003
+      path: packages/task-runner/fragments/task-runner.yaml
+      line: 213
+      text: 'title: Tasks anyone can find and run'
+    - &id001
+      path: packages/task-runner/fragments/task-runner.yaml
+      line: 234
+      text: "check: entity.runner == 'npm' || entity.description != ''"
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      The card checks description, portability, naming and the length of the
+      declared command list.
+    quotes:
+    - *id001
+    - &id002
+      path: packages/task-runner/fragments/task-runner.yaml
+      line: 342
+      text: "!(entity.nameParts[0] in ['deploy', 'publish', 'release', 'clean']) ||"
+  - criterion: hard-to-game
+    revision: 2
+    verdict: unsure
+    reason: >-
+      One long compound command can still have one list entry. The count
+      bounds the declared list only and cannot establish that the task is
+      simple.
+    quotes:
+    - path: packages/task-runner/fragments/task-runner.yaml
+      line: 275
+      text: 'check: size(entity.commands) <= 3'
+    suggestion: >-
+      Describe the bound as list length only. Exercise a multi-command shell
+      body against the claimed scope.
+    since: 2027-01-01
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For described the proposed repair targets the input to the predicate.
+      Add a one-line description: `description` in mise, a doc comment in a
+      justfile, `desc:` in a Taskfile..
+    quotes:
+    - path: packages/task-runner/fragments/task-runner.yaml
+      line: 237
+      text: 'Add a one-line description: `description` in mise, a doc comment in a'
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      The three-command threshold needs an explicit connection to
+      maintainability.
+    quotes:
+    - path: packages/task-runner/fragments/task-runner.yaml
+      line: 229
+      text: 'levels: [bronze, silver, gold]'
+    - *id002
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The card checks description, portability, naming and the length of the
+      declared command list. The fixture distribution includes bronze 5, gold
+      11, none 2, silver 2. These are fixture results only.
+    quotes: [*id003, *id002]
+summary: >-
+  Individual task maintenance. The three-command threshold needs an
+  explicit connection to maintainability.

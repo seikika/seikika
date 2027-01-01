@@ -1,0 +1,63 @@
+apiVersion: seikika.com/assessment/v1
+entity: skill:.agents/skills/edit-seikika-package
+rubric: skill-quality
+subjectHash: 61c94a661e18
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:37:57Z
+verdicts:
+  - criterion: routes-precisely
+    revision: 1
+    verdict: pass
+    reason: >-
+      The description selects npm manifest changes. The worked instructions
+      narrow the trigger to that context.
+    quotes:
+    - path: .agents/skills/edit-seikika-package/SKILL.md
+      line: 3
+      text: >-
+        description: "Use when editing a Seikika package contract. Check the
+        working tree before recording behavioral verification."
+  - criterion: steps-reach-outcome
+    revision: 1
+    verdict: pass
+    reason: >-
+      Test a working consumer command and a failing mutation. A metadata rule
+      cannot prove the script runs.
+    quotes:
+    - path: .agents/skills/edit-seikika-package/SKILL.md
+      line: 92
+      text: >-
+        2. Run the package command that a consumer or CI will actually invoke.
+        Check its exit status against a healthy checkout and a temporary change
+        that should fail.
+  - criterion: forbids-the-shortcut
+    revision: 1
+    verdict: pass
+    reason: A metadata rule cannot prove the script runs.
+    quotes:
+    - path: .agents/skills/edit-seikika-package/SKILL.md
+      line: 95
+      text: >-
+        For a nested npm package, confirm that the root workspace includes its
+        path before relying on an ancestor lockfile. In a disposable checkout,
+        run the locked install that CI will use. The collector can find a
+        lockfile in
+  - criterion: evals-discriminate
+    revision: 1
+    verdict: pass
+    reason: >-
+      A generic answer would miss this specific requirement. Check root
+      workspace membership and run the CI locked install in a disposable
+      checkout. An ancestor lock alone is inconclusive.
+    quotes:
+    - path: .agents/skills/edit-seikika-package/evals/evals.json
+      line: 5
+      text: >-
+        "expected": "Check root workspace membership and run the CI locked
+        install in a disposable checkout. An ancestor lock alone is
+        inconclusive."
+summary: >-
+  Checked the instructions for npm manifest changes against a shortcut in
+  a concrete prompt. This evaluates the case design, not agent success
+  rates.

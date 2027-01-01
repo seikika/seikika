@@ -1,12 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 87c62a26ad03
+subjectHash: 969df195aec5
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor:
-  kind: agent
-  name: Codex 0.21 release evidence reviewer
-  model: gpt-6
+assessor: {kind: agent, name: Codex, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -25,7 +22,7 @@ contributors:
   - Claude Code production readiness reviewer
   - Claude Code 0.20.0 release assessor
   - Claude Code 0.21.0 release assessor
-at: 2026-12-31T03:34:02Z
+at: 2027-01-01T07:35:59Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -68,17 +65,13 @@ verdicts:
         {
     - path: crates/seikika-api/src/surfaces.rs
       line: 693
-      text: >-
-        async fn a_shared_server_starts_a_surface_that_cannot_read_its_files()
-        {
+      text: async fn a_shared_server_starts_a_surface_that_cannot_read_its_files() {
     - path: crates/seikika-api/src/confine/files.rs
       line: 400
       text: async fn a_connector_keeps_its_own_files_and_not_the_servers() {
     - path: crates/seikika-cli/tests/serve.rs
       line: 137
-      text: >-
-        fn a_signal_while_openfga_starts_leaves_neither_it_nor_its_directory()
-        {
+      text: fn a_signal_while_openfga_starts_leaves_neither_it_nor_its_directory() {
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
@@ -101,8 +94,7 @@ verdicts:
       text: assert!(!confined, "a confined connector signalled a sibling");
     - path: crates/seikika-api/src/connectors.rs
       line: 1786
-      text: >-
-        let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
+      text: let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
     - path: crates/seikika-cli/tests/serve.rs
       line: 130
       text: assert!(!stderr.contains("sibling-key"), "{stderr}");
@@ -133,8 +125,7 @@ verdicts:
       text: '"SEIKIKA_REQUIRE_LANDLOCK is set, but this test cannot run as root"'
     - path: crates/seikika-api/src/confine.rs
       line: 314
-      text: >-
-        eprintln!("skipped: this kernel cannot keep signals inside a domain");
+      text: 'eprintln!("skipped: this kernel cannot keep signals inside a domain");'
     - path: crates/seikika-api/src/confine/files.rs
       line: 281
       text: >-
@@ -144,6 +135,9 @@ verdicts:
       line: 1094
       text: fn without_such_memory_they_are_in_a_private_file_until_dropped() {
 summary: >-
-  Reviewed the 0.21 projection on c98ab763 with #1049 (2566b252), #1026
-  (f666dd6f) and #1051 (406f589b). The tests compare confined and
-  unconstrained access. The evidence is specific to supported Linux hosts.
+  The documented scan receipt does not change the supported Linux
+  isolation boundary. The control still distinguishes the unconstrained
+  peer from a confined child. Reviewed the 0.21 projection on c98ab763
+  with #1049 (2566b252), #1026 (f666dd6f) and #1051 (406f589b). The tests
+  compare confined and unconstrained access. The evidence is specific to
+  supported Linux hosts.

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Run scripts/check-embedded-assets.sh with optional package paths. Requires sha256sum or
+# shasum. Success exits 0. Other failures exit nonzero.
 # Inputs embedded by crates/seikika-api/src/ui.rs and crates/seikika-cli/src/report.rs, and whether
 # their sources changed since they were built. Usage: check-embedded-assets.sh [PACKAGE...]
 # (default: npm/ui npm/report-ui, the packages whose sources to compare).

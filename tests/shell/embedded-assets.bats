@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/embedded-assets.bats from the checkout root with Bash and standard Unix
+# tools. The suite exercises bash, node, npm, pnpm. Exit 0 means every case passed. Inspect the
+# named case on failure.
 
 setup() {
   scripts="$BATS_TEST_DIRNAME/../../scripts"

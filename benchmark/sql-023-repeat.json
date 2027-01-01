@@ -1,0 +1,762 @@
+{
+  "datafusion": {
+    "bytes": 163728160,
+    "catalog": {
+      "median_peak_kib": 82002.0,
+      "median_us": 72231.0,
+      "samples": [
+        {
+          "peak_kib": 83040,
+          "requests": 0,
+          "rows": [
+            {
+              "id": "repository:payments-api",
+              "outcome": "pass",
+              "owner": "group:payments"
+            }
+          ],
+          "us": 68877
+        },
+        {
+          "peak_kib": 76824,
+          "requests": 0,
+          "rows": [
+            {
+              "id": "repository:payments-api",
+              "outcome": "pass",
+              "owner": "group:payments"
+            }
+          ],
+          "us": 105187
+        },
+        {
+          "peak_kib": 81696,
+          "requests": 0,
+          "rows": [
+            {
+              "id": "repository:payments-api",
+              "outcome": "pass",
+              "owner": "group:payments"
+            }
+          ],
+          "us": 62578
+        },
+        {
+          "peak_kib": 83116,
+          "requests": 0,
+          "rows": [
+            {
+              "id": "repository:payments-api",
+              "outcome": "pass",
+              "owner": "group:payments"
+            }
+          ],
+          "us": 84685
+        },
+        {
+          "peak_kib": 81864,
+          "requests": 0,
+          "rows": [
+            {
+              "id": "repository:payments-api",
+              "outcome": "pass",
+              "owner": "group:payments"
+            }
+          ],
+          "us": 86387
+        },
+        {
+          "peak_kib": 81768,
+          "requests": 0,
+          "rows": [
+            {
+              "id": "repository:payments-api",
+              "outcome": "pass",
+              "owner": "group:payments"
+            }
+          ],
+          "us": 35426
+        },
+        {
+          "peak_kib": 82200,
+          "requests": 0,
+          "rows": [
+            {
+              "id": "repository:payments-api",
+              "outcome": "pass",
+              "owner": "group:payments"
+            }
+          ],
+          "us": 41613
+        },
+        {
+          "peak_kib": 82140,
+          "requests": 0,
+          "rows": [
+            {
+              "id": "repository:payments-api",
+              "outcome": "pass",
+              "owner": "group:payments"
+            }
+          ],
+          "us": 75585
+        }
+      ]
+    },
+    "keyed": {
+      "median_peak_kib": 58840.0,
+      "median_us": 40608.0,
+      "samples": [
+        {
+          "peak_kib": 57160,
+          "requests": 1,
+          "rows": [
+            {
+              "health_status": "Healthy",
+              "name": "app42",
+              "sync_status": "Synced"
+            }
+          ],
+          "us": 23401
+        },
+        {
+          "peak_kib": 59884,
+          "requests": 1,
+          "rows": [
+            {
+              "health_status": "Healthy",
+              "name": "app42",
+              "sync_status": "Synced"
+            }
+          ],
+          "us": 56139
+        },
+        {
+          "peak_kib": 58644,
+          "requests": 1,
+          "rows": [
+            {
+              "health_status": "Healthy",
+              "name": "app42",
+              "sync_status": "Synced"
+            }
+          ],
+          "us": 77611
+        },
+        {
+          "peak_kib": 59668,
+          "requests": 1,
+          "rows": [
+            {
+              "health_status": "Healthy",
+              "name": "app42",
+              "sync_status": "Synced"
+            }
+          ],
+          "us": 50736
+        },
+        {
+          "peak_kib": 59036,
+          "requests": 1,
+          "rows": [
+            {
+              "health_status": "Healthy",
+              "name": "app42",
+              "sync_status": "Synced"
+            }
+          ],
+          "us": 15596
+        },
+        {
+          "peak_kib": 59728,
+          "requests": 1,
+          "rows": [
+            {
+              "health_status": "Healthy",
+              "name": "app42",
+              "sync_status": "Synced"
+            }
+          ],
+          "us": 30480
+        },
+        {
+          "peak_kib": 57256,
+          "requests": 1,
+          "rows": [
+            {
+              "health_status": "Healthy",
+              "name": "app42",
+              "sync_status": "Synced"
+            }
+          ],
+          "us": 71266
+        },
+        {
+          "peak_kib": 57496,
+          "requests": 1,
+          "rows": [
+            {
+              "health_status": "Healthy",
+              "name": "app42",
+              "sync_status": "Synced"
+            }
+          ],
+          "us": 13717
+        }
+      ]
+    },
+    "sha256": "154f03e847815a8cd4ebda8da392b8c6547abb7a935d0747f40c28a9db55c179",
+    "startup": {
+      "median_peak_kib": 52514.0,
+      "median_us": 14139.0,
+      "samples": [
+        {
+          "peak_kib": 52640,
+          "requests": 0,
+          "rows": [
+            {
+              "n": 1
+            }
+          ],
+          "us": 28524
+        },
+        {
+          "peak_kib": 45936,
+          "requests": 0,
+          "rows": [
+            {
+              "n": 1
+            }
+          ],
+          "us": 13164
+        },
+        {
+          "peak_kib": 52752,
+          "requests": 0,
+          "rows": [
+            {
+              "n": 1
+            }
+          ],
+          "us": 14270
+        },
+        {
+          "peak_kib": 52992,
+          "requests": 0,
+          "rows": [
+            {
+              "n": 1
+            }
+          ],
+          "us": 11329
+        },
+        {
+          "peak_kib": 50500,
+          "requests": 0,
+          "rows": [
+            {
+              "n": 1
+            }
+          ],
+          "us": 10822
+        },
+        {
+          "peak_kib": 52392,
+          "requests": 0,
+          "rows": [
+            {
+              "n": 1
+            }
+          ],
+          "us": 16548
+        },
+        {
+          "peak_kib": 52564,
+          "requests": 0,
+          "rows": [
+            {
+              "n": 1
+            }
+          ],
+          "us": 14008
+        },
+        {
+          "peak_kib": 52464,
+          "requests": 0,
+          "rows": [
+            {
+              "n": 1
+            }
+          ],
+          "us": 18239
+        }
+      ]
+    },
+    "workspace": {
+      "median_peak_kib": 73620.0,
+      "median_us": 21517.0,
+      "samples": [
+        {
+          "peak_kib": 73604,
+          "requests": 0,
+          "rows": [
+            {
+              "pairs": 10000
+            }
+          ],
+          "us": 25369
+        },
+        {
+          "peak_kib": 73856,
+          "requests": 0,
+          "rows": [
+            {
+              "pairs": 10000
+            }
+          ],
+          "us": 20779
+        },
+        {
+          "peak_kib": 73248,
+          "requests": 0,
+          "rows": [
+            {
+              "pairs": 10000
+            }
+          ],
+          "us": 23198
+        },
+        {
+          "peak_kib": 73444,
+          "requests": 0,
+          "rows": [
+            {
+              "pairs": 10000
+            }
+          ],
+          "us": 21470
+        },
+        {
+          "peak_kib": 73736,
+          "requests": 0,
+          "rows": [
+            {
+              "pairs": 10000
+            }
+          ],
+          "us": 19666
+        },
+        {
+          "peak_kib": 73848,
+          "requests": 0,
+          "rows": [
+            {
+              "pairs": 10000
+            }
+          ],
+          "us": 21564
+        },
+        {
+          "peak_kib": 73636,
+          "requests": 0,
+          "rows": [
+            {
+              "pairs": 10000
+            }
+          ],
+          "us": 18554
+        },
+        {
+          "peak_kib": 73128,
+          "requests": 0,
+          "rows": [
+            {
+              "pairs": 10000
+            }
+          ],
+          "us": 25791
+        }
+      ]
+    }
+  },
+  "sqlite": {
+    "bytes": 77350632,
+    "catalog": {
+      "median_peak_kib": 47486.0,
+      "median_us": 57279.5,
+      "samples": [
+        {
+          "peak_kib": 46840,
+          "requests": 0,
+          "rows": [
+            {
+              "id": "repository:payments-api",
+              "outcome": "pass",
+              "owner": "group:payments"
+            }
+          ],
+          "us": 67124
+        },
+        {
+          "peak_kib": 48008,
+          "requests": 0,
+          "rows": [
+            {
+              "id": "repository:payments-api",
+              "outcome": "pass",
+              "owner": "group:payments"
+            }
+          ],
+          "us": 48084
+        },
+        {
+          "peak_kib": 46720,
+          "requests": 0,
+          "rows": [
+            {
+              "id": "repository:payments-api",
+              "outcome": "pass",
+              "owner": "group:payments"
+            }
+          ],
+          "us": 86726
+        },
+        {
+          "peak_kib": 48012,
+          "requests": 0,
+          "rows": [
+            {
+              "id": "repository:payments-api",
+              "outcome": "pass",
+              "owner": "group:payments"
+            }
+          ],
+          "us": 65851
+        },
+        {
+          "peak_kib": 48140,
+          "requests": 0,
+          "rows": [
+            {
+              "id": "repository:payments-api",
+              "outcome": "pass",
+              "owner": "group:payments"
+            }
+          ],
+          "us": 52628
+        },
+        {
+          "peak_kib": 46964,
+          "requests": 0,
+          "rows": [
+            {
+              "id": "repository:payments-api",
+              "outcome": "pass",
+              "owner": "group:payments"
+            }
+          ],
+          "us": 61931
+        },
+        {
+          "peak_kib": 48240,
+          "requests": 0,
+          "rows": [
+            {
+              "id": "repository:payments-api",
+              "outcome": "pass",
+              "owner": "group:payments"
+            }
+          ],
+          "us": 36190
+        },
+        {
+          "peak_kib": 46584,
+          "requests": 0,
+          "rows": [
+            {
+              "id": "repository:payments-api",
+              "outcome": "pass",
+              "owner": "group:payments"
+            }
+          ],
+          "us": 40811
+        }
+      ]
+    },
+    "keyed": {
+      "median_peak_kib": 26264.0,
+      "median_us": 22755.0,
+      "samples": [
+        {
+          "peak_kib": 26756,
+          "requests": 1,
+          "rows": [
+            {
+              "health_status": "Healthy",
+              "name": "app42",
+              "sync_status": "Synced"
+            }
+          ],
+          "us": 24895
+        },
+        {
+          "peak_kib": 25992,
+          "requests": 1,
+          "rows": [
+            {
+              "health_status": "Healthy",
+              "name": "app42",
+              "sync_status": "Synced"
+            }
+          ],
+          "us": 25656
+        },
+        {
+          "peak_kib": 26556,
+          "requests": 1,
+          "rows": [
+            {
+              "health_status": "Healthy",
+              "name": "app42",
+              "sync_status": "Synced"
+            }
+          ],
+          "us": 52790
+        },
+        {
+          "peak_kib": 25744,
+          "requests": 1,
+          "rows": [
+            {
+              "health_status": "Healthy",
+              "name": "app42",
+              "sync_status": "Synced"
+            }
+          ],
+          "us": 20615
+        },
+        {
+          "peak_kib": 25916,
+          "requests": 1,
+          "rows": [
+            {
+              "health_status": "Healthy",
+              "name": "app42",
+              "sync_status": "Synced"
+            }
+          ],
+          "us": 28669
+        },
+        {
+          "peak_kib": 26764,
+          "requests": 1,
+          "rows": [
+            {
+              "health_status": "Healthy",
+              "name": "app42",
+              "sync_status": "Synced"
+            }
+          ],
+          "us": 15060
+        },
+        {
+          "peak_kib": 26528,
+          "requests": 1,
+          "rows": [
+            {
+              "health_status": "Healthy",
+              "name": "app42",
+              "sync_status": "Synced"
+            }
+          ],
+          "us": 10028
+        },
+        {
+          "peak_kib": 26000,
+          "requests": 1,
+          "rows": [
+            {
+              "health_status": "Healthy",
+              "name": "app42",
+              "sync_status": "Synced"
+            }
+          ],
+          "us": 8612
+        }
+      ]
+    },
+    "sha256": "4f4ac70c60822fca9ba4132009428c4fff8b15ac23fb09076732000e57d906d1",
+    "startup": {
+      "median_peak_kib": 25710.0,
+      "median_us": 11075.5,
+      "samples": [
+        {
+          "peak_kib": 24428,
+          "requests": 0,
+          "rows": [
+            {
+              "n": 1
+            }
+          ],
+          "us": 10443
+        },
+        {
+          "peak_kib": 25548,
+          "requests": 0,
+          "rows": [
+            {
+              "n": 1
+            }
+          ],
+          "us": 11325
+        },
+        {
+          "peak_kib": 26020,
+          "requests": 0,
+          "rows": [
+            {
+              "n": 1
+            }
+          ],
+          "us": 21918
+        },
+        {
+          "peak_kib": 25956,
+          "requests": 0,
+          "rows": [
+            {
+              "n": 1
+            }
+          ],
+          "us": 12843
+        },
+        {
+          "peak_kib": 26236,
+          "requests": 0,
+          "rows": [
+            {
+              "n": 1
+            }
+          ],
+          "us": 10015
+        },
+        {
+          "peak_kib": 25872,
+          "requests": 0,
+          "rows": [
+            {
+              "n": 1
+            }
+          ],
+          "us": 8823
+        },
+        {
+          "peak_kib": 25016,
+          "requests": 0,
+          "rows": [
+            {
+              "n": 1
+            }
+          ],
+          "us": 12070
+        },
+        {
+          "peak_kib": 24884,
+          "requests": 0,
+          "rows": [
+            {
+              "n": 1
+            }
+          ],
+          "us": 10826
+        }
+      ]
+    },
+    "workspace": {
+      "median_peak_kib": 35140.0,
+      "median_us": 31161.5,
+      "samples": [
+        {
+          "peak_kib": 34560,
+          "requests": 0,
+          "rows": [
+            {
+              "pairs": 10000
+            }
+          ],
+          "us": 33088
+        },
+        {
+          "peak_kib": 35272,
+          "requests": 0,
+          "rows": [
+            {
+              "pairs": 10000
+            }
+          ],
+          "us": 29868
+        },
+        {
+          "peak_kib": 35428,
+          "requests": 0,
+          "rows": [
+            {
+              "pairs": 10000
+            }
+          ],
+          "us": 38499
+        },
+        {
+          "peak_kib": 35008,
+          "requests": 0,
+          "rows": [
+            {
+              "pairs": 10000
+            }
+          ],
+          "us": 31258
+        },
+        {
+          "peak_kib": 35340,
+          "requests": 0,
+          "rows": [
+            {
+              "pairs": 10000
+            }
+          ],
+          "us": 32612
+        },
+        {
+          "peak_kib": 34868,
+          "requests": 0,
+          "rows": [
+            {
+              "pairs": 10000
+            }
+          ],
+          "us": 28804
+        },
+        {
+          "peak_kib": 34828,
+          "requests": 0,
+          "rows": [
+            {
+              "pairs": 10000
+            }
+          ],
+          "us": 31065
+        },
+        {
+          "peak_kib": 35608,
+          "requests": 0,
+          "rows": [
+            {
+              "pairs": 10000
+            }
+          ],
+          "us": 28495
+        }
+      ]
+    }
+  }
+}

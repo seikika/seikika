@@ -1,0 +1,89 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/sarif
+rubric: maintainer-package-contract-review
+subjectHash: be676f237d18
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:23Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      tool selects which tool produced findings. The operator supplies a
+      scanner and version. The consumer contract is the SARIF result rather
+      than its implementation.
+    quotes:
+    - &id001
+      path: packages/sarif/seikika-package.yaml
+      line: 52
+      text: 'type: string'
+    - path: packages/sarif/seikika-package.yaml
+      line: 54
+      text: The tool's program name, pinned under `tools:` and checked by `seikika
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds tool to which tool produced findings. Compare that
+      observable across implementations. The two CLIs each evaluated 5
+      assertions with no failures.
+    quotes:
+    - path: packages/sarif/README.md
+      line: 29
+      text: >-
+        - package: github:seikika/seikika/packages/sarif@<tag>   # or a path, or
+        `seikika vendor`
+    - path: packages/sarif/README.md
+      line: 105
+      text: >-
+        Before changing the pin, compare `tool` and which tool produced
+        findings.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The command and version cannot safely be inferred. Suppressed results
+      are excluded unless requested.
+    quotes:
+    - path: packages/sarif/seikika-package.yaml
+      line: 61
+      text: 'default: [--version]'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to SARIF 2.1.0.
+      Compare defaults and results before moving the pin. The two CLIs each
+      evaluated 5 assertions with no failures.
+    quotes:
+    - path: packages/sarif/README.md
+      line: 104
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/sarif/README.md
+      line: 106
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/sarif/README.md
+      line: 110
+      text: >-
+        This check covers SARIF 2.1.0. Verify other provider versions
+        separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for which tool produced
+      findings. An empty finding list alone cannot establish that every file
+      was scanned. Check the expected inventory and suppressions.
+    quotes:
+    - path: packages/sarif/README.md
+      line: 111
+      text: >-
+        An empty finding list alone cannot establish that every file was
+        scanned. Check the expected inventory and suppressions.
+summary: >-
+  Checked sarif against both CLIs. The two CLIs each evaluated 5
+  assertions with no failures.

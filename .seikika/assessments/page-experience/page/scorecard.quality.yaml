@@ -1,0 +1,95 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:scorecard.quality
+rubric: page-experience
+subjectHash: 3aa74c9ed43a
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      I selected Quality on Rust crates. The panel showed two failures and 12
+      of 14 checks passed. No open findings and Passes review were the failed
+      requirements.
+    quotes:
+      - path: npm/report-ui/src/views/StandardViews.vue
+        line: 98
+        text: <h3>Quality of this {{ def.kind }}</h3>
+      - path: npm/report-ui/src/views/StandardReview.vue
+        line: 50
+        text: <p v-if="item.totals.total">{{ item.totals.pass }} of {{ item.totals.total }} checks
+          passed on this definition.</p>
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      After seeing the startup warning I added the group totals. Ten of ten
+      mechanical and two of four review checks agree with the headline. The
+      page flags the shared evidence.
+    quotes:
+      - path: npm/report-ui/src/views/StandardReview.vue
+        line: 58
+        text: '<p v-if="group.shared.length" class="overlap">The {{ group.failed.length }} failed checks
+          in this group cite the same {{ group.shared.length === 1 ? "item" :
+          group.shared.length + " items" }} · {{ group.shared.join(", ") }}</p>'
+      - path: npm/report-ui/src/views/StandardReview.vue
+        line: 72
+        text: <p>{{ review.passed.length }} of {{ review.checks.length }} checks passed
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened Definition from the quality panel and found the twelve rules.
+      The failed checks also name the assessment and the criteria on intent
+      and coverage to revisit.
+    quotes:
+      - path: npm/report-ui/src/views/StandardViews.vue
+        line: 84
+        text: >-
+          <a v-for="key in panels" :key="key" :href="href(key)"
+          :data-standard-tab="key"
+      - path: npm/report-ui/src/views/StandardReview.vue
+        line: 63
+        text: ':href="scopedHref(catalogEntityPath(data,run.id),query.scope)">Read assessment · {{
+          run.label }}{{ run.verdict ? " · " + run.verdict : "" }}{{ run.at ? " · " + run.at :
+          "" }} →</a>'
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      The scorecard quality heading and the explanation of repeated evidence
+      let me tell two failed checks from two independent assessments.
+    quotes:
+      - path: npm/report-ui/src/views/StandardViews.vue
+        line: 98
+        text: <h3>Quality of this {{ def.kind }}</h3>
+      - path: npm/report-ui/src/views/StandardReview.vue
+        line: 58
+        text: '<p v-if="group.shared.length" class="overlap">The {{ group.failed.length }} failed checks
+          in this group cite the same {{ group.shared.length === 1 ? "item" :
+          group.shared.length + " items" }} · {{ group.shared.join(", ") }}</p>'
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I returned from Definition to the quality findings. The Definition link
+      regained focus and the same two failures were still shown.
+    quotes:
+    - path: npm/report-ui/src/views/StandardViews.vue
+      line: 84
+      text: >-
+        <a v-for="key in panels" :key="key" :href="href(key)"
+        :data-standard-tab="key"
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
+summary: >-
+  The scorecard identifies two failed review checks and shows that they
+  point to the same evidence.

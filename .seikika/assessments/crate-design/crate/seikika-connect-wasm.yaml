@@ -1,0 +1,54 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-connect-wasm
+rubric: crate-design
+subjectHash: b67098ee49ff
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:35:19Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Expose the connector simulation in a browser. The crate documentation
+      identifies that boundary and the implementation enters through pub fn
+      call.
+    quotes:
+    - path: crates/seikika-connect-wasm/src/lib.rs
+      line: 1
+      text: >-
+        //! The connector sandbox's engine: `seikika-connect-core` compiled to
+        `wasm32-unknown-unknown`
+    - &id001
+      path: crates/seikika-connect-wasm/src/lib.rs
+      line: 527
+      text: 'pub fn call(input: &[u8]) -> Vec<u8> {'
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: Callers have a documented entry point for this operation.
+    quotes: &id002
+    - *id001
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The byte request is the public seam. Calls into connect-core do not
+      expose a browser framework.
+    quotes: *id002
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      Quarantine must preserve a usable session across delivery and
+      completion. The ABI test exercises both kit and simulation.
+    quotes:
+    - path: crates/seikika-connect-wasm/src/lib.rs
+      line: 706
+      text: fn a_sandbox_session_registers_delivers_quarantines_and_completes() {
+    - path: crates/seikika-connect-wasm/src/lib.rs
+      line: 719
+      text: assert!(reg.get("fatal").is_none(), "{reg}");
+summary: >-
+  Expose the connector simulation in a browser. Reviewed the caller
+  boundary and the assertion for a sandbox session registers.

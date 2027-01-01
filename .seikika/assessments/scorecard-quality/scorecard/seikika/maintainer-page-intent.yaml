@@ -1,0 +1,76 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-page-intent
+rubric: scorecard-quality
+subjectHash: 6d89cbb62395
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:02Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Page intent is one question for the maintainer of UiPage. The route
+      needs an audience, task and alternative. An illustration and a mapped
+      journey require additional links.
+    quotes:
+    - &id004
+      path: .seikika/standards/pages.yaml
+      line: 114
+      text: 'title: Page intent and review readiness'
+    - &id001
+      path: .seikika/standards/pages.yaml
+      line: 131
+      text: >-
+        check: entity.problems.size() == 0 && entity.route != '' && entity.path
+        != ''
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      The route needs an audience, task and alternative. An illustration and a
+      mapped journey require additional links.
+    quotes: &id002
+    - *id001
+    - &id003
+      path: .seikika/standards/pages.yaml
+      line: 163
+      text: 'check: entity.mapped.exists(s, s in entity.stories)'
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      An isolated story without a journey cannot earn mapped. A journey proves
+      linkage only, so usability stays with the page review.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For destination-matched the proposed repair targets the input to the
+      predicate. Give the destination one matching @pageId and retire obsolete
+      declarations..
+    quotes:
+    - path: .seikika/standards/pages.yaml
+      line: 134
+      text: Give the destination one matching @pageId and retire obsolete
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: Declare, illustrate and then map the task to an exercise.
+    quotes:
+    - path: .seikika/standards/pages.yaml
+      line: 118
+      text: 'levels: [declared, illustrated, mapped]'
+    - *id003
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The route needs an audience, task and alternative. An illustration and a
+      mapped journey require additional links. The fixture distribution
+      includes declared 1, illustrated 1, mapped 3, none 5. These are fixture
+      results only.
+    quotes: [*id004, *id003]
+summary: Page intent. Declare, illustrate and then map the task to an exercise.

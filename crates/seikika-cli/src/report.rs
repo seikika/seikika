@@ -1154,7 +1154,8 @@ pub(crate) fn live_inputs_skipping(
     ),
     EvaluationError,
 > {
-    let src = seikika_model::load::load(path).map_err(|e| EvaluationError::at("manifest", e))?;
+    let src = crate::portal::with_schema(|| seikika_model::load::load(path))
+        .map_err(|e| EvaluationError::at("manifest", e))?;
     let manifest =
         crate::portal::manifest_from(&src).map_err(|e| EvaluationError::at("manifest", e))?;
     let skip = skip(&manifest);

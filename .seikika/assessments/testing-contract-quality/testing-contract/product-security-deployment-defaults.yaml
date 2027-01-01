@@ -1,12 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: 0acbb72a4484
+subjectHash: f8fea06c5211
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor:
-  kind: agent
-  name: Codex 0.21 release evidence reviewer
-  model: gpt-6
+assessor: {kind: agent, name: Codex, model: GPT-6}
 contributors:
   - Claude Code 0.21.0 release assessor
   - Codex 0.20 evidence reconciliation
@@ -26,7 +23,7 @@ contributors:
   - Claude Code production readiness reviewer
   - Codex 0.20 startup review
   - Codex 0.21 panel release assessor
-at: 2026-12-31T03:34:02Z
+at: 2027-01-01T07:35:59Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -100,8 +97,7 @@ verdicts:
       text: 'wrong.push(format!("{route}: no method was refused"));'
     - path: crates/seikika-api/tests/anonymous.rs
       line: 159
-      text: >-
-        async fn a_portal_that_takes_only_tokens_names_no_place_to_sign_in() {
+      text: async fn a_portal_that_takes_only_tokens_names_no_place_to_sign_in() {
   - criterion: reliable-execution
     revision: 2
     verdict: pass
@@ -114,8 +110,7 @@ verdicts:
     quotes:
     - path: scripts/security-smoke.py
       line: 104
-      text: >-
-        assert f"0.0.0.0:{port}" in startup, "PORT must bind all interfaces"
+      text: assert f"0.0.0.0:{port}" in startup, "PORT must bind all interfaces"
     - path: scripts/security-smoke.py
       line: 105
       text: '"PORT must default to token authentication"'
@@ -126,6 +121,8 @@ verdicts:
       line: 43
       text: RUN openfga version && test ! -r /usr/local/bin/openfga
 summary: >-
-  Reviewed the 0.21 projection on c98ab763 with #1049 (2566b252), #1026
-  (f666dd6f) and #1051 (406f589b). The anonymous route test now supplies a
-  registered read. Binding and identity checks cover distinct risks.
+  The added release instructions concern dependency triage. The
+  fail-closed startup cases are unchanged. Reviewed the 0.21 projection on
+  c98ab763 with #1049 (2566b252), #1026 (f666dd6f) and #1051 (406f589b).
+  The anonymous route test now supplies a registered read. Binding and
+  identity checks cover distinct risks.

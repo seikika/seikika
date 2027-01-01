@@ -92,3 +92,14 @@ independent verification of customer recovery.
 [Microsoft post-incident report, public mirror](
   https://www.365fanatic.com/wp-content/uploads/2026/11/postincidentreport-mo1550821.pdf
 ) · [Seikika package model](../../docs/design/packages.md)
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `freshness` and the maximum age of service observations.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/sre/tests` and inspect the 6 fixture checks.
+This check covers SRE observation records. Verify other provider versions separately.
+A missing health observation cannot establish availability. Review age and burn independently.

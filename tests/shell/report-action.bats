@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/report-action.bats from the checkout root with Bash and standard Unix
+# tools. Exit 0 means every case passed. Inspect the named case on failure.
 
 setup() {
   report_action="$BATS_TEST_DIRNAME/../../actions/report/run.sh"
@@ -56,4 +58,20 @@ JSON
   [[ "$output" == *"::error title=Ratchet: quality::quality · service:a: tested now fails"* ]]
   grep -Fx 'result=incomplete' "$GITHUB_OUTPUT"
   grep -Fx 'exit-code=1' "$GITHUB_OUTPUT"
+}
+
+@test "invalid action inputs stop before an install, a report or a catalog read" {
+  cd "$BATS_TEST_DIRNAME/../.." || return
+  INPUT_FORMAT=json run bash actions/build-portal/run.sh
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"format must be"* ]]
+  INPUT_ORG=maybe run bash actions/catalog-check/run.sh
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"org"* ]]
+  SEIKIKA_VERSION=1 SEIKIKA_BIN="$BATS_TEST_TMPDIR" run bash actions/setup/run.sh
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"either"* ]]
+  run bash -c 'source actions/lib/portal.sh; prepare_portal test seikika "$1" .' _ "$BATS_TEST_TMPDIR"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"No seikika.yaml"* ]]
 }

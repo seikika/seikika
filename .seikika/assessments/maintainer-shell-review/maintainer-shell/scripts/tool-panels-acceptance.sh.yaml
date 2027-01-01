@@ -1,0 +1,85 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/tool-panels-acceptance.sh
+rubric: maintainer-shell-review
+subjectHash: c04e1ea03e80
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:49:11Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. The stand-ins start in an isolated workspace. Cleanup stops
+      only their recorded process IDs.
+    quotes:
+    - &id001
+      path: scripts/tool-panels-acceptance.sh
+      line: 17
+      text: set -euo pipefail
+    - path: scripts/tool-panels-acceptance.sh
+      line: 28
+      text: for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The stand-ins start in an isolated workspace. Cleanup stops only their
+      recorded process IDs.
+    quotes:
+    - path: scripts/tool-panels-acceptance.sh
+      line: 25
+      text: WORK=$(mktemp -d)
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke tool-panels-acceptance.sh and
+      which setup it requires. Needs cargo, curl and jq. Exits 0 when every
+      check holds; otherwise prints FAIL and the reason.
+    quotes:
+    - path: scripts/tool-panels-acceptance.sh
+      line: 15
+      text: >-
+        # Needs cargo, curl and jq. Exits 0 when every check holds; otherwise
+        prints FAIL and the reason.
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      The integration run reached readiness and exercised stored and live
+      panel reads, missing targets, tool outages and credential checks. The
+      Bats case makes an early server exit fatal even after the port is
+      printed.
+    quotes:
+    - path: tests/shell/self-report.bats
+      line: 189
+      text: >-
+        @test "tool panels restore startup logging and stop when the portal
+        exits before readiness" {
+    - path: scripts/tool-panels-acceptance.sh
+      line: 84
+      text: >-
+        (cd "$WORK/portal" && exec env RUST_LOG=info "$BIN/seikika" serve .
+        --listen 127.0.0.1:0) >"$WORK/serve.log" 2>&1 &
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 234 lines of tool-panels-acceptance.sh for disable
+      directives. None suppress a diagnostic. The maintained file list
+      includes this path in the warning-level check.
+    quotes:
+    - path: scripts/tool-panels-acceptance.sh
+      line: 2
+      text: >-
+        # Tool panels acceptance (docs/design/tool-panels.md): what other tools
+        know about a component, on
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  The stand-ins start in an isolated workspace. Cleanup stops only their
+  recorded process IDs.

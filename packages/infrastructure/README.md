@@ -70,3 +70,14 @@ The optional [OPA destructive-change policy](examples/destructive-change/protect
 - It needs a Seikika that substitutes the package directory token in fragments.
 
 The package ships with passing, failing, missing and out-of-scope cases. From this source checkout run `seikika validate packages/infrastructure/tests` and `seikika test packages/infrastructure/tests`. The [research](../../docs/infrastructure-as-code-research.md) gives the rationale and source comparisons. The [GitLab integration](../../examples/infrastructure/README.md) exercises actual tools and disposable target APIs.
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `maxAge` and stack freshness and inventory identity.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/infrastructure/tests` and inspect the 21 fixture checks.
+This check covers JSON inventory and deployment receipts. Verify other provider versions separately.
+An unbound receipt cannot establish the deployed revision. Compare the protected inventory and observation time.

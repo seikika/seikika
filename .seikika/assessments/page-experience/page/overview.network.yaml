@@ -1,0 +1,114 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:overview.network
+rubric: page-experience
+subjectHash: 15a2a71a1f9e
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      At both widths I could compare 6,701 Reviewed file to Language
+      connections with 940 Doc to Command connections on the first screen.
+    quotes:
+    - path: npm/report-ui/src/views/RelationshipPaths.vue
+      line: 49
+      text: >-
+        <p>Choose a relationship to see which items connect. Counts cover
+        published connections. A failed check belongs to the item shown. It may
+        be unrelated to the connection.</p>
+    - path: npm/report-ui/src/views/RelationshipPaths.vue
+      line: 52
+      text: >-
+        <a v-for="g in groups" :key="key(g)"
+        :href="hrefTo('overview?view=network&edge=' +
+        encodeURIComponent(key(g)))"
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the startup warning, the group count and the filtered count.
+      The page scoped its counts to published connections and gave the number
+      matching the item search separately.
+    quotes:
+      - path: npm/report-ui/src/views/RelationshipPaths.vue
+        line: 49
+        text: >-
+          <p>Choose a relationship to see which items connect. Counts cover
+          published connections. A failed check belongs to the item shown. It may
+          be unrelated to the connection.</p>
+      - path: npm/report-ui/src/views/RelationshipPaths.vue
+        line: 62
+        text: <p role="status">{{ rows.length }} of {{ group.pairs.size }} connections</p>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I selected Reviewed file to Language and then followed
+      charts/seikika/Chart.yaml from the filtered endpoints. Its record opened
+      under the filename. Trace connections offered the other endpoint’s map.
+    quotes:
+      - path: npm/report-ui/src/views/RelationshipPaths.vue
+        line: 52
+        text: >-
+          <a v-for="g in groups" :key="key(g)"
+          :href="hrefTo('overview?view=network&edge=' +
+          encodeURIComponent(key(g)))"
+      - path: npm/report-ui/src/views/RelationshipPaths.vue
+        line: 64
+        text: <div><a :href="hrefTo(catalogEntityPath(data,a))">{{ name(a) }}</a><small v-if="name(a)
+          !== a">{{ a }}</small>
+      - path: npm/report-ui/src/views/RelationshipPaths.vue
+        line: 69
+        text: <a :href="entityMapHref(b, undefined, a)">Trace connections</a>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read “A failed check belongs to the item shown”. This made clear why
+      seeing a failed check beside an endpoint did not establish a broken
+      relationship.
+    quotes:
+      - path: npm/report-ui/src/views/RelationshipPaths.vue
+        line: 49
+        text: >-
+          <p>Choose a relationship to see which items connect. Counts cover
+          published connections. A failed check belongs to the item shown. It may
+          be unrelated to the connection.</p>
+      - path: npm/report-ui/src/views/RelationshipPaths.vue
+        line: 65
+        text: <small v-if="failures.has(a)">{{ failures.get(a) }} failed checks</small></div>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I searched for seikika under Reviewed file to Language and followed
+      Chart.yaml with Enter. During the partial read I used Back. Both widths
+      now retained seikika and restored focus on the file link.
+    quotes:
+    - path: npm/report-ui/src/views/RelationshipPaths.vue
+      line: 21
+      text: >-
+        const search = useListQuery(() => ({ mode: "overview", query:
+        props.filter ? { q: props.filter } : {} }));
+    - path: npm/report-ui/src/views/RelationshipPaths.vue
+      line: 61
+      text: >-
+        <input v-model.trim="search" type="search" aria-label="Find either item"
+        placeholder="Find either item" @input="limit=24" />
+    - path: npm/report-ui/src/lib/list-layout.ts
+      line: 41
+      text: 'replaceRoute(path + (params.size ? "?" + params : ""));'
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
+summary: >-
+  The relationship search now keeps the selected file and query when the
+  reader returns from its record.

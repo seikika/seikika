@@ -1,0 +1,63 @@
+apiVersion: seikika.com/assessment/v1
+entity: skill:.agents/skills/edit-seikika-shell
+rubric: skill-quality
+subjectHash: fd6ad96a7aa9
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:37:57Z
+verdicts:
+  - criterion: routes-precisely
+    revision: 1
+    verdict: pass
+    reason: >-
+      The description selects maintained scripts and Bats suites. The worked
+      instructions narrow the trigger to that context.
+    quotes:
+    - path: .agents/skills/edit-seikika-shell/SKILL.md
+      line: 3
+      text: >-
+        description: "Use when writing or reviewing a maintained shell script or
+        Bats suite in Seikika. Check the working tree with ShellCheck, shfmt and
+        Bats, then review the change against the shell review rubric."
+  - criterion: steps-reach-outcome
+    revision: 1
+    verdict: pass
+    reason: >-
+      The workflow pairs linting with testing failed prerequisites. A broad
+      suppression is ruled out.
+    quotes:
+    - path: .agents/skills/edit-seikika-shell/SKILL.md
+      line: 68
+      text: >-
+        2. Add or change a Bats case for each bug fix or change to behaviour a
+        caller
+  - criterion: forbids-the-shortcut
+    revision: 1
+    verdict: pass
+    reason: A broad suppression is ruled out.
+    quotes:
+    - path: .agents/skills/edit-seikika-shell/SKILL.md
+      line: 56
+      text: >-
+        - **justified-suppressions**. Is every ShellCheck suppression narrow and
+        explained? A `# shellcheck disable=` directive sits on the line or
+        function that needs it, names the codes it disables and says why the
+        code is saf
+  - criterion: evals-discriminate
+    revision: 1
+    verdict: pass
+    reason: >-
+      A generic answer would miss this specific requirement. Require a Bats
+      case under a temporary directory with a failing stub and assert both
+      caller status and the absence of publication.
+    quotes:
+    - path: .agents/skills/edit-seikika-shell/evals/evals.json
+      line: 5
+      text: >-
+        "expected": "Require a Bats case under a temporary directory with a
+        failing stub and assert both caller status and the absence of
+        publication."
+summary: >-
+  Checked the instructions for maintained scripts and Bats suites against
+  a shortcut in a concrete prompt. This evaluates the case design, not
+  agent success rates.

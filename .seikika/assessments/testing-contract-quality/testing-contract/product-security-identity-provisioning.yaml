@@ -1,0 +1,45 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:product-security-identity-provisioning
+rubric: testing-contract-quality
+subjectHash: e3ecad63c614
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T07:35:59Z
+verdicts:
+  - criterion: risk-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      The tests separate a local demo from a shared listener and check missing
+      credentials across request methods. Shared blank credentials are
+      rejected.
+    quotes:
+    - &id002
+      path: crates/seikika-connector-scim/src/tests.rs
+      line: 172
+      text: fn only_an_explicit_loopback_demo_can_omit_provisioning_credentials() {
+    - &id001
+      path: crates/seikika-connector-scim/src/tests.rs
+      line: 218
+      text: assert_eq!(status, 401, "{method} {path}");
+  - criterion: meaningful-oracles
+    revision: 2
+    verdict: pass
+    reason: >-
+      A concrete HTTP 401 is required for denied methods. Token comparison
+      also distinguishes the enrolled bearer from other inputs.
+    quotes: [*id001]
+  - criterion: reliable-execution
+    revision: 2
+    verdict: pass
+    reason: >-
+      The real listener configuration and request handling are exercised
+      against a disposable directory. An external provider is unnecessary to
+      test rejection before directory access.
+    quotes: [*id002]
+summary: >-
+  The release comparison adds no exception to the loopback-only
+  provisioning rule. The authentication and identity tests still exercise
+  that boundary. The tests separate a local demo from a shared listener
+  and check missing credentials across request methods. Shared blank
+  credentials are rejected.

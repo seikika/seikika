@@ -1,0 +1,19 @@
+{
+  "command": [
+    "steampipe",
+    "query",
+    "SELECT 'fixture' AS id, 1 AS healthy",
+    "--output",
+    "json"
+  ],
+  "env": [
+    "HOME",
+    "STEAMPIPE_INSTALL_DIR",
+    "STEAMPIPE_UPDATE_CHECK",
+    "STEAMPIPE_TELEMETRY"
+  ],
+  "columns": {
+    "id": "text",
+    "healthy": "integer"
+  }
+}

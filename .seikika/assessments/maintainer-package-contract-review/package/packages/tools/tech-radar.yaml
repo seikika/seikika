@@ -1,0 +1,84 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/tools/tech-radar
+rubric: maintainer-package-contract-review
+subjectHash: a7332c121358
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:24Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      url selects the technology radar entries. A feed URL identifies the
+      public data source. Consumers do not specify the parser.
+    quotes:
+    - &id001
+      path: packages/tools/tech-radar/seikika-package.yaml
+      line: 9
+      text: 'type: string'
+    - path: packages/tools/tech-radar/seikika-package.yaml
+      line: 11
+      text: The address of the JSON file, such as
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds url to the technology radar entries. Compare that
+      observable across implementations. The two CLIs each evaluated 4
+      assertions with no failures.
+    quotes:
+    - path: packages/tools/tech-radar/README.md
+      line: 13
+      text: '- package: github:seikika/seikika/packages/tools/tech-radar@REVISION'
+    - path: packages/tools/tech-radar/README.md
+      line: 29
+      text: Before changing the pin, compare `url` and the technology radar entries.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The operator selects the feed. An invented endpoint would silently
+      switch the policy source.
+    quotes:
+    - path: packages/tools/tech-radar/seikika-package.yaml
+      line: 15
+      text: 'default: {none: true}'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to Backstage
+      Tech Radar sample format. Compare defaults and results before moving the
+      pin. The two CLIs each evaluated 4 assertions with no failures.
+    quotes:
+    - path: packages/tools/tech-radar/README.md
+      line: 28
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/tools/tech-radar/README.md
+      line: 30
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/tools/tech-radar/README.md
+      line: 34
+      text: >-
+        This check covers Backstage Tech Radar sample format. Verify other
+        provider versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for the technology radar
+      entries. An omitted technology has no recorded recommendation. Verify
+      the source file before inferring a policy.
+    quotes:
+    - path: packages/tools/tech-radar/README.md
+      line: 35
+      text: >-
+        An omitted technology has no recorded recommendation. Verify the source
+        file before inferring a policy.
+summary: >-
+  Checked tech-radar against both CLIs. The two CLIs each evaluated 4
+  assertions with no failures.

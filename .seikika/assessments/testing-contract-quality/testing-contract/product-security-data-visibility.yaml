@@ -1,0 +1,51 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:product-security-data-visibility
+rubric: testing-contract-quality
+subjectHash: b2cb7954b329
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T07:35:59Z
+verdicts:
+  - criterion: risk-coverage
+    revision: 1
+    verdict: unsure
+    reason: >-
+      The tests cover field restrictions, run summaries and templated HTTP
+      routes. I could not trace persisted diagnostic redaction to a direct
+      assertion in the linked cases.
+    quotes:
+    - &id002
+      path: crates/seikika-serve/tests/authz.rs
+      line: 2407
+      text: >-
+        async fn
+        a_facet_on_a_panel_or_on_a_field_it_reads_withholds_its_records() {
+    - &id001
+      path: crates/seikika-api/src/actions/storage.rs
+      line: 449
+      text: fn ordinary_viewers_receive_only_run_summary_fields() {
+    suggestion: >-
+      Store a diagnostic containing a synthetic secret. Verify public errors
+      and retained diagnostics exclude that value, even after a restart.
+    since: 2027-01-01
+  - criterion: meaningful-oracles
+    revision: 2
+    verdict: pass
+    reason: >-
+      A less privileged caller must receive a summary and lose restricted
+      fields. A full run returned to that caller exposes the mistake
+      independently of handler status.
+    quotes: [*id001]
+  - criterion: reliable-execution
+    revision: 2
+    verdict: pass
+    reason: >-
+      The portal cases exercise request authorization. The storage case
+      independently examines the summary crossing the viewer boundary.
+    quotes: [*id002]
+summary: >-
+  Advisory digests do not exercise the permissions of a snapshot reader.
+  The existing evidence for restricted run fields and the remaining
+  coverage gap still apply. The tests cover field restrictions, run
+  summaries and templated HTTP routes. I could not trace persisted
+  diagnostic redaction to a direct assertion in the linked cases.

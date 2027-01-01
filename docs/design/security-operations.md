@@ -11,7 +11,8 @@ The workflow security campaign uses those offline results.
 
 [Security monitoring](../../.github/workflows/security-monitoring.yml) runs weekly
 on `main` and supports manual runs. OSV-Scanner checks the root Cargo lockfile and
-tracked npm and pnpm lockfiles outside archived experiments. Authenticated zizmor
+tracked npm and pnpm lockfiles outside archived experiments. The same job
+checks Cargo.lock against the pinned RustSec export. Authenticated zizmor
 checks the same workflow and action directories for known-vulnerable action
 references. Each job fails when the tool fails or reports an in-scope finding.
 The jobs use current advisories, so their findings can change between commits.
@@ -63,6 +64,15 @@ path alone cannot establish a behavioral guarantee. Compare live OSV and the
 pinned RustSec results, triage credential scanner matches privately, and
 record deployment-only evidence for TLS, identity-provider configuration,
 private volumes and edge caching in the operator's release record.
+
+Run Security monitoring on the candidate revision. Attach the job summary
+to the release record. Check the commit, scan time, scanner version, database
+digest, lockfile digests and both outcomes. The pinned database covers
+Cargo only. The live service exposes a point-in-time result and may change
+between runs. If a scan fails, hold the release. Record each advisory ID,
+affected package, owner, decision and remediation link. Rerun on the
+corrected revision and retain both summaries. Changing an input during
+the comparison invalidates it.
 
 | Review area | Maintainer work |
 |---|---|

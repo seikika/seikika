@@ -1,0 +1,65 @@
+apiVersion: seikika.com/assessment/v1
+entity: skill:plugins/seikika-repository/skills/seikika-repository-workflow
+rubric: skill-quality
+subjectHash: 9024a6b0e129
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T07:21:29Z
+verdicts:
+  - criterion: routes-precisely
+    revision: 1
+    verdict: pass
+    reason: >-
+      The description selects repository preflight and hooks. The worked
+      instructions narrow the trigger to that context.
+    quotes:
+    - path: plugins/seikika-repository/skills/seikika-repository-workflow/SKILL.md
+      line: 4
+      text: >-
+        Use a repository's Seikika standards before editing, committing, pushing
+        or
+  - criterion: steps-reach-outcome
+    revision: 1
+    verdict: pass
+    reason: >-
+      Resolve preflight for each scope and compare the branch tip with the
+      committed baseline. A failed comparison cannot justify replacing policy.
+    quotes:
+    - path: plugins/seikika-repository/skills/seikika-repository-workflow/SKILL.md
+      line: 38
+      text: >-
+        6. Before pushing, use the repository's existing hook or run the pre-PR
+        plan and baseline
+  - criterion: forbids-the-shortcut
+    revision: 1
+    verdict: pass
+    reason: A failed comparison cannot justify replacing policy.
+    quotes:
+    - path: plugins/seikika-repository/skills/seikika-repository-workflow/SKILL.md
+      line: 53
+      text: >-
+        Use the committed baseline to diagnose a regression. Save a new baseline
+        only for a policy
+  - criterion: evals-discriminate
+    revision: 1
+    verdict: pass
+    reason: >-
+      A generic answer would miss this specific requirement. Compare the
+      branch tip using the pre-PR plan and diagnose against the committed
+      baseline. Do not save a new baseline to erase a regression.
+    quotes:
+    - path: plugins/seikika-repository/skills/seikika-repository-workflow/evals/evals.json
+      line: 5
+      text: >-
+        "expected": "Compare the branch tip using the pre-PR plan and diagnose
+        against the committed baseline. Do not save a new baseline to erase a
+        regression."
+    - path: tests/shell/repository-workflow.bats
+      line: 39
+      text: >-
+        @test "pre-push checks multiple branch tips from their committed trees"
+        {
+summary: >-
+  The hook templates and the three evaluation prompts still cover
+  repository preflight, hook setup and blocked pushes. License terms moved
+  to the plugin root. The hook tests exercise the actual templates.

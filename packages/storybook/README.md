@@ -32,3 +32,14 @@ See [migration and provenance](../../docs/reference/workspace-connector.md#upgra
 
 Live Storybook / Playwright execution is left to app CI; this scorecard
 only reads static config and workflow text.
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `requireA11yAddon` and whether the catalog needs accessibility checks.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/storybook/tests` and inspect the 2 fixture checks.
+This check covers Storybook configuration. Verify other provider versions separately.
+Installing the addon cannot establish accessible interactions. Test rendered stories with a keyboard.

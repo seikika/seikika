@@ -1,0 +1,86 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/file-size
+rubric: maintainer-package-contract-review
+subjectHash: 6ca3d9a6d476
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:22Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      limit selects violations by file. The limit is a line count and the file
+      globs select the population.
+    quotes:
+    - &id001
+      path: packages/file-size/seikika-package.yaml
+      line: 67
+      text: 'type: integer'
+    - path: packages/file-size/seikika-package.yaml
+      line: 69
+      text: A file with more lines than this is a violation. Required, so there is
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds limit to violations by file. Compare that observable
+      across implementations. The two CLIs each evaluated 6 assertions with no
+      failures.
+    quotes:
+    - path: packages/file-size/README.md
+      line: 35
+      text: >-
+        - package: github:seikika/seikika/packages/file-size@<tag>   # or a
+        relative path
+    - path: packages/file-size/README.md
+      line: 150
+      text: Before changing the pin, compare `limit` and violations by file.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      Neither a language-specific ceiling nor a source tree can be inferred
+      for all consumers. The caller chooses both.
+    quotes:
+    - path: packages/file-size/seikika-package.yaml
+      line: 74
+      text: 'default: >-'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to Git-tracked
+      files. Compare defaults and results before moving the pin. The two CLIs
+      each evaluated 6 assertions with no failures.
+    quotes:
+    - path: packages/file-size/README.md
+      line: 149
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/file-size/README.md
+      line: 151
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/file-size/README.md
+      line: 155
+      text: >-
+        This check covers Git-tracked files. Verify other provider versions
+        separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for violations by file. An
+      excluded file can exceed the limit. Compare measured paths with the
+      intended inventory.
+    quotes:
+    - path: packages/file-size/README.md
+      line: 156
+      text: >-
+        An excluded file can exceed the limit. Compare measured paths with the
+        intended inventory.
+summary: >-
+  Checked file-size against both CLIs. The two CLIs each evaluated 6
+  assertions with no failures.

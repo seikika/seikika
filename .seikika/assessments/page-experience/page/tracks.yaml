@@ -1,0 +1,110 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:tracks
+rubric: page-experience
+subjectHash: 4fab49df73d9
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: I opened Tracks at 390 and 1280 and saw Operator experience first. Its average was 51%
+      across six scorecards and eight entities were still at none.
+    quotes:
+      - path: npm/report-ui/src/views/TracksView.vue
+        line: 61
+        text: '<div class="head"><h2>{{ meta ? "Meta-standard tracks" : "Tracks" }}</h2><span
+          v-if="view.all.length" class="sub">Lowest share at the top level first</span></div>'
+      - path: npm/report-ui/src/views/TracksView.vue
+        line: 62
+        text: '<p class="lede">A track is a long-running line of work: the scorecards that measure it
+          and the campaigns that push on it. Its goal is every entity at the top level.<template
+          v-if="view.other">{{ " " }}<a :href="hrefTo(otherLink)">{{ plural(view.other, meta ?
+          "track rates" : "meta-standard track rates", meta ? "tracks rate" : "meta-standard
+          tracks rate") + (meta ? " the work →" : " the standards themselves →")
+          }}</a></template></p>'
+      - path: npm/report-ui/src/views/TracksView.vue
+        line: 67
+        text: "<div class=\"tracks\"><TrackCard v-for=\"t in view.plain\" :key=\"t.name\" :data=\"data\"
+          :track=\"t\" :flag=\"t.name === view.furthest ? 'Furthest from goal' : null\"
+          /></div>"
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: I saw the partial read warning and counted seven work tracks plus one track for the
+      standards themselves. I checked the local programs separately from the cross-portal
+      catalog.
+    quotes:
+      - path: npm/report-ui/src/views/TracksView.vue
+        line: 61
+        text: '<div class="head"><h2>{{ meta ? "Meta-standard tracks" : "Tracks" }}</h2><span
+          v-if="view.all.length" class="sub">Lowest share at the top level first</span></div>'
+      - path: npm/report-ui/src/views/TracksView.vue
+        line: 64
+        text: <CollectionView v-else v-model:layout="layout" v-model:query="query" noun="tracks"
+          :shown="view.shown.length" :total="view.all.length" search-label="Search tracks">
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: I opened Operator experience by keyboard and pointer. Filtering for maintainer also led
+      to Against Backstage in the separate comparison group.
+    quotes:
+      - path: npm/report-ui/src/views/TracksView.vue
+        line: 67
+        text: "<div class=\"tracks\"><TrackCard v-for=\"t in view.plain\" :key=\"t.name\" :data=\"data\"
+          :track=\"t\" :flag=\"t.name === view.furthest ? 'Furthest from goal' : null\"
+          /></div>"
+      - path: npm/report-ui/src/views/TracksView.vue
+        line: 71
+        text: "<div class=\"tracks\"><TrackCard v-for=\"t in view.rival\" :key=\"t.name\" :data=\"data\"
+          :track=\"t\" :flag=\"t.name === view.furthest ? 'Furthest from goal' : null\"
+          /></div>"
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: I read the explanation of a long-running line of work. The separate explanation of a
+      comparison ring made clear that it counted factors where a product leads.
+    quotes:
+      - path: npm/report-ui/src/views/TracksView.vue
+        line: 62
+        text: '<p class="lede">A track is a long-running line of work: the scorecards that measure it
+          and the campaigns that push on it. Its goal is every entity at the top level.<template
+          v-if="view.other">{{ " " }}<a :href="hrefTo(otherLink)">{{ plural(view.other, meta ?
+          "track rates" : "meta-standard track rates", meta ? "tracks rate" : "meta-standard
+          tracks rate") + (meta ? " the work →" : " the standards themselves →")
+          }}</a></template></p>'
+      - path: npm/report-ui/src/views/TracksView.vue
+        line: 70
+        text: <p class="lede">Its ring counts the factors where the product leads its rival, so it
+          stands outside the order above.</p>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: I typed maintainer, opened Against Backstage by keyboard and used Back during an
+      incomplete read. At both widths the revised page restored the matching track with keyboard
+      focus and retained maintainer.
+    quotes:
+      - path: npm/report-ui/src/views/TracksView.vue
+        line: 37
+        text: const query = useListQuery(() => props.route);
+      - path: npm/report-ui/src/views/TracksView.vue
+        line: 64
+        text: <CollectionView v-else v-model:layout="layout" v-model:query="query" noun="tracks"
+          :shown="view.shown.length" :total="view.all.length" search-label="Search tracks">
+      - path: npm/report-ui/src/lib/list-layout.ts
+        line: 41
+        text: 'replaceRoute(path + (params.size ? "?" + params : ""));'
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: The track ordering identifies a weak area and the filtered list now restores the
+  selected program.

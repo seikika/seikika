@@ -1,0 +1,59 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-org
+rubric: crate-design
+subjectHash: d87d949fa1c7
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:35:20Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Model organization-wide federation. The crate documentation identifies
+      that boundary and the implementation enters through pub fn
+      evaluate_text.
+    quotes:
+    - path: crates/seikika-org/src/lib.rs
+      line: 1
+      text: >-
+        //! Organization scenarios (docs/design/enterprise-federation.md §5):
+        build every portal an
+    - &id001
+      path: crates/seikika-org/src/lib.rs
+      line: 30
+      text: 'pub fn evaluate_text(text: &str) -> Value {'
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed an external caller into this API. The browser wrapper calls
+      the two text entry points.
+    quotes: &id002
+    - *id001
+    - path: crates/seikika-org-wasm/src/lib.rs
+      line: 28
+      text: serde_json::to_vec(&seikika_org::evaluate_text(&text)).unwrap_or_default()
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The browser wrapper calls the two text entry points. Scenario
+      construction does not impose a graph library on it.
+    quotes: *id002
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      Reachability is checked across all three-peer graphs. A dropped member
+      is tested separately for accidental resurrection.
+    quotes:
+    - path: crates/seikika-org/src/peers/tests.rs
+      line: 90
+      text: fn lean_paths_match_every_three_peer_graph() {
+    - path: crates/seikika-org/src/peers/tests.rs
+      line: 97
+      text: assert!(a != b && links.contains_key(b));
+summary: >-
+  Model organization-wide federation. Reviewed the caller boundary and the
+  assertion for lean paths match every.

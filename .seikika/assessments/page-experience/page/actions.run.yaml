@@ -1,0 +1,93 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:actions.run
+rubric: page-experience
+subjectHash: c1fe5bbebd20
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: unsure
+    reason: >-
+      At both widths I requested run 1. I could see that it was unavailable,
+      but could not inspect an actual request, approval or result.
+    quotes:
+      - path: npm/report-ui/src/ActionRunView.vue
+        line: 141
+        text: >-
+          throw new Error(status === 404 ? "This run is unavailable to your
+          account or no longer exists." : data?.detail || "Could not load action
+          runs.");
+      - path: npm/report-ui/src/ActionRunView.vue
+        line: 268
+        text: "<header class=\"action-heading\"><h2 id=\"action-run-heading\">{{ runId ? actionTitle :
+          'Run history' }}</h2>"
+    suggestion: >-
+      Use a visible request with recorded approval and verification to check
+      the first screen.
+    since: 2027-01-01
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I compared the startup warning with the response for run 1. It said the
+      run may be absent or inaccessible, consistent with the empty visible
+      history.
+    quotes:
+      - path: npm/report-ui/src/ActionRunView.vue
+        line: 141
+        text: >-
+          throw new Error(status === 404 ? "This run is unavailable to your
+          account or no longer exists." : data?.detail || "Could not load action
+          runs.");
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed Run history to check which requests were visible and could
+      retry the specific request with Refresh run.
+    quotes:
+      - path: npm/report-ui/src/ActionRunView.vue
+        line: 267
+        text: <a v-if="runId" :href="historyHref">Run history</a></nav>
+      - path: npm/report-ui/src/ActionRunView.vue
+        line: 269
+        text: "<button type=\"button\" :aria-disabled=\"loading || deciding\" @click=\"!loading &&
+          !deciding && load()\">Refresh {{ runId ? 'run' : 'history' }}</button>"
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read “unavailable to your account or no longer exists”. The text
+      spelled out the two possibilities without an HTTP code.
+    quotes:
+    - path: npm/report-ui/src/ActionRunView.vue
+      line: 141
+      text: >-
+        throw new Error(status === 404 ? "This run is unavailable to your
+        account or no longer exists." : data?.detail || "Could not load action
+        runs.");
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I retried with Enter while sources were incomplete. In the revised build
+      the Refresh run button kept focus after the message returned. Back from
+      history selected the same link.
+    quotes:
+      - path: npm/report-ui/src/ActionRunView.vue
+        line: 269
+        text: "<button type=\"button\" :aria-disabled=\"loading || deciding\" @click=\"!loading &&
+          !deciding && load()\">Refresh {{ runId ? 'run' : 'history' }}</button>"
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: >-
+  An inaccessible request has an explicit message and a safe retry. No
+  approval or verification record was available to inspect.

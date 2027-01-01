@@ -1,0 +1,55 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-action-playground
+rubric: crate-design
+subjectHash: bc4de75ff53f
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:35:19Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Host disposable action runs. The crate documentation identifies that
+      boundary and the implementation enters through step.
+    quotes:
+    - path: crates/seikika-action-playground/src/lib.rs
+      line: 1
+      text: >-
+        //! In-memory host for the production Run. World changes and executor
+        calls use disposable fixtures.
+    - &id001
+      path: crates/seikika-action-playground/src/lib.rs
+      line: 585
+      text: pub extern "C" fn step() -> u64 {
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: Callers have a documented entry point for this operation.
+    quotes: &id002
+    - *id001
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The browser passes an input buffer through the step export. Production
+      state transitions stay in the lifecycle library.
+    quotes: *id002
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      Refusing approval must end the run without advancing the deployment
+      report.
+    quotes:
+    - path: npm/report-ui/scripts/action-playground.mjs
+      line: 69
+      text: >-
+        assert.match(await frame.locator('#journal').innerText(),
+        /approval_refused .*approved .*failed/);
+    - path: npm/report-ui/scripts/action-playground.mjs
+      line: 71
+      text: assert.equal(await fact('Latest deployment report'), 'v40');
+summary: >-
+  Host disposable action runs. Reviewed the caller boundary and the
+  assertion for approval refused.

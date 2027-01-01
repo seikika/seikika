@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/organization.bats from the checkout root with Bash and standard Unix
+# tools. The suite exercises node, python3. Exit 0 means every case passed. Inspect the named
+# case on failure.
 
 setup() {
   script="$BATS_TEST_DIRNAME/../../examples/github-org-federation/publication.mjs"

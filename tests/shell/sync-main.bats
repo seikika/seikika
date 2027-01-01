@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/sync-main.bats from the checkout root with Bash and standard Unix tools.
+# The suite exercises cargo, git, python3, sed. Exit 0 means every case passed. Inspect the
+# named case on failure.
 
 setup() {
   repo="$BATS_TEST_DIRNAME/../.."

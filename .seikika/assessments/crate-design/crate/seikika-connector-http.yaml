@@ -1,0 +1,55 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-connector-http
+rubric: crate-design
+subjectHash: f72d36f15a52
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:35:20Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Map configured REST reads to records. The crate documentation identifies
+      that boundary and the implementation enters through fn main.
+    quotes:
+    - path: crates/seikika-connector-http/src/main.rs
+      line: 1
+      text: >-
+        //! Read any JSON REST API from settings. It only reads: every request
+        is a `GET`.
+    - &id001
+      path: crates/seikika-connector-http/src/main.rs
+      line: 132
+      text: async fn main() {
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The program is invoked across a process boundary. Internal modules are
+      not required by consumers.
+    quotes: &id002
+    - *id001
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      HTTP is the input protocol. Callers configure it without constructing a
+      client.
+    quotes: *id002
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      Credentials must stay at the initial host. Separate pagination checks
+      include empty intermediate pages.
+    quotes:
+    - path: crates/seikika-connector-http/tests/connector.rs
+      line: 280
+      text: async fn the_credential_goes_to_no_other_host() {
+    - path: crates/seikika-connector-http/tests/connector.rs
+      line: 293
+      text: assert!(failure(&msgs).contains("another host"));
+summary: >-
+  Map configured REST reads to records. Reviewed the caller boundary and
+  the assertion for the credential goes to no other host.

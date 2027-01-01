@@ -1,0 +1,77 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-task-runner
+rubric: scorecard-quality
+subjectHash: a98d08fbc737
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:03Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Task runner configuration is one question for the maintainer of
+      TaskRunner. Validation and pinning precede checks on delegation, CI
+      commands and documentation.
+    quotes:
+    - &id004
+      path: packages/task-runner/fragments/task-runner.yaml
+      line: 353
+      text: 'title: One front door for tasks'
+    - &id001
+      path: packages/task-runner/fragments/task-runner.yaml
+      line: 373
+      text: 'check: entity.validateErrors == 0'
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      Validation and pinning precede checks on delegation, CI commands and
+      documentation.
+    quotes: &id002
+    - *id001
+    - &id003
+      path: packages/task-runner/fragments/task-runner.yaml
+      line: 479
+      text: 'check: size(entity.unignoredCaches) == 0'
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      A plausible task list still leaves a CI step that duplicates a check. A
+      dangling documented command remains observable after validation.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For config-valid the proposed repair targets the input to the predicate.
+      Run the runner's validation (mise tasks validate, just --dump, task
+      --list-all) and fix each error it reports..
+    quotes:
+    - path: packages/task-runner/fragments/task-runner.yaml
+      line: 379
+      text: Run the runner's validation (mise tasks validate, just --dump, task
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      Usability starts with a runnable configuration. Consolidation requires
+      independent checks.
+    quotes:
+    - path: packages/task-runner/fragments/task-runner.yaml
+      line: 369
+      text: 'levels: [bronze, silver, gold]'
+    - *id003
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Validation and pinning precede checks on delegation, CI commands and
+      documentation. The fixture distribution includes bronze 1, gold 1, none
+      8, silver 1. These are fixture results only.
+    quotes: [*id004, *id003]
+summary: >-
+  Task runner configuration. Usability starts with a runnable
+  configuration. Consolidation requires independent checks.

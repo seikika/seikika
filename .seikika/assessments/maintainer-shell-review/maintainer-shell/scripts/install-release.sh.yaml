@@ -1,0 +1,82 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/install-release.sh
+rubric: maintainer-shell-review
+subjectHash: d6a38a5ca475
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:05Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. An explicit destination overrides the home fallback and the
+      installer verifies the archive in temporary storage.
+    quotes:
+    - &id001
+      path: scripts/install-release.sh
+      line: 16
+      text: set -euo pipefail
+    - path: scripts/install-release.sh
+      line: 2
+      text: >-
+        # Install with SEIKIKA_VERSION and optional SEIKIKA_BIN. Requires Bash,
+        curl, tar and a SHA-256
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      An explicit destination overrides the home fallback and the installer
+      verifies the archive in temporary storage.
+    quotes:
+    - {path: scripts/install-release.sh, line: 41, text: work=$(mktemp -d)}
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke install-release.sh and which setup
+      it requires. Install with SEIKIKA_VERSION and optional SEIKIKA_BIN.
+      Requires Bash, curl, tar and a SHA-256
+    quotes:
+    - path: scripts/install-release.sh
+      line: 2
+      text: >-
+        # Install with SEIKIKA_VERSION and optional SEIKIKA_BIN. Requires Bash,
+        curl, tar and a SHA-256
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed install-release.sh through release-installer.bats. The
+      passing case checks “a missing version or conflicting release tag cannot
+      start a publish”. This covers the local boundary only.
+    quotes:
+    - path: tests/shell/release-installer.bats
+      line: 96
+      text: run env -u SEIKIKA_VERSION bash scripts/install-release.sh
+    - path: tests/shell/release-installer.bats
+      line: 94
+      text: >-
+        @test "a missing version or conflicting release tag cannot start a
+        publish" {
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 97 lines of install-release.sh for disable directives.
+      None suppress a diagnostic. The maintained file list includes this path
+      in the warning-level check.
+    quotes:
+    - path: scripts/install-release.sh
+      line: 2
+      text: >-
+        # Install with SEIKIKA_VERSION and optional SEIKIKA_BIN. Requires Bash,
+        curl, tar and a SHA-256
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  An explicit destination overrides the home fallback and the installer
+  verifies the archive in temporary storage.

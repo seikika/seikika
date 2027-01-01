@@ -1,0 +1,46 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:docs-federation-simulators
+rubric: testing-contract-quality
+subjectHash: 610f24ebb280
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:49:17Z
+verdicts:
+  - criterion: risk-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      Every published scenario is selected. A broken draft must show a parse
+      marker and Reset must restore the selected result. Each step also
+      requires a nonempty invariant list.
+    quotes:
+    - &id002
+      path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 341
+      text: for (const s of federation.scenarios) {
+    - &id001
+      path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 389
+      text: >-
+        assert.equal(await protocol.locator('li[data-ok="true"]').count(),
+        expected, `all invariants hold at step ${i}`);
+  - criterion: meaningful-oracles
+    revision: 2
+    verdict: pass
+    reason: >-
+      The expected assertion count comes from the native scenario. A stale
+      scenario name blocks the wait and a missing or false invariant fails the
+      count. The test establishes presentation fidelity only.
+    quotes: [*id001]
+  - criterion: reliable-execution
+    revision: 2
+    verdict: pass
+    reason: >-
+      Browser selection drives the editor and compiled evaluator. Waiting for
+      the evaluated scenario prevents an earlier result with the same count
+      from satisfying the check.
+    quotes: [*id002]
+summary: >-
+  Every published scenario is selected. A broken draft must show a parse
+  marker and Reset must restore the selected result. Each step also
+  requires a nonempty invariant list.

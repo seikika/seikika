@@ -3,7 +3,7 @@ import { register } from "node:module";
 import test from "node:test";
 
 register("./ts-resolve.mjs", import.meta.url);
-const { canonicalDetailHash, catalogEntityPath, parseHash, reportRoute } = await import("../src/lib/routes.ts");
+const { missingTarget, canonicalDetailHash, catalogEntityPath, parseHash, reportRoute } = await import("../src/lib/routes.ts");
 
 // A report whose Scorecard kind is drawn on the core's model template (reserved-kinds.md §5), and
 // one from before it, where scorecards keep their dedicated view.
@@ -61,4 +61,19 @@ test("a name that every object has is a page that does not exist", () => {
   for (const hash of ["#catalog/constructor", "#catalog/__proto__", "#entity/__proto__", "#constructor", "#rule/ready/toString"])
     assert.equal(parseHash(hash).mode, "missing", hash);
   assert.deepEqual(parseHash("#catalog/Component"), { mode: "catalog", kind: "Component", query: {} });
+});
+
+test("a deep link identifies absent evidence instead of opening unrelated standings", () => {
+  const missing = (query, extra = {}) => missingTarget({ ...report(), ...extra }, { mode: "overview", query });
+  assert.match(missing({ view: "history" }, { viewer: {} }), /saved report/);
+  assert.match(missing({ view: "network" }, { sources: {} }), /relationships/);
+  assert.match(missing({ view: "study" }), /reader study/);
+  assert.equal(missing({ view: "study" }, { readerEvidence: {} }), null);
+  for (const query of [{ view: "sources" }, { view: "practices" }, { source: "parent" }, { card: "ready", rule: "owners" }]) {
+    assert.match(missing(query), /federation report/);
+    assert.equal(missing(query, { publishedCards: {} }), null);
+  }
+  for (const view of ["history", "network", "outcomes", "standards", "guide", "full"]) {
+    assert.equal(missing({ view }), null);
+  }
 });
