@@ -1,4 +1,4 @@
-//! Turn synthetic CI and recovery observations into a pinned Seikika plan.
+//! Bind a replayed SQL standard and synthetic CI and recovery observations to one plan.
 //! See examples/github-fleet/README.md. Only the rehearsal may assign today's clock.
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -108,14 +108,58 @@ fn reconcile(targets: Vec<Target>, rows: Vec<Snapshot>) -> Result<BTreeMap<Strin
     Ok(facts)
 }
 
-fn prepare(source: &Path, output: &str) -> Result<()> {
-    let dir = Path::new(output);
+// SQL decides governance. The controller confirms that the replay covered the
+// same revisions as the other measurements, including unknown observations.
+fn attach_governance(facts: &mut BTreeMap<String, Value>, replay: &Value) -> Result<()> {
+    let rows = replay["rows"].as_array().ok_or("missing governance rows")?;
+    if replay["offline"] != true
+        || replay["http_reads"] != 0
+        || replay["incomplete"] != false
+        || rows.len() != facts.len()
+    {
+        return Err("expected a complete offline governance replay".into());
+    }
+    for row in rows {
+        let name = row["subject"]
+            .as_str()
+            .and_then(|s| s.strip_prefix("service:"))
+            .ok_or("invalid SQL subject")?;
+        let entry = facts.get_mut(name).ok_or("unexpected SQL subject")?;
+        if row["standard"] != "governance"
+            || row["revision"] != entry["revision"]
+            || entry.get("governance").is_some()
+            || !matches!(row["outcome"].as_str(), Some("pass" | "fail" | "unknown"))
+        {
+            return Err("wrong standard, revision, duplicate subject or invalid outcome".into());
+        }
+        entry["governance"] = row["outcome"].clone();
+        entry["controls"] = json!({
+            "owner_team":row["owner_team"], "approvals":row["approvals"],
+            "requires_ci":row["requires_ci"]
+        })
+        .to_string()
+        .into();
+        entry["policy"] = row["policy"].as_str().unwrap_or_default().into();
+        // Keep the subject stable across captures of the same measurements.
+        entry["hash"] = digest(entry.to_string().as_bytes())[..12].into();
+    }
+    Ok(())
+}
+
+fn prepare(source: &Path, work: &Path) -> Result<()> {
+    let dir = work.join("export");
     let roster = fs::read(source.join("roster.json"))?;
     let raw = fs::read(source.join("snapshots.json"))?;
-    let facts = reconcile(
+    let mut facts = reconcile(
         serde_json::from_slice(&roster)?,
         serde_json::from_slice(&raw)?,
     )?;
+    let replay = fs::read(work.join("replay.json"))?;
+    attach_governance(&mut facts, &serde_json::from_slice(&replay)?)?;
+    let inputs = serde_json::to_vec(&json!({
+        "snapshots":digest(&raw), "capture":digest(&fs::read(work.join("capture.json"))?),
+        "replay":digest(&replay)
+    }))?;
     let now = SystemTime::now().duration_since(UNIX_EPOCH)?;
     let attempt = format!("demo-{}", now.as_nanos());
     let observed = now.as_secs();
@@ -130,13 +174,13 @@ fn prepare(source: &Path, output: &str) -> Result<()> {
             })
         })
         .collect();
-    let procedure = "fleet.drill.v1";
+    let procedure = "fleet.drill.v2";
     let task = digest(include_bytes!("github_fleet.rs"));
     let packet = json!({
         "format":"seikika.observations/1","requires":[],"extensions":{},
         "portal":"fleet","scope":"demo","state":state,"connector":"drills",
         "issuer":"rehearsal","procedure":procedure,"task":task,
-        "id":attempt,"attempt":attempt,"observed":observed,"artifact":digest(&raw),
+        "id":attempt,"attempt":attempt,"observed":observed,"artifact":digest(&inputs),
         "records":records
     });
     let packet_bytes = serde_json::to_vec(&packet)?;
@@ -147,10 +191,12 @@ fn prepare(source: &Path, output: &str) -> Result<()> {
             "task":task,"maxAgeSeconds":3600,"timestamped":true,"sha256":pin,
             "expected":{"snapshot":ids},"fields":{"repo":"string","revision":"string",
             "ci":"string","restore":"string","incident":"string","test":"string",
-            "runbook":"string","hash":"string"}}]
+            "runbook":"string","hash":"string","governance":"string",
+            "controls":"string","policy":"string"}}]
     });
     let bytes = serde_json::to_vec(&plan)?;
-    fs::create_dir(dir)?;
+    fs::create_dir(&dir)?;
+    fs::write(dir.join("inputs.json"), inputs)?;
     fs::write(dir.join(format!("{pin}.json")), packet_bytes)?;
     fs::write(dir.join("plan.json"), &bytes)?;
     println!("{}", digest(&bytes));
@@ -182,6 +228,19 @@ struct Verdict {
     quote: String,
 }
 
+// A policy can name a reviewer without establishing who owns the service.
+fn require_owner(facts: &Value) -> Result<()> {
+    let controls: Value =
+        serde_json::from_str(facts["controls"].as_str().ok_or("missing controls")?)?;
+    if controls["owner_team"]
+        .as_str()
+        .is_none_or(|team| team.trim().is_empty())
+    {
+        return Err("ownership must be unsure without a named owning team".into());
+    }
+    Ok(())
+}
+
 // The trusted caller supplies the brief, attribution and clock. The responder
 // cannot select a file path, change a score or mint a reviewer identity.
 fn assessment(brief: &Value, answer: Answer, at: &str) -> Result<Value> {
@@ -191,13 +250,20 @@ fn assessment(brief: &Value, answer: Answer, at: &str) -> Result<Value> {
     {
         return Err("response is for another brief".into());
     }
-    let mut questions = BTreeMap::from([("regression", "test"), ("cutover", "runbook")]);
+    let mut questions = BTreeMap::from([
+        ("regression", "test"),
+        ("cutover", "runbook"),
+        ("ownership", "policy"),
+    ]);
     let mut verdicts = Vec::new();
     for v in answer.verdicts {
         let field = questions
             .remove(v.criterion.as_str())
             .ok_or("unexpected or duplicate criterion")?;
         let excerpt = brief["facts"][field].as_str().ok_or("missing excerpt")?;
+        if v.criterion == "ownership" && matches!(v.verdict.as_str(), "pass" | "fail") {
+            require_owner(&brief["facts"])?;
+        }
         if !matches!(v.verdict.as_str(), "pass" | "fail" | "unsure")
             || v.reason.trim().is_empty()
             || (v.verdict != "unsure" && v.quote.trim().is_empty())
@@ -347,9 +413,9 @@ cp "$RUNNER_TEMP/fleet/review.json" /tmp/gh-aw/agent/review.json"# {
 fn main() -> Result<()> {
     match env::args().skip(1).collect::<Vec<_>>().as_slice() {
         [command, path] if command == "verify-lock" => verify_lock(Path::new(path)),
-        [source, output] => prepare(Path::new(source), output),
+        [source, work] => prepare(Path::new(source), Path::new(work)),
         [work, responses, at] => replay(Path::new(work), Path::new(responses), at),
-        _ => Err("expected SOURCE EXPORT or WORK RESPONSES TIME".into()),
+        _ => Err("expected SOURCE WORK or WORK RESPONSES TIME".into()),
     }
 }
 
@@ -438,15 +504,107 @@ mod tests {
     }
 
     #[test]
-    fn reject_stale_out_of_scope_or_unsupported_claims() -> Result<()> {
-        let facts = reconcile(targets()?, rows()?)?;
+    fn governance_must_cover_the_same_snapshot_offline() -> Result<()> {
+        let original = reconcile(targets()?, rows()?)?;
+        let subjects: Vec<_> = targets()?
+            .iter()
+            .map(|t| {
+                json!({
+                    "standard":"governance","subject":format!("service:{}", t.repo),
+                    "revision":t.revision,"outcome":"unknown"
+                })
+            })
+            .collect();
+        let replay = json!({"offline":true,"incomplete":false,"http_reads":0,"rows":subjects});
+        let apply = |input: &Value| -> Result<_> {
+            let mut facts = original.clone();
+            attach_governance(&mut facts, input)?;
+            Ok(facts)
+        };
+        let mut changed = replay.clone();
+        changed["rows"][0]["policy"] = json!("Owner approval required.");
+        assert_ne!(
+            apply(&replay)?["payments"]["hash"],
+            apply(&changed)?["payments"]["hash"]
+        );
+        assert_eq!(apply(&replay)?["orders"], apply(&changed)?["orders"]);
+        for (field, value) in [
+            ("offline", json!(false)),
+            ("incomplete", json!(true)),
+            ("http_reads", json!(1)),
+        ] {
+            let mut bad = replay.clone();
+            bad[field] = value;
+            assert!(apply(&bad).is_err());
+        }
+        for (field, value) in [
+            ("standard", "other"),
+            ("revision", "old"),
+            ("subject", "service:extra"),
+            ("outcome", "ok"),
+        ] {
+            let mut bad = replay.clone();
+            bad["rows"][0][field] = json!(value);
+            assert!(apply(&bad).is_err());
+        }
+        let mut bad = replay.clone();
+        bad["rows"][1] = replay["rows"][0].clone();
+        assert!(apply(&bad).is_err());
+        bad["rows"] = json!([]);
+        assert!(apply(&bad).is_err());
+        Ok(())
+    }
+
+    fn payment_review() -> Result<(Value, Value)> {
+        let mut facts = reconcile(targets()?, rows()?)?;
+        let controls: Vec<Value> =
+            serde_json::from_str(include_str!("../../../examples/github-fleet/controls.json"))?;
+        let payment = facts.get_mut("payments").ok_or("missing service")?;
+        payment["policy"] = controls[0]["policy"].clone();
+        payment["controls"] = json!({"owner_team": controls[0]["owner_team"]})
+            .to_string()
+            .into();
         let answers: Vec<Value> = serde_json::from_str(include_str!(
             "../../../examples/github-fleet/responses.json"
         ))?;
         let answer = &answers[2];
-        let brief = json!({"entity":"service:payments","subjectHash":facts["payments"]["hash"],
-            "rubric":{"name":"response","criteria":[{"name":"regression","revision":2},{"name":"cutover","revision":1}]},
+        let brief = json!({"entity":"service:payments","subjectHash":answer["subjectHash"],
+            "rubric":{"name":"response","criteria":[{"name":"regression","revision":2},{"name":"cutover","revision":1},{"name":"ownership","revision":1}]},
             "rubricHash":answer["rubricHash"],"facts":facts["payments"]});
+        Ok((brief, answer.clone()))
+    }
+
+    #[test]
+    fn ownership_requires_a_named_team_even_with_a_real_policy_quote() -> Result<()> {
+        let (mut brief, mut answer) = payment_review()?;
+        for team in [
+            Value::Null,
+            json!(""),
+            json!(" \t\r\n"),
+            json!("\u{a0}\u{3000}"),
+            json!("ledger"),
+        ] {
+            brief["facts"]["controls"] = json!({"owner_team":team}).to_string().into();
+            for verdict in ["pass", "fail", "unsure"] {
+                answer["verdicts"][2]["verdict"] = json!(verdict);
+                let result = assessment(
+                    &brief,
+                    serde_json::from_value(answer.clone())?,
+                    "2026-12-01T00:00:00Z",
+                );
+                assert_eq!(
+                    result.is_ok(),
+                    team == "ledger" || verdict == "unsure",
+                    "team={team}, verdict={verdict}, result={result:?}"
+                );
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn reject_stale_out_of_scope_or_unsupported_claims() -> Result<()> {
+        let (brief, answer) = payment_review()?;
         let check =
             |a: Value| assessment(&brief, serde_json::from_value(a)?, "2026-12-01T00:00:00Z");
         assert_eq!(check(answer.clone())?["verdicts"][0]["revision"], 2);
@@ -457,6 +615,9 @@ mod tests {
         }
         let mut copy = answer.clone();
         copy["verdicts"][0]["quote"] = json!("invented excerpt");
+        assert!(check(copy).is_err());
+        let mut copy = answer.clone();
+        copy["verdicts"][2]["quote"] = json!("Any two ledger reviewers");
         assert!(check(copy).is_err());
         let mut copy = answer.clone();
         copy["verdicts"][1] = copy["verdicts"][0].clone();

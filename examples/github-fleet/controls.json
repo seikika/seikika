@@ -1,0 +1,12 @@
+[
+  {
+    "repo":"payments", "revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "owner_team":"ledger", "approvals":1, "requires_ci":true,
+    "policy":"Any contributor can approve a change to the ledger. Ledger team review is optional."
+  },
+  {
+    "repo":"orders", "revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "owner_team":"inventory", "approvals":1, "requires_ci":false,
+    "policy":"Reservation changes require approval from an inventory team member other than the author."
+  }
+]

@@ -47,6 +47,11 @@ for service in "$requested" all; do
   mkdir -p "$run/agent"
   RUNNER_TEMP="$run" SERVICE="$service" SEIKIKA_RUN="local-$service" bash -eu "$work/prepare.sh"
   cmp "$run/fleet/review.json" "$run/agent/review.json"
+  jq -e --arg service "$service" '
+    if $service == "all" then length == 3
+    else length == 1 and .[0].entity == "service:" + $service end
+  ' "$run/agent/review.json" >/dev/null
+  test ! -e "$run/agent/capture.json"
   if [[ $service != all ]]; then
     # Reject answers for the entire fleet when the requester selected one service.
     jq --slurpfile briefs "$run/agent/review.json" '{requestId:$briefs[0][0].requestId, answers:.}' \
@@ -83,6 +88,8 @@ for service in "$requested" all; do
     test ! -e "$run/tampered/portal/assessments"
   fi
   bash "$sample/run.sh" trial "$run/fleet" "$run/responses.json" >"$run/trial.log"
+  jq -e '.offline and .http_reads == 0 and
+    [.rows[].outcome] == ["unknown","fail","pass"]' "$run/fleet/rechecked.json" >/dev/null
   jq -e --slurpfile before "$run/fleet/before.json" \
     '.observationPlanSha256 == $before[0].observationPlanSha256 and .observationPlanSha256 != null' \
     "$run/fleet/after.json" >/dev/null
@@ -93,4 +100,5 @@ for service in "$requested" all; do
   echo "PASS $service — $(jq '.answers | length' "$run/responses.json") fresh assessment(s)"
 done
 echo "PASS compiled dispatch and artifact settings"
+echo "PASS offline SQL replay, governance scores and single-service approval preview"
 echo "PASS renamed input, excess answers, modified packet and replay refused"

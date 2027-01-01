@@ -14,6 +14,9 @@ kinds:
       revision: {type: string}
       ci: {type: string}
       restore: {type: string}
+      governance: {type: string}
+      controls: {type: string}
+      policy: {type: string}
       incident: {type: string}
       test: {type: string}
       runbook: {type: string}
@@ -22,7 +25,8 @@ kinds:
       id: "'service:' + record.repo"
       set: >-
         {'hash': record.hash, 'revision': record.revision, 'ci': record.ci,
-         'restore': record.restore, 'incident': record.incident,
+         'restore': record.restore, 'governance': record.governance,
+         'controls': record.controls, 'policy': record.policy, 'incident': record.incident,
          'test': record.test, 'runbook': record.runbook}
 tracks: [{name: reliability, title: Service reliability, owner: group:platform}]
 scorecards:
@@ -30,10 +34,16 @@ scorecards:
     kind: Service
     owner: group:platform
     title: Release checks
-    description: Check CI and recovery for the selected revision of every service.
+    description: Check governance, CI and recovery for every service.
     track: reliability
     levels: [ready]
     rules:
+    - name: governed
+      level: ready
+      check: "entity.governance == 'unknown' ? null : entity.governance == 'pass'"
+      evidence: "[entity.revision, entity.controls]"
+      rationale: A green build alone cannot enforce review before merge.
+      fix: Assign an owner, require a review and make CI mandatory.
     - name: tested
       level: ready
       check: "entity.ci == 'unknown' ? null : entity.ci == 'success'"
@@ -78,3 +88,16 @@ rubrics:
       - verdict: pass
         case: Check restored balances and keep the old primary on mismatch.
       - {verdict: fail, case: Switch traffic as soon as the job exits.}
+    - name: ownership
+      revision: 1
+      evidenceFields: [policy, controls, governance, incident]
+      question: >-
+        Must a member of the owning team other than the author approve changes
+        to the affected code?
+      guidance: >-
+        Check the team and independence against the incident. Use unsure if the
+        policy or team is missing.
+      examples:
+      - verdict: pass
+        case: A second ledger team member must approve ledger edits.
+      - {verdict: fail, case: Any contributor can approve a ledger edit.}
