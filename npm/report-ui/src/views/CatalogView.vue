@@ -164,6 +164,7 @@ const kind = computed(() => {
         <div><h2 tabindex="-1">{{ kind.title }}</h2><code v-if="kind.title !== selected" class="kid">{{ selected }}</code></div>
         <span v-if="!kind.decisions" class="sub">{{ kind.count }}</span>
       </div>
+      <p v-if="!kind.decisions && kind.levels.length && kind.combinesLevels" class="sub level-summary">Each {{ kind.singular }} counts once at its lowest level across applicable scorecards.</p>
       <component :is="compact && !kind.decisions ? 'details' : 'div'">
       <summary v-if="compact && !kind.decisions">About this kind and its levels</summary>
       <p v-if="kind.description" class="lede"><RichText :text="kind.description" /></p>
@@ -173,7 +174,6 @@ const kind = computed(() => {
       <template v-else>
       <CatalogScopeNote v-if="kind.unscored" :data="data" :kind="selected" :n="kind.unscored" />
       <div v-if="kind.levels.length">
-        <p v-if="kind.combinesLevels" class="sub level-summary">Each {{ kind.singular }} counts once at its lowest level across applicable scorecards.</p>
         <LevelBar :parts="kind.levels" :href-for="levelHref" />
         <PartsLegend :parts="kind.levels" :href-for="levelHref" />
       </div>

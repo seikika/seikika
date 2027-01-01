@@ -684,7 +684,10 @@ const contracts = {
     const back = branch.getByRole("link",{name:/Back to all 2 entities/});
     await back.waitFor();
     assert.equal(await branch.locator("li").count(), 1);
-    assert.match(await branch.locator("ul").innerText(), /release.yaml/);
+    const id = branch.locator("li details");
+    await id.locator("summary").filter({ hasText: "Entity ID" }).press("Enter");
+    await id.locator("code").waitFor();
+    assert.equal(await id.locator("code").innerText(), "workflow:.github/workflows/release.yaml");
     await page.evaluate(hash => { location.hash = hash; }, target.hash.replace(/edition=.*/, "edition=wrong"));
     await page.getByText("Different report data",{exact:true}).waitFor();
     assert.equal(await branch.count(),0);
@@ -862,6 +865,9 @@ const contracts = {
     await card.getByText("Line coverage", { exact: true }).waitFor();
     assert.match(await card.getByRole("link", { name: "seikika-cli", exact: true }).getAttribute("href"), /^#entity\/crate%3Aseikika-cli/);
     assert.equal(await page.locator("#report-body").getByText("No scorecard rates this kind.").count(), 0);
+    if (page.viewportSize().width <= 600) {
+      await page.getByText("About this kind and its levels", { exact: true }).press("Enter");
+    }
     const cohort = page.getByRole("link", { name: "19 bronze not assessed" });
     await cohort.press("Enter");
     await page.getByText("19 of 40 crates", { exact: true }).waitFor();

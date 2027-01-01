@@ -163,9 +163,9 @@ Machine load varied between runs, so compare arms within a run.
 The lightweight build also used full LTO and measured 7,513,832 bytes.
 Complete was the existing 87,355,640-byte ThinLTO control for both SQL
 engines. That control does not qualify a newly linked Complete build.
-These results cover local GNU Linux x86-64. Other release targets, the
-published archive and staging of this new binary remain unverified.
-The previous staging assessment refers to an earlier build.
+These results cover local GNU Linux x86-64. The follow-up below uses
+rebuilt candidates. Other release targets and the published archive
+remain outside this comparison.
 
 The [size check](../../scripts/check-cli-size.sh) now enforces
 52,000,000 bytes for standard, including the member inside its archive.
@@ -173,6 +173,47 @@ The 15,000,000-byte download limit is unchanged. The previous archive
 passed the download limit and failed the new member limit. The final
 rehearsal passed both. Follow the [release procedure](../design/sql-readiness.md#enforce-the-linux-size-and-compatibility-budgets)
 before promotion.
+
+## Check the reviewed build
+
+After the SQL review and mobile catalog fix, I rebuilt all three
+executables and checked the embedded assets in Standard and Complete.
+The [release results](../../benchmark/sql-023-release.json) record each
+binary's digest, every timing sample and the archive size. Standard
+measured 45,944,336 bytes, Lite 7,526,632 and Complete 72,826,104. The
+Standard archive measured 14,016,900 bytes. The benchmark checked all
+72 commands, 438 arguments and 28 MCP tools from 0.22. All 19 decision
+controls passed on Standard and on both engines in Complete.
+
+The [benchmark](../../benchmark/sql-packaging.mts) passed twice against
+published 0.22. Each serial workload rotates the order over 48 rounds.
+The pressure test measures the CLI batch timer under four callers in
+eight windows of 100 calls per engine.
+
+| Run | Four-query batch median, ms | Concurrent p95, ms | Standard loss windows |
+| --- | ---: | ---: | ---: |
+| First, 0.22 → Standard | 81.63 → 62.65 | 152.73 → 177.09 | 3 of 8 |
+| Repeat, 0.22 → Standard | 73.50 → 64.06 | 142.63 → 153.97 | 2 of 8 |
+
+The overall concurrent p95 rose in both runs. The gate requires a loss
+above both 10% and 2 ms in at least six windows. Neither run met that
+condition. Both runs finished the 800 Standard calls faster in total.
+The first report median rose from 63.19 to 64.88 ms and fell on repeat.
+Retain the tails when comparing results from the release runner.
+
+Both [Cloudflare staging readers](../../benchmark/sql-023-stage.json)
+ran the Standard executable from that comparison in the same image.
+The two callers completed 100 checks twice with zero failures and a
+peak of 204,161,024 bytes. Median latency rose from 216 ms on the
+[earlier deployment](../../benchmark/sql-023-stage-thin.json) to 804 ms
+on both runs. The p95 rose from 651 ms to 1,295 ms and 909 ms. The
+repeat logged median batch time of 463 ms, acquisition of 407 ms and
+execution of 0.78 ms. These are separate percentiles. The client used
+the environment HTTP proxy, and deployments were measured at different
+times. This comparison cannot isolate the cause of the increase.
+Both runs stayed within the
+[staging limits](../../examples/cloudflare-containers/sql-staging/README.md).
+This test covers SQLite on the staging fixture only.
 
 ## Reproduce the profile
 

@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: sql:engine
 rubric: sql-rollout
-subjectHash: 50de8c4e3b1b
+subjectHash: 5ef101af3469
 rubricHash: 1ca083359347c3394355ae6ca7fb9fc65e58d41b7330ea4c1fabba68de332c77
 assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2027-01-01T07:35:24Z
+at: 2027-01-01T14:04:58Z
 verdicts:
   - criterion: federation
     revision: 2
@@ -33,21 +33,27 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The standard SQLite image served 100 checks with two callers in 16.09
-      seconds. Median 216 ms, p95 651 ms, maximum 839 ms, peak 226975744
-      bytes. The two first requests completed in 2666 and 3323 ms. This meets
-      the fixed 45 s first, 2 s median, 5 s p95 and 768 MiB limits for this
-      staging fixture only.
+      Cloudflare staging served two callers on the standard SQLite image. The
+      first 100 warm checks took 36.92 s, with median 804 ms, p95 1295 ms,
+      maximum 1991 ms and peak 204161024 bytes. Another 100 took 40.49 s with
+      the same median and peak and p95 909 ms. First requests took 3175 and
+      5314 ms. Both runs meet the 45 s first, 2 s median, 5 s p95 and 768 MiB
+      limits. Latency rose from the earlier deployment.
     quotes:
+    - path: benchmark/sql-023-stage.json
+      line: 3
+      text: >-
+        "cli_sha256":
+        "732ce44303c30f6dd48acfd3d6ed04ffd810ce1f1af3524124a287af38973194",
     - path: benchmark/sql-023-stage.json
       line: 4
       text: >-
         "image":
-        "sha256:e2ae145d4b28f33af13a9c6e9b99f260007fdd8482201cccff0e39a10de603f4",
-    - {path: benchmark/sql-023-stage.json, line: 25, text: '"p95_ms": 651,'}
+        "sha256:9e56f9c4841ecd9161e57fbc1e2e27a5fe9bdacdfb0197cc99b22625abda1ec4",
+    - {path: benchmark/sql-023-stage.json, line: 25, text: '"p95_ms": 1295,'}
     - path: benchmark/sql-023-stage.json
       line: 27
-      text: '"peak_bytes": 226975744,'
+      text: '"peak_bytes": 204161024,'
     - path: examples/cloudflare-containers/sql-staging/README.md
       line: 28
       text: >-

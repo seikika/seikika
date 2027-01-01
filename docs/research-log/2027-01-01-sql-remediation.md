@@ -97,7 +97,7 @@ added 11 MB for less than 1% wall time improvement.
 
 ## Check staging access
 
-The [staging receipt](../../benchmark/sql-023-stage.json) identifies the
+The [staging receipt](../../benchmark/sql-023-stage-thin.json) identifies the
 standard SQLite executable and Cloudflare image used for the final trial.
 This build includes the portal navigation fixes. Run the
 [fixture protocol](../../examples/cloudflare-containers/sql-staging/README.md)
@@ -160,8 +160,10 @@ against the exact shipped locks and matching CI run.
 
 ## Account for the assessment queue
 
-I matched the original missing subjects against the current results from
-`seikika assess check` in each portal. All 226 now have current judgments.
+At `d341ba64` I matched the original missing subjects against the results
+from `seikika assess check` in each portal. All 226 had judgments at that
+revision. The
+[recurring set](#keep-the-release-audit-separate-from-recurring-review) below is smaller.
 
 | Previously missing | Pass | Fail | Unsure | Total |
 | --- | ---: | ---: | ---: | ---: |

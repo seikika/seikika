@@ -1,16 +1,16 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 82baf4cd35b5
+subjectHash: 18e66848b4d4
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2027-01-01T07:35:59Z
+at: 2027-01-01T14:22:28Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
-      The CLI owns the SQL command, including its private session and
+      At 424f6fe1 the CLI owns the SQL command, its private session and
       adapters. Its role matches the binary and standards tooling in the spec.
       The query engine is substantial but has no consumer outside this
       command. Revisit the boundary if the server adopts SQL.
@@ -51,7 +51,9 @@ verdicts:
       The private Backend trait separates planning and execution from source
       access, budgets and capture decisions. Both built-in engines replay the
       same portable results and reject a changed Unicode result. Process
-      adapters have a versioned contract restricted to physical inputs.
+      adapters have a versioned contract restricted to physical inputs. The
+      CLI uses Seikika's store, server and authorization APIs. It embeds the
+      report bundle without exposing UI types to a downstream crate.
     quotes:
     - path: crates/seikika-cli/src/sql/backend.rs
       line: 70
@@ -68,18 +70,33 @@ verdicts:
     - path: crates/seikika-cli/src/verify.rs
       line: 101
       text: let model = seikika_authz::fga_dsl::to_json(&dsl)?;
+    - path: crates/seikika-cli/src/report.rs
+      line: 1529
+      text: seikika_store::oldest_observation(&inputs)
+    - path: crates/seikika-cli/src/report.rs
+      line: 2158
+      text: include_str!("../report-dist/seikika-report.js")
   - criterion: tests-match-risk
     revision: 1
     verdict: pass
     reason: >-
-      All four regression tests pass in the optimized standard distribution
-      and on both complete engine selections. The packaging comparison also
-      passed 14 controls per engine. It separately checks denied grants,
-      invalid counts, typed comparisons and failed checks read from an offline
-      capture. Cargo metadata lists all 40 integration targets. Only sql_core
-      applies to lite. Clippy now checks lite without linking portal-only
-      fixtures.
+      The highest risks are reading without permission, changing a gate
+      through numeric coercion and trusting incomplete capture evidence.
+      Direct tests cover CTE grants, mixed types, corrupt counts, empty
+      inputs, adapter scope and replay. I ran 37 SQL tests on Standard and on
+      each Complete engine, plus the applicable core tests on each binary.
+      Cargo metadata lists 40 integration targets. The packaging benchmark
+      passed 19 controls on each portal engine configuration.
     quotes:
+    - path: crates/seikika-cli/tests/sql.rs
+      line: 1100
+      text: fn count_and_exists_on_ctes_preserve_physical_read_grants() {
+    - path: crates/seikika-cli/tests/sql_core.rs
+      line: 147
+      text: fn operator_adapter_cannot_request_sources_or_change_the_projection() {
+    - path: crates/seikika-cli/tests/sql_core.rs
+      line: 255
+      text: fn sqlite_comparisons_preserve_precision_and_unknown_values() {
     - path: crates/seikika-cli/tests/sql.rs
       line: 1017
       text: fn empty_aggregate_still_requires_subquery_evidence() {
@@ -103,9 +120,9 @@ verdicts:
         cargo test --locked --profile dist -p seikika-cli --no-default-features
         --tests
 summary: >-
-  The private backend remains replaceable. Verified 34 CLI integration
-  tests with both complete engine selections and the negative decision
-  controls on all three configurations.
+  The CLI keeps the query engine private. The optimized builds passed 44
+  tests on Standard, 45 on Complete and eight on Lite. Selecting
+  DataFusion explicitly also passed the 37 portal SQL tests.
 contributors:
   - Codex SQL launch reviewer
   - Claude Code 0.20.0 release assessor
