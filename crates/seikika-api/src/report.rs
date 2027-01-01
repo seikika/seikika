@@ -2169,6 +2169,7 @@ mod tests {
             ..Default::default()
         };
         state.current.send_replace(Some(Arc::new(crate::Published {
+            misfiled: Default::default(),
             snapshot_id: "1.fixture".into(),
             permission_generation: 0,
             derived: Arc::new(derived),
@@ -2324,6 +2325,7 @@ mod tests {
             ..Default::default()
         };
         state.current.send_replace(Some(Arc::new(Published {
+            misfiled: Default::default(),
             snapshot_id: "2.fixture".into(),
             permission_generation: 0,
             derived: Arc::new(derived),

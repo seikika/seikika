@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-Before a release, a platform engineer checks which Argo CD applications run the revision that Git declares. One application is OutOfSync and its last sync was terminated. Should they sync it from the portal, and how will they know it worked?
+You’re about to release when you spot an Argo CD application marked `OutOfSync`. The last sync ended early. If you start another one from the portal, how will you know the application reached the revision you intended?
 
 ## What the operator connects
 

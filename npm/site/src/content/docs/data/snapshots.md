@@ -5,10 +5,9 @@ availability:
   requires: [distributed-inputs]
 ---
 
-Capture a complete tree when a report and an assessment need the same inputs.
-Use two directories on one machine to simulate a producer and reader.
-The reader rebuilds the API's database dependency and lists one pending
-review without a database, fixtures or running connectors.
+A report and a reviewer need to work from the same evidence. Capture the entire tree once and give each a copy.
+
+Use two directories on one machine to play both roles. The reader should reconstruct the API's dependency on its database and find one pending review without connecting to the database, reading fixtures or starting connectors.
 
 Use a [portable dataset](/data/formats/) for interchange.
 For two jobs under one operator using the same CLI build, you can also

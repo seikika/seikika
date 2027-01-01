@@ -6,11 +6,11 @@ sidebar:
   order: 3
 ---
 
-A maintainer gets a red shell check. They need to determine whether reformatting is sufficient or the script itself needs to change.
+Two shell scripts failed CI. Running `shfmt` will fix one of them. How can you tell which one needs a code change?
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/shell/tests

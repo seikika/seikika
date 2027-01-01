@@ -3,9 +3,9 @@
 *Status: 2026-11-20 (decisions D63 and D87, amending D34/G2). Whenever a Seikika document says
 "SDLC", it means one of these four layers and says which. D87 added the package author SDLC.*
 
-Seikika has four groups of builders. Each needs its own plan → build → test → deploy → monitor
-loop, at the standard of ordinary software engineering, and each is worked mostly by agents in
-harnesses such as Claude Code.
+A change to a rule can involve four teams. One maintains Seikika, another publishes the package, a third runs the portal and a fourth uses the result to ship software. A single team can play several of these roles.
+
+Each group plans, builds, tests, deploys and monitors its own work. Agents in tools such as Claude Code do much of that work. When you describe a software development lifecycle, name the group you mean.
 
 | Layer | Who | What they build | Where it's designed | State today |
 |---|---|---|---|---|

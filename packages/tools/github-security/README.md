@@ -1,9 +1,10 @@
 # GitHub security on a component’s page
 
-Shows a repository’s open Dependabot and code scanning alerts to the component’s owners. It holds settings and no code or standards. Portal operators can use it without writing a connector.
+Use this panel to see a repository’s open Dependabot and code scanning alerts to the component’s owners. The package contains only settings. You can add the panel without writing a connector.
+
 [Set up tool panels](https://seikika.com/next/operators/tool-panels/)
 
-It needs Seikika 0.23 or later. An older one stops the connector with ``unknown field `probe` ``: use the package at
+It needs Seikika 0.24 or later. An older one stops the connector with ``unknown field `probe` ``: use the package at
 the release of your Seikika.
 
 1. Store `github-security-token`, a token that can read Dependabot alerts and code scanning alerts, in your [secret store](https://seikika.com/operators/secrets/).

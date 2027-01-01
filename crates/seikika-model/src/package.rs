@@ -4,7 +4,7 @@
 //! relative to the portal (`../packages/sdlc`), `github:owner/repo[/subdir]@ref`, which
 //! `seikika install` clones into the cache (tag `v<semver>`, branch name, or commit SHA), or
 //! `oci://registry/repository:tag` (or `@sha256:…`), which it pulls from an OCI registry with the
-//! machine's Docker credentials. Either way it pins the package in `seikika.lock` by content hash.
+//! machine's Docker credentials. Either way it pins the package's content in `seikika.lock` ([`pin`]).
 //! Loading never touches the network: it reads the cached copy and checks the pin.
 //!
 //! A package directory holds `seikika-package.yaml`:
@@ -21,6 +21,8 @@
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use std::path::{Component, Path, PathBuf};
+
+pub mod pin;
 
 /// A git-hosted package: repository, optional subdirectory, version.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -224,7 +226,9 @@ pub fn locate(root: &Path, spec: &str) -> PathBuf {
     }
 }
 
-/// SHA-256 over the package's files (sorted relative paths and contents), as pinned in seikika.lock.
+/// The first pin format: SHA-256 over sorted relative paths and contents, run together. Bytes can
+/// move between a file's end and the next file's name without changing it, so it only checks pins
+/// that older versions wrote. Use [`pin::pin`] to identify a package.
 pub fn content_hash(dir: &Path) -> String {
     let mut files: Vec<PathBuf> = Vec::new();
     let mut stack = vec![dir.to_path_buf()];

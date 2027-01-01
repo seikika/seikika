@@ -1,9 +1,10 @@
 # PagerDuty on a component’s page
 
-Shows who is on call for a service, and its open incidents. It holds settings and no code or standards. Portal operators can use it without writing a connector.
+Use this panel to see who is on call for a service, and its open incidents. The package contains only settings. You can add the panel without writing a connector.
+
 [Set up tool panels](https://seikika.com/next/operators/tool-panels/)
 
-It needs Seikika 0.23 or later. An older one stops the connector with ``unknown field `probe` ``: use the package at
+It needs Seikika 0.24 or later. An older one stops the connector with ``unknown field `probe` ``: use the package at
 the release of your Seikika.
 
 1. Store `pagerduty-token`, a read-only REST API key, in your [secret store](https://seikika.com/operators/secrets/).

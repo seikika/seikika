@@ -6,7 +6,9 @@ sidebar:
   order: 2
 ---
 
-Declare one connector entry per Port installation. Include the [Port catalog standards package](/packages/port/) to map the records and score the implementation. [Connector overview](/connectors/port/) · [Worked example](/connectors/port/example/)
+Give each Port installation its own connector entry. To turn those records into catalog entries and score the implementation, include the [Port catalog standards package](/packages/port/).
+
+[Connector overview](/connectors/port/) · [Worked example](/connectors/port/example/)
 
 ## Settings
 

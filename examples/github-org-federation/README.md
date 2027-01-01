@@ -51,7 +51,7 @@ detail displays source-specific facts and scorecards. The organization computes 
 
 ## Create a local snapshot
 
-From the Seikika repository root with the pinned Rust toolchain, build the CLI and the Workspace
+From the Seikika repository root with the pinned Rust toolchain, build the CLI and the Federation, Workspace
 and Runner connectors. Run `gh auth status` to check your existing GitHub login. The connector
 uses `GH_TOKEN`, `GITHUB_TOKEN`, or the current GitHub CLI login, in that order. The credential's
 repository access determines the inventory. Install the pinned `zizmor` from the maintainer portal

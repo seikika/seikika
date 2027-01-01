@@ -399,6 +399,20 @@ class Check:
             frag.write_text(frag.read_text() + "# changed after release\n")
         return d
 
+    @staticmethod
+    def pin(package: Path) -> str:
+        """The package's pin, computed from the reference page and not by Seikika."""
+        files = {
+            p.relative_to(package).as_posix().encode(): p.read_bytes()
+            for p in package.rglob("*")
+            if p.is_file()
+        }
+        listing = b"seikika-package/v2\n" + b"".join(
+            hashlib.sha256(files[path]).hexdigest().encode() + b"  " + path + b"\n"
+            for path in sorted(files)
+        )
+        return "v2:sha256:" + hashlib.sha256(listing).hexdigest()
+
     def tgz(self, d: Path) -> Path:
         """The README's reproducible archive: sorted names, fixed modes, no owners or times, gzip -n.
         `--mode=u=rwX,go=rX` is what the README calls out: without it a different umask changes the
@@ -619,6 +633,12 @@ class Check:
             self.tier0()
             self.mirror_paths()
             distinct = set(self.hashes.values())
+            self.check(
+                "consume.pin-from-the-reference",
+                "the pin is the digest that docs/reference/package-identity.md specifies",
+                distinct == {self.pin(self.a.package)},
+                self.pin(self.a.package),
+            )
             self.check(
                 "consume.same-content",
                 "every path, git included, pins the same content hash in seikika.lock",

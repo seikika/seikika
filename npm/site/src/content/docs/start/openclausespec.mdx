@@ -1,17 +1,23 @@
 ---
 title: Share one testing standard across Python and Rust
-description: Try OpenClauseSpec in the browser, run a clause against two local test suites and share the definition with another team.
+description: Compare recorded Python and Rust test runs in your browser, then write an OpenClauseSpec rule and share it with another team.
 sidebar:
-  label: Try OpenClauseSpec
+  label: Compare Python and Rust test runs
 ---
 
 import ClauseDemo from '../../../components/ClauseDemo.astro';
 
-A team can use Python’s unittest and another can use Rust’s test runner. Both can agree on what counts as a passing suite. **OpenClauseSpec** is a draft format for writing that agreement once. A *clause* is one requirement with a stable ID, a reason, a remedy and the facts needed to decide it.
+One team runs tests with Python’s unittest. Another uses Cargo to run Rust tests. Both agree that a release should fail if any tests fail. Do they need the same test runner to share that standard?
+
+Both teams can check the same requirement if they report how many tests passed, failed or skipped. **OpenClauseSpec** is a draft format for writing that agreement once.
+
+Each **clause** describes one requirement. It gives the requirement a stable ID and explains why it matters, what to measure and how to fix a failure.
 
 ## Try two real test runs
 
-Choose **Twelve passes**. The threshold changes and the two measurements stay the same. Compare **Missing count** with **Full count** to see what the evidence can establish. Return to a result and choose **Copy decision** to share the requirement, outcome and exact evidence references.
+Choose **Twelve passes**. The Rust suite has eleven passing tests. The tests haven't changed, so why did the decision change?
+
+Now compare **Missing count** with **Full count**. This time the requirement stays the same and you learn more about the tests that didn't run. Choose **Copy decision** to share the requirement, outcome and evidence references.
 
 <ClauseDemo />
 

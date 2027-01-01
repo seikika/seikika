@@ -6,7 +6,9 @@ sidebar:
   order: 1
 ---
 
-Use the capability-coverage package to see which files your team's tools evaluated. One team can use Qlty with Ruff while another runs Ruff directly. Both can satisfy a Python lint requirement. Install the [published Seikika CLI](/start/install/) for the `seikika tools coverage runs` command.
+One team runs Ruff through Qlty. Another runs Ruff directly. Both can meet the same Python lint standard. The question is whether Ruff checked every file that counts.
+
+Install the [published Seikika CLI](/start/install/) to run `seikika tools coverage runs`.
 
 ## Measure a team
 

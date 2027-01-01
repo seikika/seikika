@@ -2,7 +2,7 @@
 
 [Describe a service and its owner](https://seikika.com/packages/service-catalog/).
 
-This operator SDLC package is the box for a version-controlled software service catalog. It supplies the default `Service` and `ServiceEnvironment` kinds and optional Cloudflare and Grafana collectors. [Design and portal research](../../docs/design/service-catalog.md)
+Keep service descriptions and their environments in Git so the team can review changes together. It supplies the default `Service` and `ServiceEnvironment` kinds and optional Cloudflare and Grafana collectors. [Design and portal research](../../docs/design/service-catalog.md)
 
 Include the package once. In the checkout the running portal uses, add a list of declarations to `catalog/services.yaml` and their environments to `catalog/environments.yaml`. Change `root` if Seikika runs from another directory.
 

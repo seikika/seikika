@@ -196,7 +196,7 @@ keep", [meta-standards.md](../../docs/design/meta-standards.md) §4.3) and pass
 
 The package's cards, rules, kinds and fields are tested here, in [`tests/`](tests/seikika.yaml),
 and a portal that includes the package is credited with those tests for every definition it
-leaves unchanged ([D01M99N8QYMHMHDV1N7H97AV9EZ](../../docs/decisions/D01M99N8QYMHMHDV1N7H97AV9EZ.md)).
+leaves unchanged ([credit for package tests](../../docs/decisions/D01M99N8QYMHMHDV1N7H97AV9EZ.md)).
 So they reach their meta levels out of the box. A parameter that changes a rule's check, such as
 `titleChars`, makes that rule untested until you test it in your own portal. The `exercised` rule replaces `in-use`.
 It accepts a recorded use or a current, cited rubric review with no findings or doubts

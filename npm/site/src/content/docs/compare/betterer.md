@@ -12,7 +12,7 @@ claim_sources:
   - https://github.com/seikika/seikika/blob/main/docs/design/ratchets.md
 ---
 
-Betterer checks a repository against saved results and catches regressions. Seikika applies the same idea to scores and evidence from different sources.
+Betterer can already catch a regression against a saved result. If that covers your repository, keep it. Try Seikika when the decision depends on scores or evidence from several sources.
 
 | Area | Betterer | Seikika |
 |---|---|---|

@@ -13,11 +13,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 }}>
   <div class="fed">
     <p>
-      A connector is a process that reads a source and answers Seikika's commands over
-      {' '}<a href={`${base}/reference/connector-protocol/`}>protocol v1</a>. Here, each process is a Web Worker running a
-      JavaScript card, and the portal side is Seikika's own connector core compiled to WebAssembly: the command hub,
-      framing, validation, quarantine and reconciliation that <code>seikika serve</code> runs, with your browser's clock.
-      Pick a card, press Run, then send commands. Break the code and watch what Seikika does. The
+      Pick a JavaScript card, press <strong>Run</strong> and send a command. Try changing the reply to see which mistakes the portal catches.
+    </p>
+    <p>
+      Each card runs in a Web Worker. It reads a source and answers commands using
+      {' '}<a href={`${base}/reference/connector-protocol/`}>protocol v1</a>. The portal uses the same command hub, framing, validation, quarantine and reconciliation as <code>seikika serve</code>, compiled to WebAssembly and running on your browser’s clock. The
       {' '}<a href={`${base}/connector-sandbox/tour/`}>guided tour</a> walks through the rules, and the
       {' '}<a href={`${base}/connector-sandbox/fault-lab/`}>fault lab</a> runs hours of faults in a second.
     </p>

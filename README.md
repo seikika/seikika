@@ -2,30 +2,21 @@
 
 [Install the CLI and matching connectors](https://seikika.com/start/install/).
 
-Seikika helps people and agents make good software. It is an open-source, self-hosted **developer
-portal** with a catalog, scorecards and self-service actions, backed by evidence you can inspect.
-You configure it in Git. Each service gets a page with its owner, dependencies, documentation and
-APIs, and with builds and incidents from your tools.
+After a production incident, your team agrees that every database migration needs a rollback plan.
+For the first few weeks, reviewers remember to ask for one. Six months from now, how will you know
+whether the team is still following that agreement? How much work would it take to find out?
 
-![A portal page for a service called Checkout, with its owner, lifecycle and dependencies](npm/site/public/start/your-services.png)
+Seikika is an open-source developer portal and command-line tool for engineering standards.
+You can start in one repository. Save the results of your existing checks in Git and compare
+the next pull request with that baseline.
 
-[See your own services in a portal](https://seikika.com/start/your-services/) on your laptop,
-without a database. The portal can read the `catalog-info.yaml` files that Backstage uses. Then
-[compare Seikika with other tools](https://seikika.com/compare/) and read the
-[questions to ask before you choose](https://seikika.com/compare/choosing/).
-You can also use the open-source CLI alone, to check one repository in CI.
+In a shared portal, use the catalog to find the services you own and see how each one measures
+up. Give developers and agents guidance for changes that need judgment. Offer a self-service
+action for a task you can repeat, such as creating a service from an approved template.
 
-## Why standards
-
-Good software depends on the standards behind it, so Seikika tests and improves those too.
-Start with what a team already checks, inspect the evidence, and share the standards that work.
-Good standards say what applies, explain why, and give teams a way to check and follow them.
-The [project charter](https://seikika.com/philosophy/) explains how we make standards auditable,
-easier to adopt, and easier to share.
-
-Our first goal is to **turn professional judgment into executable knowledge**. When a reviewer
-catches a recurring mistake, keep the example, test a fix, and share the check. Explain what
-still needs a reviewer. Apply that same test to [the standards themselves](packages/meta-scoring/README.md).
+Our first goal is to **turn professional judgment into executable knowledge**.
+The [project charter](https://seikika.com/philosophy/) explains how we decide what to check
+and how we test [the standards themselves](packages/meta-scoring/README.md).
 
 [Try one testing standard in Python and Rust](https://seikika.com/start/openclausespec/) or
 [read the standards handbook](https://seikika.com/standards/handbook.html).

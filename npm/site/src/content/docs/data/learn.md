@@ -5,9 +5,9 @@ availability:
   requires: [distributed-inputs]
 ---
 
-Your team needs five reports from one SQLite inventory. Can you query it
-once and get the same scores? You'll count the reads, change one project
-and see how a failed rule differs from a rejected input.
+Make a prediction before you run the example. How many reads will five reports make against one SQLite inventory?
+
+You'll count the queries, change a project and compare two outcomes. In one, the project fails a rule. In the other, the reader refuses to use the input at all.
 
 ## Set up a local lab
 

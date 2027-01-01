@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-Refresh an entity after you change its source, such as fixing a broken link in a repository. Seikika sends a targeted read to each connector that supports one, then waits for a catalog snapshot that includes the new facts.
+You've fixed a problem in the repository but the catalog still shows the old result. Request a **refresh** for the affected entity. Seikika asks each connector that supports a targeted read for the latest facts, then waits for a snapshot that includes them.
 
 ## Try a refresh in a practice repository
 
@@ -44,6 +44,10 @@ Use your portal's URL and credentials. Refresh only the entity you need and comp
 
 If the refresh fails with `not-refreshable`, the connector cannot read one entity on its own. That is always so in a portal that reads `catalog-info.yaml` files directly. Wait for its next read, or ask the operator whether a connector for this entity supports a targeted refresh and is registered. If you lack `can_refresh`, ask the operator to check the portal's [permissions](/operators/access/). A successful refresh can leave a field unchanged when the source has the same value.
 
-Check that each command says `succeeded`. From release 0.21, a failed command prints `not refreshed`, or `refreshed only in part` when another connector succeeded or one could read only some of it, and exits with status 1. An administrator also sees the reason. It waits up to 45 seconds. If it prints `still refreshing`, `not visible yet` or `outcome unknown`, it also exits with status 1, but the new data may still arrive, so look at the entity again before you repeat the refresh. Up to 0.20 it prints `no field changed` and exits with status 0, so use `-o json` there and read `commands[].errors`. A refresh does not remove an entity that its source no longer has. The next full read does.
+Check that each command says `succeeded`. From release 0.21, a failed command prints `not refreshed`, or `refreshed only in part` when another connector succeeded or one could read only some of it, and exits with status 1.
+
+An administrator also sees the reason. It waits up to 45 seconds. If it prints `still refreshing`, `not visible yet` or `outcome unknown`, it also exits with status 1, but the new data may still arrive, so look at the entity again before you repeat the refresh.
+
+Up to 0.20 it prints `no field changed` and exits with status 0, so use `-o json` there and read `commands[].errors`. A refresh does not remove an entity that its source no longer has. The next full read does.
 
 See [snapshot reads](/users/api/#snapshots-and-errors) to make a later HTTP read wait for a particular snapshot.

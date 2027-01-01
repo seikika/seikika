@@ -94,6 +94,9 @@ pub struct Published {
     pub permission_generation: i64,
     pub input_version: u64,
     pub derived: Arc<Derived>,
+    /// Entities that nobody sees, since their ids disagree with the permission model's type for
+    /// their kind.
+    pub(crate) misfiled: BTreeSet<String>,
     pub recompute: Duration,
     pub published_at: std::time::SystemTime,
     /// The store's epoch: input versions compare only within one (see `Store::epoch`).
@@ -122,6 +125,7 @@ impl Published {
 /// What [`AppState::compute`] makes of the store's inputs.
 struct Computed {
     derived: Derived,
+    misfiled: BTreeSet<String>,
     parts: Parts,
     /// The tuples indexed for checks, if the authorizer's answers follow from them.
     graph: Option<seikika_authz::graph::TupleGraph>,
@@ -683,6 +687,7 @@ impl AppState {
         let previous = self.snapshot();
         let capabilities = self.config.capabilities.clone();
         let shared = self.pg.is_some();
+        let guard = self.authz.clone();
         let authz = self
             .authz
             .clone()
@@ -691,6 +696,10 @@ impl AppState {
             let mut derived = derive_snapshot(&manifest, &inputs, engine.as_deref());
             let previous = previous.as_deref();
             let parts = Parts::project(&capabilities, &manifest, inputs, &mut derived, previous);
+            let misfiled = guard.map_or_else(BTreeSet::new, |authz| {
+                crate::access::misfiled(&manifest, authz.model(), &derived.entities)
+            });
+            (derived.diagnostics).extend(crate::access::wrong_prefix(&misfiled));
             // Indexed before anything is published, so readers don't wait for it.
             let (graph, tuples) = std::thread::scope(|scope| {
                 let graph = scope.spawn(|| authz.and_then(|authz| authz.graph(&derived.tuples)));
@@ -699,6 +708,7 @@ impl AppState {
             });
             Computed {
                 derived,
+                misfiled,
                 parts,
                 graph,
                 tuples,
@@ -736,6 +746,7 @@ impl AppState {
         let as_of = seikika_store::oldest_observation(&inputs);
         let Some(Computed {
             derived,
+            misfiled,
             parts,
             mut graph,
             tuples,
@@ -852,6 +863,7 @@ impl AppState {
             permission_generation,
             input_version,
             derived,
+            misfiled,
             recompute: elapsed,
             published_at: std::time::SystemTime::now(),
             epoch,

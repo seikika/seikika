@@ -3,7 +3,7 @@
 The design tokens of Calibration, Seikika's design system. This package is about **the box**: the
 look of Seikika's own portal, report and docs. Page components stay in `@seikika/ui`, the portal,
 the report and the site. They read CSS variables and carry no palette of their own
-([D01M8WNGJSMZMHNEKQ9V3H9J8H9](../../docs/decisions/D01M8WNGJSMZMHNEKQ9V3H9J8H9.md),
+([design system decision](../../docs/decisions/D01M8WNGJSMZMHNEKQ9V3H9J8H9.md),
 [design-system.md](../../docs/design/design-system.md)).
 
 ## Layers

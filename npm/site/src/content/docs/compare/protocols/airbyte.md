@@ -15,7 +15,9 @@ claim_sources:
   - https://github.com/airbytehq/airbyte/blob/128c72134aacb35981ed115f4128bf7025a684e7/docs/platform/understanding-airbyte/airbyte-protocol.md
 ---
 
-The Airbyte protocol moves bulk data from a source to a destination, one container run per command. Seikika's connector protocol keeps a portal's catalog in step with a system and acts on it, in one long-running session. Airbyte is the stronger choice for loading a warehouse. Its state is confirmed at both ends, its catalog of connectors is far larger, and its acceptance tests catch breaking changes per connector. Seikika adds four things that a catalog needs and a data pipeline does not: deletions from a completed scan, one object on demand, deadlines, and actions that are previewed, confirmed and verified.
+For a warehouse load, start with Airbyte. It runs a container per command, confirms state at both ends and has a large connector catalog with acceptance tests for breaking changes.
+
+A portal may need to refresh one object while a scan is running. Seikika keeps a session open, sets deadlines and uses completed scans to detect deletions. In the same session it can preview, confirm and verify an action.
 
 :::note[Tell us where this is wrong]
 This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to Airbyte or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20Airbyte) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/airbyte.md). To check the page with a coding agent, use the prompt below. Corrections that show Seikika should change are the most useful kind.
@@ -79,7 +81,9 @@ Keep Airbyte when the job is to copy data into a warehouse or lake, at volume, o
 
 ## Try both on the same input
 
-We have not run this evaluation. It is a proposal, and its results would replace the claims above. Run Airbyte's `source-github` and Seikika's GitHub connector against the same sandbox organization. Compare repository and issue counts. Then delete a label and edit an issue, and time how long each takes to reflect the change. Finally, kill each mid-run and count duplicate or missing records after the next run.
+We haven’t run this test yet. Until we do, our comparison rests on the published sources.
+
+Run Airbyte's `source-github` and Seikika's GitHub connector against the same sandbox organization. Compare repository and issue counts. Then delete a label and edit an issue, and time how long each takes to reflect the change. Finally, kill each mid-run and count duplicate or missing records after the next run.
 
 ## Questions we could not settle
 

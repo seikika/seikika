@@ -6,7 +6,9 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. Declare one connector entry per cluster. [Connector overview](/connectors/kubernetes/) · [Worked example](/connectors/kubernetes/example/) · [Set it up step by step](/operators/kubernetes/)
+In `seikika.yaml`, find the entry for this connector and put these settings under `config`.
+
+Declare one connector entry per cluster. [Connector overview](/connectors/kubernetes/) · [Worked example](/connectors/kubernetes/example/) · [Set it up step by step](/operators/kubernetes/)
 
 ## Settings
 

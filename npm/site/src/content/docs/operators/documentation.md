@@ -5,7 +5,7 @@ availability:
   requires: [entity-documents]
 ---
 
-Your portal can show a component's Markdown pages and an API's operations beside their catalog entries. It reads the files a Backstage catalog already uses, so most repositories need no changes, and no documentation build runs.
+When a developer finds a service in the catalog, they can read its Markdown guides and inspect its API operations there too. The portal reads the files Backstage already uses. You can keep the repository layout and skip a separate documentation build.
 
 You need a portal with the [Git files connector](/connectors/git-files/reference/) and repositories that contain `catalog-info.yaml`. From release 0.21, they can also be on [GitLab, Azure DevOps or Bitbucket](/operators/code-hosts/).
 

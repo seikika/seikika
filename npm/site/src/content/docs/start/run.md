@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-Build from source to work on Seikika itself. If you only need a CLI for another repository, see [Install Seikika](/start/install/).
+Use this guide to build your checkout and test it against the reference portal. To run checks on a different repository, [install a released CLI](/start/install/).
 
 ## Set up the checkout
 

@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-A platform engineer plans a TypeScript compiler upgrade in a monorepo with Rust, Python and TypeScript services. Which services need the upgrade, and is TypeScript their main language or a few scripts?
+You’re planning a TypeScript compiler upgrade. The monorepo also contains Rust and Python. Find the services that use TypeScript so you know which teams to involve.
 
 ## What the operator connects
 

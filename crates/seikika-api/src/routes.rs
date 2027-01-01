@@ -1581,6 +1581,7 @@ mod coherent_read_tests {
 
     fn published(id: &str) -> Arc<Published> {
         Arc::new(Published {
+            misfiled: Default::default(),
             snapshot_id: id.into(),
             permission_generation: 0,
             derived: Default::default(),

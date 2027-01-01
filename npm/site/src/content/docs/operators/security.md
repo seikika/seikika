@@ -21,7 +21,7 @@ To limit a connector's files and network, run it on another host with `runtime: 
 
 ## What is recorded about who did what
 
-**Release 0.22 and older have no audit log.** In the Next edition, the portal keeps [an audit log](https://seikika.com/next/operators/audit-log/) of sign-ins, changes, approvals, access tokens and refusals, with the person, the time and the result. It has two limits. Whoever can write to the database can change it, so copy it to a system that they cannot change. An entry made with `seikika token` names the database role and the computer account that ran it, and does not verify the person.
+**Release 0.23 and older have no audit log.** In the Next edition, the portal keeps [an audit log](https://seikika.com/next/operators/audit-log/) of sign-ins, changes, approvals, access tokens and refusals, with the person, the time and the result. It has two limits. Whoever can write to the database can change it, so copy it to a system that they cannot change. An entry made with `seikika token` names the database role and the computer account that ran it, and does not verify the person.
 
 Every release has these records:
 

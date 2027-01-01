@@ -5,7 +5,9 @@ sidebar:
   order: 1
 ---
 
-Choose the way to run Seikika based on what your readers need. A single repository can run checks in CI. A served portal adds a live catalog. A parent portal can offer actions from child repositories, and a static host can serve a saved report.
+Send a static report to a colleague who wants to review the results from a particular build. Run a portal if they need to look up a service as it changes. For a check on each pull request, start with continuous integration (CI) in one repository.
+
+A parent portal becomes useful when several repositories offer actions and you want one place to request them.
 
 To try the capabilities in the table, see [Install Seikika](/start/install/). To compare versions, see [Releases and upgrades](/start/versions/).
 

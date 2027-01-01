@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-A platform team keeps a tech radar in a JSON file. Developers complain that some entries tell them to stop using something and give no reason. Which entries are those?
+Your team’s tech radar tells developers to stop using a tool. The first question you’ll hear is “Why?” Find the entries in the radar’s JSON file that leave that question unanswered.
 
 ## What the operator connects
 

@@ -6,9 +6,7 @@ sidebar:
   order: 1
 ---
 
-The `shell` package checks each selected shell source for ShellCheck warnings
-and errors and for shfmt formatting with two spaces and indented case arms.
-Bats runs as a separate CI step and checks script behavior.
+ShellCheck finds warnings and errors in each script you select. shfmt checks for two-space indentation and indented case arms. To see whether the scripts behave as expected, run Bats in a separate CI step.
 
 ## Configure the package
 

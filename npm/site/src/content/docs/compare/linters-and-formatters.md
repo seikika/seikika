@@ -10,7 +10,9 @@ claim_sources:
   - https://github.com/seikika/seikika/blob/main/docs/design/seikika-and-tools.md
 ---
 
-Linters and formatters such as ESLint, Ruff, and rustfmt keep their own commands and settings. Use Seikika when you want to report results from several tools in one place or check them against a shared baseline.
+Keep running ESLint, Ruff or rustfmt with the configuration your team already trusts. If a developer can reproduce and fix a finding locally, preserve that route.
+
+Consider Seikika when you need to combine findings from several tools or compare the next change against a shared baseline.
 
 1. Configure the rules in each tool's own configuration file.
 2. Pin the tool version in your Seikika portal. Run `seikika doctor` to check that it is installed.

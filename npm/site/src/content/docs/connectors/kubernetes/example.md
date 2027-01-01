@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-A service owner hears that payments settle late. The catalog says that the service is in production. Which of its workloads is broken, and what should the owner look at first?
+Payments are settling late. The catalog tells you the service is in production. Follow it into the cluster to find the struggling workload and decide where to look next.
 
 ## What the operator connects
 

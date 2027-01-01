@@ -3,7 +3,7 @@ const standards = [
   {
     label: 'Define',
     title: 'Give the rule a purpose',
-    text: 'Name the outcome, who owns the rule, and which repositories or files it applies to. Use a scorecard for repeatable checks and a rubric for questions that need judgment. Assign each to the stages where teams need it.',
+    text: 'When should a change need an owner’s review? Name the repositories the rule covers and the team responsible for it. Put repeatable checks in a scorecard and questions that need judgment in a rubric. Choose when each should run.',
     manifest: "scorecards:\n  - name: repo-hygiene\n    kind: Repository\n    owner: group:maintainers",
     link: '/concepts/scorecards/',
     action: 'Explore scorecards',
@@ -11,15 +11,15 @@ const standards = [
   {
     label: 'Test',
     title: 'Prove the rule with examples',
-    text: 'Use fixtures to exercise passing and failing cases with seikika test. Then try the consumer operation the rule is meant to protect.',
+    text: 'Give seikika test one example that should pass and one that should fail. Then try the task yourself. The check can pass while a contributor still can’t build the project.',
     command: "seikika test packages/github-actions/tests",
     link: '/authors/#test-the-rules-and-the-package',
     action: 'Test a standard',
   },
   {
     label: 'Adopt',
-    title: 'Let teams start from where they are',
-    text: 'Publish a versioned package. From the adopting portal, install the pinned package. Choose where it applies and record existing findings before gating changes.',
+    title: 'Give teams a starting point',
+    text: 'Publish a version that teams can pin. In each portal, install that version and decide where the rule applies. Save the first results as a baseline so the team can catch new problems while it works through the old ones.',
     command: "seikika install .",
     link: '/authors/#share-the-package-and-pin-it',
     action: 'Share and pin a package',
@@ -27,7 +27,7 @@ const standards = [
   {
     label: 'Measure',
     title: 'See where adoption is stuck',
-    text: 'Use a campaign to track a scorecard goal. Open the findings behind the totals to see which requirements still need work.',
+    text: 'Pick a scorecard goal for the campaign. If progress stalls, follow the findings to see which rule is holding teams back.',
     command: "seikika campaign repository-basics --portal .seikika --baseline .seikika/results.json",
     link: '/operators/standards/#track-a-goal-with-a-campaign',
     action: 'Track a goal with a campaign',
@@ -35,7 +35,7 @@ const standards = [
   {
     label: 'Revise',
     title: 'Change the rule when the evidence changes',
-    text: 'An adopter can challenge an assigned rule with a counterexample. Open the case by its ID to review the evidence. If the owner publishes a correction, the adopter verifies it against the original problem.',
+    text: 'What if a change meets the intent of the rule and still fails? An adopter can submit that example to the owner. Look up the case by ID and try the corrected rule on the same example.',
     command: "seikika rebellion show \"$CASE\"",
     link: '/operators/standards/#review-and-verify-a-remedy',
     action: 'Review and verify a remedy',
@@ -45,14 +45,14 @@ const standards = [
 const authors = [
   {
     label: 'Preflight', title: 'Find what applies before you edit',
-    text: 'Give Seikika a file path, even for a proposed file. Seikika maps the path to catalog entries and checks which scorecards your portal assigns to them. That lookup returns applicable rules, owners, campaign targets and review rubrics, plus matching CI steps when available.',
+    text: 'Give Seikika the path you plan to edit, even if the file doesn’t exist yet. It finds the matching catalog entries and scorecards, then lists the rules, owners, campaign targets, review rubrics and any matching CI steps.',
     command: 'seikika skills preflight npm/site/src/content/docs/operators/assessments.md --portal .seikika',
     link: '/operators/compiled-skills/#find-standards-before-you-edit', action: 'See how preflight resolves scope',
   },
   {
     label: 'Build & test',
     title: 'Check the draft while you work',
-    text: 'Run the draft plan to see the rules and review questions assigned to this stage. If an example changes, review the questions that depend on it. Current judgments carry forward.',
+    text: 'Run the draft plan. If you changed an example, revisit the questions that depend on it. You can keep the judgments that are still current.',
     command: "seikika lifecycle plan --portal .seikika --at draft",
     link: '/operators/assessments/#require-a-judgment-at-a-lifecycle-stage',
     action: 'Read a stage plan',
@@ -60,7 +60,7 @@ const authors = [
   {
     label: 'Review & CI',
     title: 'See what the change introduced',
-    text: 'Run the pre-PR plan locally. CI can require passing checks and current judgments for its own stage. Keep the baseline comparison to catch regressions across the repository.',
+    text: 'Run the pre-PR plan locally. In CI, require the checks and judgments due at that stage. Compare the results with your baseline to catch regressions across the repository.',
     command: "seikika lifecycle plan --portal .seikika --at pre-pr",
     link: '/operators/ci/#require-stage-specific-evidence',
     action: 'See the pull request gate',
@@ -68,15 +68,15 @@ const authors = [
   {
     label: 'Release',
     title: 'Check where a release is running',
-    text: 'Connect a deployment provider to the catalog so the author or operator can match the declared environment to observed versions and traffic assignments.',
+    text: 'The deployment is live. Is anyone using it yet? Connect the deployment provider and look up the environment in the catalog to see which versions are getting traffic.',
     catalog: "Example catalog snapshot\nCatalog → Service → Seikika demo\nProduction → Recent deployments\nTraffic split: 80% / 20%",
     link: '/connectors/cloudflare/example/',
     action: 'Inspect an example rollout',
   },
   {
     label: 'Production',
-    title: 'Look at runtime evidence when something breaks',
-    text: 'Follow a service to the connected dashboard and the observations it supplies. Check the observation time before using it to decide what to investigate.',
+    title: 'Check the last sample',
+    text: 'Follow the service to its dashboard. Before you act on a quiet graph, check when the last sample arrived.',
     catalog: "Example catalog snapshot\nCatalog → Service → Seikika demo\nProduction → Grafana metrics\nSnapshot lag: 12.5 s",
     link: '/connectors/grafana/example/',
     action: 'Trace a service to Grafana',

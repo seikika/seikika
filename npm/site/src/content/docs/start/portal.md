@@ -7,7 +7,7 @@ sidebar:
 
 To put your own services in a portal, go to [See your own services](/start/your-services/) instead. It needs no source checkout.
 
-Use the hosted demo to browse public repositories. Use the local fixture to investigate a disputed ownership claim and find out why a repository falls short of its next scorecard level.
+The service descriptor names one team. The CODEOWNERS file names another. Who should you contact about a failing check? Run the local example to investigate. If you want to browse first, open the hosted demo in your browser.
 
 To preview your own logo and color, follow [Brand a portal or report](/operators/branding/).
 

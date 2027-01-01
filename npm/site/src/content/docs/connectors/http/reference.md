@@ -6,7 +6,9 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. For the common tools, [a package](/operators/tool-panels/) has them ready. [Connector overview](/connectors/http/) · [Worked example](/connectors/http/example/)
+In `seikika.yaml`, find the entry for this connector and put these settings under `config`.
+
+For the common tools, [a package](/operators/tool-panels/) has them ready. [Connector overview](/connectors/http/) · [Worked example](/connectors/http/example/)
 
 ## Settings
 

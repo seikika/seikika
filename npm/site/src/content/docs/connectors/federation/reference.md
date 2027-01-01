@@ -6,7 +6,9 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. The Federation connector ships separately. Releases up to 0.6.0 read the same settings with the Workspace connector. [Install a connector](/start/install/#install-a-connector) · [Connector overview](/connectors/federation/) · [Worked example](/connectors/federation/example/)
+In `seikika.yaml`, find the entry for this connector and put these settings under `config`.
+
+The Federation connector ships separately. Releases up to 0.6.0 read the same settings with the Workspace connector. [Install a connector](/start/install/#install-a-connector) · [Connector overview](/connectors/federation/) · [Worked example](/connectors/federation/example/)
 
 ## Settings
 
@@ -17,7 +19,7 @@ The connector works in one of three modes. Set `githubOrg` to read an organizati
 | `root` | `.` | The parent checkout, relative to where the command runs. Child globs and clone directories are relative to it. |
 | `exclude` | `[]` | Globs removed from the walk for `portals`, whatever else matches them. |
 | `portals` | `[]` | Globs, usually `*/.seikika/seikika.yaml`: one `portal` record per child portal manifest found in the checkout. `**` spans directories. |
-| `git` | `[]` | `[{key, url, branch}]`: each repository is cloned into `<root>/<key>`, kept at its branch, and read as one `portal` record. Each read discards local changes and untracked files in that directory, so do not work in it. In release 0.22 and earlier, also set `portals: ["*/.seikika/seikika.yaml"]`, or nothing is read. `federation.children` writes this list for you. |
+| `git` | `[]` | `[{key, url, branch}]`: each repository is cloned into `<root>/<key>`, kept at its branch, and read as one `portal` record. Each read discards local changes and untracked files in that directory, so do not work in it. In release 0.23 and earlier, also set `portals: ["*/.seikika/seikika.yaml"]`, or nothing is read. `federation.children` writes this list for you. |
 | `githubOrg` | unset | `{organization, publicOnly?, workflows?, reports?, token?, app?}`: one `federated-repo` record per repository on each visible default branch, read through the GitHub API without a checkout. It works with GitHub.com only. |
 
 ### Nested settings

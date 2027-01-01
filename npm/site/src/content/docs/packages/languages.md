@@ -6,7 +6,9 @@ sidebar:
   order: 1
 ---
 
-Include the languages package to add tokei’s counts of files, code, comment and blank lines, and each language’s share of all code, to every `Language` entity in your portal. Name the directories that matter to you as units, and the package adds their line counts too. The [tokei connector](/connectors/tokei/) links the tokei library, so no tokei install is needed. [Pin and install a package](/packages/#pin-and-install)
+To see how much of a service uses each language, name its directory as a unit. You’ll get line counts for that directory alongside the totals for the repository.
+
+Each `Language` entity shows file counts, lines of code, comments, blank lines and the language’s share of all code. The [tokei connector](/connectors/tokei/) includes the library, so you can skip installing tokei separately. [Pin and install a package](/packages/#pin-and-install)
 
 ## Configure the units
 

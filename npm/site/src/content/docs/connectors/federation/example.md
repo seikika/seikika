@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-An organization operator is about to require code-owner review across the organization. Before the rule goes live, which repositories would get no automatic reviewer, and whom should the operator ask to fix each one?
+You’re about to require code owner review across the organization. Which repositories still need a `CODEOWNERS` rule that names a team?
 
 ## What the operator connects
 

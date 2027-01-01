@@ -5,8 +5,7 @@
 Runs configured local tools and feeds their results into Seikika. It can collect test
 output, lint findings, or records printed as newline-delimited JSON.
 
-This connector brings data from its source into a Seikika portal. Use the binary
-with the matching Seikika release or build both from the same source checkout.
+Use the connector binary from the same release as your Seikika CLI. If you build from source, build both from the same checkout.
 
 ## Package jobs
 

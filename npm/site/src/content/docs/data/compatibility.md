@@ -5,9 +5,7 @@ availability:
   requires: [distributed-inputs]
 ---
 
-Two builds can print the same version and support different options.
-Check the installed command-line interface (CLI) on **both** the producer
-and the reader. In Bash, run the following commands on each host.
+Check both ends of the transfer before sending data. Two builds can print the same version even when only one supports the option you need. Run these commands in Bash on the producer and again on the reader.
 
 ```bash
 seikika --version

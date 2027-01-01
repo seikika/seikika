@@ -3,7 +3,7 @@ title: Four SDLC layers
 description: See what operators, package authors, users, and maintainers build with Seikika.
 ---
 
-Several groups work with Seikika. Each group owns a different part of the software development lifecycle (SDLC). One person can work in more than one group.
+When a rule blocks a pull request, who can change it? You might own the repository, someone else might have written the check, and a third person might have decided to require it. Seikika distinguishes four roles in the software development lifecycle (SDLC). You can hold several of them.
 
 | Role | What you build | Start here |
 |---|---|---|

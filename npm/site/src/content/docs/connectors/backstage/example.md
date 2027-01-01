@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-Acme runs Backstage and has acquired Globex and Initech, which run their own. A platform engineer at Acme now answers for every component in all three catalogs. Which components lack an owner, a system or a live lifecycle, whichever Backstage catalogued them?
+When Acme acquired Globex and Initech, each company kept its own Backstage catalog. Now Acme needs to know which components across all three catalogs lack an owner, a system or a live lifecycle.
 
 ## What the operator connects
 
@@ -53,6 +53,8 @@ Success ends with this line:
 ok: 19 entities from three deployments; {"bronze":3,"silver":3}
 ```
 
-The script checks that the live read scores the same as the fixture and holds exactly the 19 expected entities, so the aliased duplicates merged. With Globex stopped, `seikika report` fails with `Backstage globex entity list: could not connect`, and the same report with `--skip globex` lists Acme’s and Initech’s entities alone. To read your own deployments, set each entry’s `url`, token secret and `uiUrl`. The script covers `seikika report` and one read of a served portal through Backstage's Catalog API. It does not show how a served portal keeps the last snapshot of a deployment that is down.
+The script checks that the live read scores the same as the fixture and holds exactly the 19 expected entities, so the aliased duplicates merged. With Globex stopped, `seikika report` fails with `Backstage globex entity list: could not connect`, and the same report with `--skip globex` lists Acme’s and Initech’s entities alone.
+
+To read your own deployments, set each entry’s `url`, token secret and `uiUrl`. The script covers `seikika report` and one read of a served portal through Backstage's Catalog API. It does not show how a served portal keeps the last snapshot of a deployment that is down.
 
 [Acceptance script](https://github.com/seikika/seikika/blob/main/scripts/backstage-acceptance.sh) · [Connector overview](/connectors/backstage/)

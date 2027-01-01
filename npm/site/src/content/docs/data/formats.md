@@ -5,10 +5,13 @@ availability:
   requires: [distributed-inputs]
 ---
 
-An observation plan selects measurements. A dataset manifest lists the
-files in one portable export. An [input plan](/data/plan/) controls how
-a report collects connector records. Check `seikika report --help` or the
-[CLI reference](/start/cli/) for the options on your build.
+| To find out | Read |
+|---|---|
+| Which measurements to use | Observation plan |
+| Which files belong to a portable export | Dataset manifest |
+| How to collect each connector's records | [Input plan](/data/plan/) |
+
+Check `seikika report --help` for the options on your build. The [CLI reference](/start/cli/) covers the documentation version.
 
 | Reader option | What the operator approves |
 | --- | --- |
@@ -282,7 +285,9 @@ for a packets-only export.
 Match the original selection, including `--tree` for a report on a tree.
 An input state uses `SCHEME:VALUE`, up to 1024 UTF-8 bytes in total,
 without controls and with a nonblank value. Compare it exactly. The age
-limit is a positive number of seconds since capture began. For planned
+limit is a positive number of seconds since capture began.
+
+For planned
 captures the CLI takes the earliest of capture start, reused cache entry
 times and worker observation times. Exporting those inputs again preserves
 their age. Packet reads also enforce the observation plan's age limit.

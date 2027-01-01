@@ -6,7 +6,9 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. [Connector overview](/connectors/argocd/) · [Worked example](/connectors/argocd/example/)
+In `seikika.yaml`, find the entry for this connector and put these settings under `config`.
+
+[Connector overview](/connectors/argocd/) · [Worked example](/connectors/argocd/example/)
 
 ## Settings
 
@@ -45,7 +47,9 @@ connectors:
 | `argocd-application` | `argocd:<namespace>/<name>` | `name`, `namespace`, `project`, `url`, `labels`, `source` (`repoURL`, `path`, `chart`, `targetRevision`), `destination`, `syncStatus`, `syncRevision`, `healthStatus`, `healthMessage`, `autoSync`, `autoPrune`, `selfHeal`, `operationPending`, `operation` (`phase`, `message`, `revision`, `startedAt`, `finishedAt`, `initiatedBy`, `runId`), and the counts `outOfSyncResources`, `unhealthyResources` and `prunableResources`. For an application with several sources, `source` is the first and `sources` lists all. |
 | `argocd-sync` | `argocd:<namespace>/<name>/sync/<run id>` | `application`, `runId`, `state` (`pending`, `running`, `succeeded`, `failed`, `cancelled`), `phase`, `message`, `revision`, `startedAt`, `finishedAt`, and `outputs.revision` once it succeeds. |
 
-The connector leaves out times Argo CD changes on every reconcile, so an unchanged application reads the same twice. A resync reads every application the token can list and closes the snapshot only when the whole list was read. Argo CD answers `permission denied` for an application that does not exist; the connector then checks the application list, and reports the ID not found only if the list does not contain it either. The list hides applications the token may not `get`, so an application whose permission was revoked is reported not found, as a resync would drop it. A response that is not Argo CD's own, such as an HTML page or a 404 for a wrong `url` path, fails the read and removes nothing.
+The connector leaves out times Argo CD changes on every reconcile, so an unchanged application reads the same twice. A resync reads every application the token can list and closes the snapshot only when the whole list was read. Argo CD answers `permission denied` for an application that does not exist; the connector then checks the application list, and reports the ID not found only if the list does not contain it either.
+
+The list hides applications the token may not `get`, so an application whose permission was revoked is reported not found, as a resync would drop it. A response that is not Argo CD's own, such as an HTML page or a 404 for a wrong `url` path, fails the read and removes nothing.
 
 ## The sync action
 
@@ -78,6 +82,8 @@ actions:
     annotations: {destructive: false, idempotent: true, openWorld: true}
 ```
 
-If a preview is blocked by "an operation is running", wait for it or terminate it in Argo CD. Argo CD keeps only the latest operation. If another sync, such as an automated one, replaces the run's sync before Seikika reads it again, the run times out. A run delivered again after that starts a new sync. If a run fails with HTTP 403, the token lacks `applications, sync` for that project. If every read fails with HTTP 401, the token is wrong or expired.
+If a preview is blocked by "an operation is running", wait for it or terminate it in Argo CD. Argo CD keeps only the latest operation. If another sync, such as an automated one, replaces the run's sync before Seikika reads it again, the run times out.
+
+A run delivered again after that starts a new sync. If a run fails with HTTP 403, the token lacks `applications, sync` for that project. If every read fails with HTTP 401, the token is wrong or expired.
 
 [Connector implementation](https://github.com/seikika/seikika/tree/main/crates/seikika-connector-argocd/src) · [Example portal](https://github.com/seikika/seikika/tree/main/examples/argocd) · [Portal manifest](/operators/manifest/)

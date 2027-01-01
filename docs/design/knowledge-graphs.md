@@ -115,8 +115,8 @@ SQL grammar is not installed with the package, so SQL files add nothing.
 - *Independent.* None shows a strong agent answering better on average. Most find higher cost;
   the small positive signals are narrow (figures as read by the red team, secondary):
   - Srivastava (2026-10-16): 360 pre-registered trials on Airflow, VS Code and Spring with Claude Code
-    and Codex. Grep alone scored F1 0.961 and 0.995, and the graph didn't clearly improve accuracy or
-    tokens. Agents called the optional graph tools in 1 and 4 of 36 trials. A smaller earlier run
+    and Codex. Grep alone scored F1 0.961 and 0.995, and the results were inconclusive on whether the graph
+    improved accuracy or reduced token use. Agents called the optional graph tools in 1 and 4 of 36 trials. A smaller earlier run
     with a hook raised caller-question coverage, and a newer hook cut tokens about 13% in 15 trials
     (direction only).
   - hatenabase (2026-09-23): a private 3,501-file ERP, hooks and MCP, 30 runs. Input tokens +46% by

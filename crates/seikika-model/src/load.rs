@@ -629,16 +629,11 @@ fn include_package(
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Value::Null,
         text => text
             .map_err(|e| e.to_string())
-            .and_then(|text| serde_json::from_str(&text).map_err(|e| e.to_string()))
+            .and_then(|text| crate::package::pin::parse_lock(&text))
             .map_err(|e| err(format!("seikika.lock cannot be read: {e}")))?,
     };
     if let Some(pinned) = lock["packages"][spec].as_str() {
-        let got = crate::package::content_hash(&dir);
-        if got != pinned {
-            return Err(err(format!(
-                "content {got} doesn't match seikika.lock ({pinned})"
-            )));
-        }
+        crate::package::pin::check(&dir, pinned).map_err(err)?;
     }
     let with = entry
         .get("with")
@@ -812,6 +807,37 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn children_are_resolved_as_their_connector_reads_them_and_stay_out_of_the_document() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("seikika.json"),
+            json!({
+                "apiVersion": "seikika.com/v1alpha1",
+                "portal": {"name": "org", "owner": "group:maintainers", "seikika": "0.1"},
+                "federation": {"children": [
+                    {"git": "../alpha.git"},
+                    {"git": "https://example.com/b.git", "key": "beta", "branch": "trunk"},
+                ]},
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let source = load(dir.path()).unwrap();
+        let (manifest, errors) = crate::validate_source(&source);
+        assert!(errors.is_empty(), "{errors:?}");
+        let fed = manifest.unwrap().federation.unwrap();
+        assert_eq!(fed.root.as_deref().map(Path::new), Some(&*source.root));
+        assert_eq!(fed.resolved_children[1].branch, "trunk");
+        let connectors = source.document["connectors"].as_array().unwrap();
+        let connector = connectors.iter().find(|c| c["name"] == "federation");
+        let config = &connector.unwrap()["config"]["git"];
+        assert_eq!(&json!(fed.resolved_children), config);
+        assert_eq!(fed.resolved_children.len(), 2);
+        let saved = serde_json::to_value(&fed).unwrap();
+        assert!(saved.get("resolvedChildren").is_none() && saved.get("root").is_none());
+    }
 
     #[test]
     fn connector_paths_are_runtime_metadata_from_the_declaration() {

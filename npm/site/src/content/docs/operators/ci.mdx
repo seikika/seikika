@@ -28,7 +28,9 @@ jobs:
           seikika-version: "${stable.version}"
       - uses: seikika/seikika/actions/ratchet@${stable.revision} # v${stable.version}`;
 
-Use a committed baseline to catch a new standards failure in a pull request. You need a Git checkout, a portal manifest, and the [Seikika CLI and connectors](/start/install/) the manifest uses. Choose the rules that fit what you found in your [adoption audit](/start/quickstart/#audit-your-repository).
+Your repository already has a backlog of findings. Which ones did this pull request introduce? Commit a baseline so CI can compare each change with a result the team has reviewed.
+
+Start with the rules you chose in your [adoption audit](/start/quickstart/#audit-your-repository). You need a Git checkout, a portal manifest and the [CLI and connectors](/start/install/) it uses.
 
 For a walkthrough with one check, start with [Ratchets](/operators/ratchets/). If your repository already has a scorecard and a committed baseline, go to [Add the GitHub Actions workflow](#add-the-github-actions-workflow).
 
@@ -137,7 +139,11 @@ reads this list runs after the checks it observes and cannot enroll itself.
 
 </AvailableDocs>
 
-An advisory scorecard reports its coverage and allows the gate to proceed. Coverage counts an explicit rule outcome, including unknown or waived. Use the ratchet's unknown policy to decide whether an unknown result blocks CI. Scores for services outside the list still follow the usual scorecard rules. For component trees, run the gate at each portal that owns an inventory. Local JSON and Markdown reports expose coverage details. See the [fleet replay](https://github.com/seikika/seikika/tree/main/experiments/gitlab-fleet-ci/coverage) for a comparison with native CI and an OSCAL assessment plan.
+An advisory scorecard reports its coverage and allows the gate to proceed. Coverage counts an explicit rule outcome, including unknown or waived. Use the ratchet's unknown policy to decide whether an unknown result blocks CI.
+
+Scores for services outside the list still follow the usual scorecard rules. For component trees, run the gate at each portal that owns an inventory.
+
+Local JSON and Markdown reports expose coverage details. See the [fleet replay](https://github.com/seikika/seikika/tree/main/experiments/gitlab-fleet-ci/coverage) for a comparison with native CI and an OSCAL assessment plan.
 
 ## Require stage-specific evidence
 

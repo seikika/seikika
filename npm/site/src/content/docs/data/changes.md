@@ -5,9 +5,9 @@ availability:
   requires: [distributed-inputs]
 ---
 
-A service stops running. Does its database still have a live consumer?
-You'll change one field and see why the answer can change for a second
-service whose own record stayed the same.
+Two services use the same database. You retire one of them. The other service hasn't changed, so why would you need to recalculate anything about it?
+
+Change one field in the example and follow the effect through the database relationship to the surviving service.
 
 ## Predict what will change
 

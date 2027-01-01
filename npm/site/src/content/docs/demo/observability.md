@@ -3,7 +3,7 @@ title: Live runtime dashboard
 description: Follow a real request through the Seikika demo's OpenTelemetry metrics, logs, and traces.
 ---
 
-[Open the live runtime dashboard](https://observe.seikika.com/) to see real requests and connector activity from the hosted Seikika demo. Grafana opens in a read-only guest session without an account.
+[Open the live runtime dashboard](https://observe.seikika.com/), then try a request in the hosted demo. Grafana shows real requests and connector activity. You can look around as a read-only guest without creating an account.
 
 The [Seikika demo service](https://demo.seikika.com/e/service%3Aseikika-demo) shows how the source repository, Worker deployments, and these metrics share a catalog identity.
 

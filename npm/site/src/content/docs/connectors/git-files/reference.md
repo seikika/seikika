@@ -6,7 +6,9 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. [Connector overview](/connectors/git-files/) · [Worked example](/connectors/git-files/example/)
+In `seikika.yaml`, find the entry for this connector and put these settings under `config`.
+
+[Connector overview](/connectors/git-files/) · [Worked example](/connectors/git-files/example/)
 
 ## Settings
 
@@ -68,7 +70,11 @@ seikika connector records --portal . --name git-files
 
 To read from GitHub, remove `root`, set `org` to your organization, and set `token: ${env:GITHUB_TOKEN}` under `config`. Use a token that can list the repositories and read their contents. Set `apiUrl` to the instance's REST API root for GitHub Enterprise Server. [GitHub contents permissions](https://docs.github.com/en/rest/repos/contents#get-repository-content)
 
-Set `splitKinds: true` to emit one record for each supported Backstage document in a YAML file. Declare `component`, `api`, `system`, `domain`, and `resource` in `records`. The connector skips every other kind, including `Group`, `User`, `Location` and `Template`. From 0.20, its log names them, and the `backstage` setting reads groups and users. Set `files` to a list such as `[README.md]` in split mode and also declare `file` to get a presence record for each path the connector finds. A `file` record contains the repository, path, and `present: true`. [Manifest with record mappings](https://github.com/seikika/seikika/blob/main/examples/acme-live/seikika.yaml)
+Set `splitKinds: true` to emit one record for each supported Backstage document in a YAML file. Declare `component`, `api`, `system`, `domain`, and `resource` in `records`. The connector skips every other kind, including `Group`, `User`, `Location` and `Template`.
+
+From 0.20, its log names them, and the `backstage` setting reads groups and users.
+
+Set `files` to a list such as `[README.md]` in split mode and also declare `file` to get a presence record for each path the connector finds. A `file` record contains the repository, path, and `present: true`. [Manifest with record mappings](https://github.com/seikika/seikika/blob/main/examples/acme-live/seikika.yaml)
 
 The connector can read a full snapshot and refresh records by external ID, except with `backstage`, where each read covers every file. In split mode, each descriptor ID ends in `#<kind>:<name>`, such as `#component:sample-service`.
 

@@ -15,7 +15,9 @@ claim_sources:
   - https://github.com/singer-io/singer-python/blob/f9c3c1870d13eb32684896f20373846606b33a31/singer/messages.py
 ---
 
-Singer is the simplest protocol on this list. A tap prints JSON lines and a target reads them. Singer is the easiest to implement: a tap can be a shell script, and taps and targets compose with a pipe. Seikika uses a two-way session because a portal needs to ask for one object now, know when a scan is complete so it can delete, bound work with deadlines, and run actions. A Seikika connector takes its author more work than a Singer tap.
+A Singer tap prints JSON lines and a target reads them. You can write a tap as a shell script and connect the two with a pipe.
+
+A Seikika connector takes more work to implement. The two-way session lets the portal request a single object, tell when a scan finishes and send action requests back to the connector.
 
 :::note[Tell us where this is wrong]
 This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to Singer or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20Singer) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/singer.md). To check the page with a coding agent, use the prompt below. Corrections that show Seikika should change are the most useful kind.
@@ -80,7 +82,9 @@ Keep Singer when you need a one-way extract into a warehouse and an existing tap
 
 ## Try both on the same input
 
-We have not run this evaluation. It is a proposal, and its results would replace the claims above. Run `tap-github | target-jsonl` and Seikika's GitHub connector against the same sandbox organization. Edit one issue and delete one label, then rerun each with its state and compare what changed in the output. Finally, make the source return one malformed record and run `singer-check-tap` and `seikika connector test`, and note what each reports.
+We haven’t run this test yet. Until we do, our comparison rests on the published sources.
+
+Run `tap-github | target-jsonl` and Seikika's GitHub connector against the same sandbox organization. Edit one issue and delete one label, then rerun each with its state and compare what changed in the output. Finally, make the source return one malformed record and run `singer-check-tap` and `seikika connector test`, and note what each reports.
 
 ## Questions we could not settle
 

@@ -1,0 +1,7 @@
+{
+  "command": ["cat", "controls.json"],
+  "columns": {
+    "repo": "text", "revision": "text", "owner_team": "text",
+    "approvals": "integer", "requires_ci": "boolean", "policy": "text"
+  }
+}

@@ -15,7 +15,9 @@ claim_sources:
   - https://github.com/modelcontextprotocol/modelcontextprotocol/blob/e1effa02221f6406a7ae04940df16801c9e16351/schema/2026-07-28/schema.ts
 ---
 
-MCP connects an LLM application to tools and data on demand. It is now stateless, so every request carries its own version and capabilities. MCP is ahead of Seikika on governance and SDKs, on standard OAuth for remote servers, and on long-running tasks that survive a client restart. Seikika is for keeping a catalog in step with a system. Its scans end with a completion marker, and it has priorities, deadlines and rate-limit backpressure. Its actions are previewed, bound to the preview and verified. MCP leaves confirmation to the host, and its tool annotations are untrusted hints.
+If an agent needs to call a tool on demand, start with MCP. In the stateless version compared below, each request includes version and capability information. MCP has established governance and SDKs, standard OAuth for remote servers and support for tasks that survive a client restart. The host decides when to ask for confirmation. Tool annotations are untrusted hints.
+
+A portal also needs to tell a completed scan from an interrupted one. Seikika uses a completion marker and supports priorities, deadlines and backpressure when a provider limits requests. It binds an action to its preview and checks the result.
 
 :::note[Tell us where this is wrong]
 This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to MCP or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20MCP) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/mcp.md). To check the page with a coding agent, use the prompt below. Corrections that show Seikika should change are the most useful kind.
@@ -78,7 +80,13 @@ Keep MCP when the consumer is an LLM application calling on demand, or when a sy
 
 ## Try both on the same input
 
-We have not run this evaluation. It is a proposal, and its results would replace the claims above. Pick a system with both an MCP server and a Seikika connector, such as GitHub. Seed a sandbox organization with a known set of repositories and take a full inventory through each. Delete one repository, repeat, and note whether the deletion shows without diffing on the client. Cancel or kill each mid-scan, and see what each does when the upstream rate-limits. Then make one write, such as adding a topic, and note whether there is a preview, whether the apply is bound to it, and whether the result is verified.
+We haven’t run this test yet. Until we do, our comparison rests on the published sources.
+
+
+
+Pick a system with both an MCP server and a Seikika connector, such as GitHub. Seed a sandbox organization with a known set of repositories and take a full inventory through each. Delete one repository, repeat, and note whether the deletion shows without diffing on the client.
+
+Cancel or kill each mid-scan, and see what each does when the upstream rate-limits. Then make one write, such as adding a topic, and note whether there is a preview, whether the apply is bound to it, and whether the result is verified.
 
 ## Questions we could not settle
 

@@ -6,7 +6,9 @@ sidebar:
   order: 3
 ---
 
-Release 12 failed. The authorization still supplied an owner and a revision. [Install Seikika 0.22.0](/start/versions/#build-a-tagged-example). From the root of a clone of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0), check the release's deterministic score, then run the lifecycle planner to list the judgments that are due.
+Release 12 failed. The authorization still tells you who owned the attempt and which revision they tried to ship. What’s missing from the retrospective?
+
+[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example). From the root of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0) checkout, check the release score and run the lifecycle planner to find the judgments due.
 
 ```sh
 seikika report packages/release-retrospective/tests --fixtures

@@ -5,7 +5,9 @@ availability:
   requires: [distributed-inputs]
 ---
 
-Run the expensive query or check in one trusted job. Let other jobs score the [same dataset](/data/formats/) without access to its original database. A **pin** is the approved SHA-256 digest of the exact `dataset.json` bytes. Send it separately from the files.
+One trusted job has database access. The jobs that produce reports only need the results. Run the query in the trusted job and send the [same dataset](/data/formats/) to the others.
+
+Send the approved SHA-256 digest of the exact `dataset.json` bytes separately. This **pin** lets each reader check which export it received.
 
 The reader needs three inputs. A storage account alone must never
 authorize a new dataset.

@@ -18,7 +18,7 @@ You need:
 - a PostgreSQL server. `serve` creates its database if the user in `DATABASE_URL` may
 - to let people sign in, an application registered with your OpenID Connect provider
 
-**The check in step 4 and the lines in step 6 need release 0.23, which is the Next edition until it is published.** With release 0.22, replace `--sources` with `--url http://127.0.0.1:8080` in step 4 and use the token of an administrator. In step 6, turn on [documentation](/operators/documentation/) and [tools](/operators/tool-panels/) yourself.
+**The check in step 4 and the lines in step 6 need release 0.24, which is the Next edition until it is published.** With release 0.23, replace `--sources` with `--url http://127.0.0.1:8080` in step 4 and use the token of an administrator. In step 6, turn on [documentation](/operators/documentation/) and [tools](/operators/tool-panels/) yourself.
 
 ## 1. Create the portal
 
@@ -172,7 +172,13 @@ seikika catalog draft /srv/catalog --members teams.csv --dry-run
 seikika catalog draft /srv/catalog --members teams.csv
 ```
 
-The first command only says what the second one writes: a `catalog-info.yaml` in each checkout, and `org/org.yaml` with the groups and users. The owner is the first team on the last `CODEOWNERS` rule for all files (`*`). The command lists the repositories where it finds no team, and never changes a file that exists. `type` and `lifecycle` say `unknown`, because it can't know them. A checkout from GitHub or GitLab, or with a `docs` folder, gets the [annotations that show its builds and pages](#6-show-documentation-and-tools). Review the files, then commit each one to its repository. Whoever can write `org.yaml` decides who is in a team, so give `org` a repository of its own. Run the command again for repositories you add later. It then needs no `--members`.
+Preview the files with the first command. The second writes `catalog-info.yaml` in each checkout and lists groups and users in `org/org.yaml`. It leaves existing files alone.
+
+Check the owners before you commit. The command takes the first team on the last `CODEOWNERS` rule that covers all files (`*`). It prints the other teams on that rule and lists repositories where it found none. Fill in `type` and `lifecycle` wherever the command left `unknown`, then commit each file to its repository. A checkout from GitHub or GitLab, or with a `docs` folder, gets the [annotations that show its builds and pages](#6-show-documentation-and-tools).
+
+**Whoever can write `org.yaml` decides who is in a team,** so give `org` a repository of its own. The files do not follow later changes to `CODEOWNERS`.
+
+For repositories you add later, run the command again. It then needs no `--members`, and names the groups that `org.yaml` lacks.
 
 You can also write the files yourself:
 

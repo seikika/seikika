@@ -181,7 +181,7 @@ digest, data packages with typed parameters) stands. A package now has three par
 
 | Part | Format | Pinned in |
 |---|---|---|
-| Standards | fragments, fixtures, tests, rubrics, skills (data) | `seikika.lock` (archive SHA-256) |
+| Standards | fragments, fixtures, tests, rubrics, skills (data) | `seikika.lock` ([package identity](../reference/package-identity.md)) |
 | Connectors | builtin, executable (per-platform assets) or WASM component | `seikika.lock` (one digest per platform or component) |
 | Tools | declared versions and mise/aqua identifiers | `mise.lock` (the consumer's) |
 
@@ -195,7 +195,7 @@ digest, data packages with typed parameters) stands. A package now has three par
 
 - **Step 4, built:**
   - `include: [{package, with}]` with typed parameters that may only tighten;
-  - git packages cloned and pinned by content hash in `seikika.lock`, verified on every load;
+  - git packages cloned and pinned in `seikika.lock` by the digest of [package identity](../reference/package-identity.md), verified on every load;
   - the first package, `packages/github-actions/` (D70's standards, with connectors and tools), extracted from S4S with an identical ratchet;
   - the package tests itself in `packages/github-actions/tests`;
   - the second package, `packages/pnpm-expo/` (pnpm workspace + Expo app scorecards on new workspace facts, D01M7Y6X38AERPBT0YH1AG5TBRD);

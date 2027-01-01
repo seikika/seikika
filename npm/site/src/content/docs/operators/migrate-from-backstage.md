@@ -7,7 +7,9 @@ sidebar:
   order: 14
 ---
 
-This guide is for a platform engineer who runs one Backstage deployment and wants Seikika to serve its catalog. You run both products side by side, compare them, and move readers when the comparison is clean. Backstage stays the source of the catalog until the last section, so you can stop at any step.
+Keep Backstage serving your catalog while you try Seikika alongside it. Compare what a reader can find, what they can see and which tasks they can complete. You can stop at any step before the final switch because Backstage remains the source of the catalog.
+
+This guide walks a platform engineer through moving one Backstage deployment.
 
 To see the whole move as a sequence first, open [How Seikika works and how you switch](/operators/how-it-works/).
 
@@ -32,7 +34,7 @@ Read this table before you start. If your teams depend on a row marked **No**, p
 | Kubernetes plugin | If you add a connector | A component [shows its workloads](/operators/kubernetes/) from the same annotations, with events and current CPU and memory use. Logs are off until you [allow them](/operators/kubernetes/#let-people-read-logs). There is no shell. |
 | Software Templates | If you import them | From release 0.21, the portal [runs your template files](/operators/backstage-templates/) unchanged when their steps are supported, on GitHub or GitLab. An import lists what each one needs. Rebuild the others as a [self-service action](/operators/actions/) or [create a repository from a template](/operators/create-service/). Run history stays in Backstage. |
 | TechDocs | If you add a connector | The portal [shows TechDocs folders](/operators/documentation/) from your repositories without a build. MkDocs plugins and themes do not run. |
-| Frontend and backend plugins | No | Seikika loads no Backstage plugins. A portal [shows twelve tools and a tech radar](/operators/tool-panels/) mostly from the annotations their plugins read. In release 0.22, cost insights and several others have no equivalent. The Next edition has [a page for costs](/operators/tool-panels/#show-what-components-cost). [Decide what to build for each plugin](/operators/move-plugins/). |
+| Frontend and backend plugins | No | Seikika loads no Backstage plugins. A portal [shows twelve tools and a tech radar](/operators/tool-panels/) mostly from the annotations their plugins read. In release 0.23, cost insights and several others have no equivalent. The Next edition has [a page for costs](/operators/tool-panels/#show-what-components-cost). [Decide what to build for each plugin](/operators/move-plugins/). |
 | Registering an entity from the portal | No | The catalog is read-only through Seikika. People change the source files. |
 | Search across docs | Yes | Search covers entities, and the documentation and APIs that the portal shows. |
 | Notifications | Changed | Everyone gets [an inbox](/operators/notifications/) for approvals, run results and messages from connectors. Messages in Backstage stay there. |
@@ -341,7 +343,11 @@ authz:
     - {kind: Resource, emit: *owned}
 ```
 
-Set `SEIKIKA_OPENFGA_BIN` to the path of the OpenFGA program and restart the server. Its log line includes `authorization: OpenFGA`. Then read one resource as two people, using their email addresses. The owner and an administrator get `200`. Anyone else gets `404`. The resource's name can still show to them, on a component that lists it under `dependsOn`. Someone with an email that has no User entity gets `403`. A person who is not an administrator also sees `{"redacted":true}` in place of people's emails.
+Set `SEIKIKA_OPENFGA_BIN` to the path of the OpenFGA program and restart the server. Its log line includes `authorization: OpenFGA`.
+
+Then read one resource as two people, using their email addresses. The owner and an administrator get `200`. Anyone else gets `404`.
+
+The resource's name can still show to them, on a component that lists it under `dependsOn`. Someone with an email that has no User entity gets `403`. A person who is not an administrator also sees `{"redacted":true}` in place of people's emails.
 
 ```sh
 entity=resource:default%2FYOUR-RESOURCE

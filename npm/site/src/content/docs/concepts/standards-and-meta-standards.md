@@ -3,7 +3,9 @@ title: Standards and meta-standards
 description: Tell a scorecard that rates the work from one that rates the standard itself.
 ---
 
-A **standard** rates catalog work, such as a page, a crate, or a skill. A **meta-standard** rates that standard, or the model the standard reads, such as a rule or a scorecard. Gold on a meta-standard means the standard is well-formed: it is explained, tested, and decided on fixtures. That gold does not mean the work passed, and it does not mean someone has judged the standard a good one.
+A rule can find a defect on a page and earn gold in the same report. How can both results be right?
+
+A **standard** evaluates work such as a page, crate or skill. A **meta-standard** evaluates the rule, scorecard or model behind that decision. Gold for a well-formed rule tells you that someone explained it, tested it and recorded the expected outcomes on fixtures. You still need to decide whether it protects something readers care about.
 
 Open the [published report for this repository](/report/) and choose **Scorecards**. That report is a snapshot the site publishes. It is not a live portal. `Public docs pages` is a standard. `Rules are well-formed` is a meta-standard. Each row carries a mark so the two medals are not the same kind of result.
 

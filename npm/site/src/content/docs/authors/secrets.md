@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-A connector author defines which credential fields the reader needs. The operator chooses how to supply their values in each deployment. Publish the field names with logical placeholders, as in this example.
+Your connector needs a credential. A developer might supply it on a laptop and an operator might deploy the same connector to several environments. Agree on the field name and let each operator choose how to supply the value. Publish a placeholder for each field.
 
 ```yaml
 config:

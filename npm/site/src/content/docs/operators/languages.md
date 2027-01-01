@@ -5,13 +5,13 @@ sidebar:
   order: 5
 ---
 
-Add a `languages` section to the portal manifest when people or agents ask which checks apply to a file they are about to change. Seikika then answers three questions for any path, including a file that does not exist yet:
+An agent proposes a new file. How can it find out which checks to run before the file exists? Add a `languages` section to the portal manifest. For any path you can then look up three things.
 
 - **What is it?** The language, named as GitHub's [Linguist](https://github.com/github-linguist/linguist) names it, so the answer matches the language bar on a GitHub repository.
 - **What owns it?** Every project whose directory contains it: a Cargo crate, an npm package, a Python or Go module, a Bazel package, a Helm chart, a Terraform module, a directory you name, and the whole checkout.
 - **What checks it?** The tools, standards, review checklists and agent skill that your profile for that language lists.
 
-The answer comes from the manifest and the checkout alone, so it takes milliseconds and needs no connector. The same answer feeds two catalog kinds that every portal has, `Language` and `Unit`.
+Seikika uses the manifest and the checkout for this lookup. No connector has to run. The same information populates two kinds in every catalog, `Language` and `Unit`.
 
 ## Find programming languages without standards
 

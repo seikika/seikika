@@ -65,6 +65,7 @@ On a failure, the script keeps its work directory and prints its path. Each regi
 | `publish.mirror`, `consume.mirror-pinned` | With `SEIKIKA_PACKAGE_MIRROR`, a pinned `github:` package installs from a registry while git is unreachable |
 | `consume.mirror-unpinned-refused` | The mirror is untrusted: a package that `seikika.lock` does not pin is refused |
 | `publish.oras-copy` | `oras cp -r` to another registry keeps the digest that a consumer pinned |
+| `consume.pin-from-the-reference` | The pin is the digest that the [package identity reference](../../docs/reference/package-identity.md) specifies, computed here without Seikika |
 | `consume.same-content` | Every path, git included, pins one content hash in `seikika.lock` |
 | `consume.vendor` | `seikika vendor` copies the package into the portal, and its tests pass with the registry stopped |
 

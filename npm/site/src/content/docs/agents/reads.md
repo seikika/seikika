@@ -5,9 +5,9 @@ sidebar:
   order: 3
 ---
 
-Connect an agent to a running portal with Model Context Protocol (MCP). Start with [Explore a portal](/start/portal/) for fixture data or ask your operator for the shared portal URL and credentials.
+Give your agent a question you can check yourself. Which rule held a repository below its next level? Connect the agent to a running portal through Model Context Protocol (MCP). You can use [the practice portal](/start/portal/) or ask your operator for the shared portal URL and credentials.
 
-Use a score to find the underlying evidence. Check it against the software before proposing a fix, and bring the owner a reproducible counterexample if the advice would break the intended behavior. [Seikika project charter](/philosophy/)
+Ask the agent to show you the evidence behind the score before proposing a fix. If following the advice would break the software, take the owner an example they can reproduce. [Seikika project charter](/philosophy/)
 
 ## Connect a client
 

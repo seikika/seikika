@@ -5,7 +5,9 @@ sidebar:
   order: 0
 ---
 
-A developer experience (DX) benchmark tests how well Seikika helps someone finish a real task. In each benchmark, fresh coding agents work on open-source repositories. One group uses Seikika and the other uses the strongest available alternative. We set the success criteria before the run and publish the results, including losses.
+Would a developer finish the same task sooner with a tool they already know? We test that question in a **developer experience (DX) benchmark**. We give fresh coding agents the same task in an open-source repository. One group uses Seikika. The other uses the strongest available alternative.
+
+We decide what counts as success before the run and publish the results even when Seikika loses.
 
 ## What is compared
 

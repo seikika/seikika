@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Use `semgrep` when you already have a Semgrep rule or ruleset. The package runs Semgrep and counts findings per file, including those suppressed with `nosemgrep`. A baseline can catch an increase in findings or suppressions.
+Adding `nosemgrep` can silence a warning while the code stays the same. Run your existing Semgrep rules through this package to count findings and suppressions per file. Save a baseline to catch an increase in either count.
 
 ## Select a ruleset
 

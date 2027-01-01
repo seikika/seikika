@@ -2,7 +2,7 @@
 
 [Show what another tool knows about a component](https://seikika.com/connectors/http/).
 
-A tool in the box that reads any JSON REST API from settings, so a tool needs no program of its own. It only sends `GET` requests. The portal passes `tool`, `url`, `auth`, `headers`, `ca` and `kinds` in `SEIKIKA_CONNECTOR_CONFIG`.
+This connector reads any JSON REST API from settings, so a tool needs no program of its own. It only sends `GET` requests. The portal passes `tool`, `url`, `auth`, `headers`, `ca` and `kinds` in `SEIKIKA_CONNECTOR_CONFIG`.
 
 - Each entry in `kinds` is a record kind that you name, with the request that reads it and Common Expression Language (CEL) expressions that pick its fields.
 - A kind with `key` is read when someone looks at it, about that key only. The answer goes to the reader and is never stored.

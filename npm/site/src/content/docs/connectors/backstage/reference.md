@@ -6,7 +6,9 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. Declare one connector entry for each Backstage deployment. [Connector overview](/connectors/backstage/) · [Worked example](/connectors/backstage/example/)
+In `seikika.yaml`, find the entry for this connector and put these settings under `config`.
+
+Declare one connector entry for each Backstage deployment. [Connector overview](/connectors/backstage/) · [Worked example](/connectors/backstage/example/)
 
 ## Settings
 
@@ -115,6 +117,10 @@ A resync pages `GET /api/catalog/entities/by-query` with Backstage’s cursor an
 | `token has characters an HTTP header cannot carry` | The connector exits before it registers. Whitespace around the token is trimmed; other control characters are refused. |
 | `deployment must be lowercase letters, digits and hyphens` | The connector exits before it registers. Rename the deployment. |
 
-A failed page, an HTML answer, a refused token, an empty catalog, a repeated cursor or a rate limit fails the whole read and closes no snapshot, so no entity is removed. On HTTP 429 or 503, the connector passes Backstage’s `Retry-After` header on to Seikika when Backstage sends one. Only Backstage’s own `NotFoundError` reports an entity as not found. Another 404, such as a proxy’s, is an error. Backstage gives a token without read permission the same `NotFoundError`, so before reporting the first missing entity of a refresh, the connector lists one entity. If that list is empty, the refresh fails with the `catalog.entity.read` message instead of removing anything. A policy that hides some kinds but not users reads those kinds as empty, so grant `catalog.entity.read` for every kind the entry reads.
+A failed page, an HTML answer, a refused token, an empty catalog, a repeated cursor or a rate limit fails the whole read and closes no snapshot, so no entity is removed. On HTTP 429 or 503, the connector passes Backstage’s `Retry-After` header on to Seikika when Backstage sends one.
+
+Only Backstage’s own `NotFoundError` reports an entity as not found. Another 404, such as a proxy’s, is an error.
+
+Backstage gives a token without read permission the same `NotFoundError`, so before reporting the first missing entity of a refresh, the connector lists one entity. If that list is empty, the refresh fails with the `catalog.entity.read` message instead of removing anything. A policy that hides some kinds but not users reads those kinds as empty, so grant `catalog.entity.read` for every kind the entry reads.
 
 [Connector implementation](https://github.com/seikika/seikika/tree/main/crates/seikika-connector-backstage/src) · [Example portal](https://github.com/seikika/seikika/tree/main/examples/backstage-federation) · [Portal manifest](/operators/manifest/)

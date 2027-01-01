@@ -6,11 +6,11 @@ sidebar:
   order: 3
 ---
 
-A service owner sees a burning checkout objective and wants to know whether the readiness review missed a requirement. The portal tracks readiness and observed health separately.
+Checkout is using up its error budget. Did the team miss something in the readiness review? Compare the review with what the service is doing in production.
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/sre/tests

@@ -1,11 +1,13 @@
 ---
 title: Back up, restore and upgrade a portal
-description: Back up one Postgres database, restore it for a new instance, roll a release back, and know what a portal does while its database or OpenFGA is away.
+description: Back up and restore a shared portal, roll back an upgrade and check what still works during a Postgres or OpenFGA outage.
 availability:
   requires: [portal-recovery]
 ---
 
-A shared portal keeps its state in one Postgres database: the catalog’s inputs, access tokens, sessions, action runs, notifications and the permissions that OpenFGA reads. A backup of that database, the manifest and the secrets is enough to run the portal again.
+Try restoring a backup in an isolated test environment before you need it in production. Can you sign in, find a service you know and see who owns it?
+
+Postgres holds the catalog inputs, access token hashes, sessions, notifications and the permissions that OpenFGA reads. You'll also need the matching portal configuration, software and secrets. The portal can store action runs in Postgres or in files. Check which one you use before you schedule backups.
 
 You need a [deployed portal](/operators/deploy/) with Postgres, a role that can create a database, and `pg_dump` and `pg_restore` of the server’s version or newer.
 
@@ -17,7 +19,7 @@ Take a backup on a schedule. The portal can keep serving and accepting writes me
 pg_dump --format=custom --file=portal.dump "$DATABASE_URL"
 ```
 
-Store these with it, because the database does not hold them:
+Keep track of what goes with each database backup.
 
 - The revision of the portal’s manifest and packages, and the image digest or CLI version that serves it.
 - The secrets and environment variables of the service.
@@ -39,11 +41,13 @@ The backup contains catalog data, hashes of access tokens and possibly personal 
 4. Wait for `/readyz` to return 200. Then read an entity you know, once with an access token that was created before the backup and once as someone who may not see it.
 5. Start the other instances and send traffic to them.
 
-Connectors read their sources again and bring the catalog up to date. Other changes made after the backup are lost: values set in the portal, access tokens, notifications and action runs. An action from that time may have run although the portal no longer lists it, so check its target before you run it again.
+Connectors read their sources again to refresh the catalog. Restoring the database loses changes made there after the backup, including values set in the portal, new access tokens, notifications and action records.
+
+Before you repeat an action, check its target. For example, if someone requested a new repository after the backup, check whether the repository exists. Restoring the portal can erase the record of the request even though the repository is still there.
 
 A parent portal that already read a newer report keeps showing that one until this portal has published more versions than it had before. [How a parent compares versions](https://github.com/seikika/seikika/blob/main/docs/design/federated-storage.md)
 
-Rehearse this on a copy before you need it, and note how long it takes with your data.
+When you rehearse the restore, record how long it takes. Include the access checks in step 4.
 
 ## Upgrade and roll back
 

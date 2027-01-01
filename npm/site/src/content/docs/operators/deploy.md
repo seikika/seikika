@@ -5,7 +5,9 @@ sidebar:
   order: 5
 ---
 
-A shared portal needs a validated configuration, a persistent Postgres database, identities for callers, and the connector binaries and credentials the manifest requires. Use the [local tutorial](/start/portal/) to try the product with fixtures before configuring a shared deployment.
+Before you invite anyone to a shared portal, decide how they’ll sign in and where the catalog will live. You need persistent Postgres storage, a validated manifest and the connector binaries and credentials it calls for.
+
+For a first look at the catalog, [run the local tutorial](/start/portal/) with sample data.
 
 To apply your organization's branding, [add a logo and brand color](/operators/branding/) before validating and deploying the manifest.
 
@@ -59,7 +61,7 @@ export SEIKIKA_TOKEN=...
 seikika verify PATH_TO_PORTAL --url https://portal.example.com
 ```
 
-It needs a token of an administrator. From release 0.23, with `--sources`, it also reads your sources where you run it, compares every entity and field with the portal, and names what differs. A token with `--scope read` is then enough, and the checks that need an administrator are skipped. It tries again for up to 60 seconds, because a new instance first reads its sources. Change that with `--timeout`. It exits with 1 when a check fails, so a deployment script can go back to the previous image.
+It needs a token of an administrator. From release 0.24, with `--sources`, it also reads your sources where you run it, compares every entity and field with the portal, and names what differs. A token with `--scope read` is then enough, and the checks that need an administrator are skipped. It tries again for up to 60 seconds, because a new instance first reads its sources. Change that with `--timeout`. It exits with 1 when a check fails, so a deployment script can go back to the previous image.
 
 | Check | What a failure means |
 |---|---|

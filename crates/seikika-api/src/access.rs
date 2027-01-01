@@ -7,11 +7,11 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 use seikika_authz::authn::AuthError;
 use seikika_authz::fga_dsl;
-use seikika_derive::{Derived, Score};
+use seikika_derive::{Derived, Diagnostic, Entity, Score};
 use seikika_model::extend;
-use seikika_model::manifest::{Field, Kind, Scorecard};
+use seikika_model::manifest::{Field, Kind, Manifest, Scorecard};
 use serde_json::{Map, Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Who sent a request, mapped to a catalog user. Knowing it asks for no permission.
 #[derive(Debug, Clone)]
@@ -89,6 +89,74 @@ impl<'a> Guard<'a> {
     pub fn restricted(self) -> bool {
         self.needs().is_some()
     }
+}
+
+/// Entities whose id disagrees with the type that the permission model has for their kind. OpenFGA
+/// knows an entity by its id alone, so it cannot decide about these, and nobody sees them.
+///
+/// A kind's own type is the one with its name, as `component` for `Component`. An id of that kind
+/// with another prefix is hidden, unless the mapping itself writes the prefix of a type that the
+/// model restricts too. For a kind that no type is named after, the types its mappings write stand
+/// in for it, and only a prefix that they don't write is hidden. Where neither names a type, nothing
+/// is hidden.
+pub(crate) fn misfiled(
+    manifest: &Manifest,
+    model: &Value,
+    entities: &BTreeMap<String, Entity>,
+) -> BTreeSet<String> {
+    let plain = |name: &str| name.replace(['-', '_'], "").to_ascii_lowercase();
+    let types = model["type_definitions"].as_array().into_iter().flatten();
+    let restricted: BTreeSet<&str> = types
+        .filter_map(|t| t["type"].as_str())
+        .filter(|ty| fga_dsl::has_relation(model, ty, "can_view"))
+        .collect();
+    let named_after = |kind: &str| -> Vec<&str> {
+        let kind = plain(kind);
+        let types = restricted.iter().copied();
+        types.filter(|ty| plain(ty) == kind).collect()
+    };
+    let kinds: BTreeMap<&str, (&Kind, Vec<&str>)> = (manifest.kinds.iter())
+        .map(|kind| (kind.name.as_str(), (kind, named_after(&kind.name))))
+        .collect();
+    let strays = |id: &str, entity: &Entity| {
+        let Some((kind, own)) = kinds.get(entity.kind.as_str()) else {
+            return false;
+        };
+        let prefix = id.split(':').next().unwrap_or_default();
+        if own.contains(&prefix) {
+            return false;
+        }
+        let covered = restricted.contains(prefix);
+        let writes = |ty: &str| {
+            let (single, double) = (format!("'{ty}:"), format!("\"{ty}:"));
+            let mut ids = kind.map.iter().map(|rule| &rule.id);
+            ids.any(|id| id.contains(&single) || id.contains(&double))
+        };
+        if own.is_empty() {
+            !covered && !writes(prefix) && restricted.iter().any(|ty| writes(ty))
+        } else {
+            !(covered && writes(prefix))
+        }
+    };
+    (entities.iter())
+        .filter(|(id, entity)| strays(id, entity))
+        .map(|(id, _)| id.clone())
+        .collect()
+}
+
+/// What administrators read about the [`misfiled`] entities.
+pub(crate) fn wrong_prefix(misfiled: &BTreeSet<String>) -> Option<Diagnostic> {
+    let first = misfiled.first()?;
+    Some(Diagnostic {
+        code: "map.id-wrong-prefix",
+        location: "entities".into(),
+        message: format!(
+            "{} id(s) have another prefix than the permission model's type for their kind, so they \
+             are hidden (e.g. {}); correct the id in the mapping",
+            misfiled.len(),
+            first.chars().take(100).collect::<String>()
+        ),
+    })
 }
 
 tokio::task_local! {
@@ -515,6 +583,9 @@ impl AppState {
             ]);
         };
         let model = authz.model();
+        let snapshot = self.snapshot();
+        // Without a snapshot nothing says which are, so nobody sees any.
+        let misfiled = |id: &str| (snapshot.as_ref()).is_none_or(|p| p.misfiled.contains(id));
         let mut checks = Vec::new();
         let mut plan = Vec::with_capacity(ids.len()); // per id: (view check index or fixed, details check index or fixed)
         for id in ids {
@@ -540,9 +611,13 @@ impl AppState {
         };
         Ok(plan
             .iter()
-            .map(|(v, d)| Visibility {
-                view: pick(v),
-                details: pick(d) || caller.reader.admin,
+            .zip(ids)
+            .map(|((v, d), id)| {
+                let hidden = misfiled(id);
+                Visibility {
+                    view: !hidden && pick(v),
+                    details: !hidden && (pick(d) || caller.reader.admin),
+                }
             })
             .collect())
     }
@@ -558,7 +633,9 @@ impl AppState {
             return Ok(true);
         };
         let ty = object.split(':').next().unwrap_or_default();
-        if !fga_dsl::has_relation(authz.model(), ty, relation) {
+        if !fga_dsl::has_relation(authz.model(), ty, relation)
+            || (self.snapshot()).is_none_or(|p| p.misfiled.contains(object))
+        {
             return Ok(false);
         }
         let check = (caller.user.clone(), relation.to_owned(), object.to_owned());
@@ -774,4 +851,187 @@ pub(crate) fn shape_score(
             .collect(),
     );
     card
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use std::sync::Arc;
+
+    /// An authorizer that allows whatever it is asked, so only the portal itself refuses.
+    struct Allow(Value);
+
+    #[async_trait::async_trait]
+    impl seikika_authz::Authorizer for Allow {
+        async fn check(&self, _: &str, _: &str, _: &str) -> Result<bool, String> {
+            Ok(true)
+        }
+        async fn batch_check(&self, checks: &[seikika_authz::Tuple]) -> Result<Vec<bool>, String> {
+            Ok(vec![true; checks.len()])
+        }
+        async fn list_objects(&self, _: &str, _: &str, _: &str) -> Result<Vec<String>, String> {
+            Ok(Vec::new())
+        }
+        fn model(&self) -> &Value {
+            &self.0
+        }
+        async fn sync_tuples(
+            &self,
+            _: &[seikika_authz::Tuple],
+            _: &[seikika_authz::Tuple],
+        ) -> Result<(), String> {
+            Ok(())
+        }
+    }
+
+    /// A portal without a snapshot, whose model lets everyone view and retire components and APIs.
+    pub(crate) fn allowing() -> Arc<AppState> {
+        let document = json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "demo", "owner": "group:x", "seikika": "0.2"},
+            "kinds": [],
+        });
+        let may = "  relations\n    define can_view: [user]\n    define can_view_details: [user]\n    define can_retire: [user]\n";
+        let model = format!("model\n  schema 1.1\ntype user\ntype component\n{may}type api\n{may}");
+        crate::app_state_with(
+            serde_json::from_value(document.clone()).unwrap(),
+            &document,
+            Arc::new(seikika_store::SharedMem(Default::default())),
+            None,
+            Default::default(),
+            seikika_authz::authn::Authenticator::new(
+                seikika_authz::authn::AuthConfig::from_env(seikika_authz::authn::Mode::Dev),
+                None,
+            ),
+            Some(Arc::new(Allow(fga_dsl::to_json(&model).unwrap()))),
+        )
+    }
+
+    /// A snapshot of components with these ids, of which `misfiled` are hidden.
+    pub(crate) fn snapshot(id: &str, ids: &[&str], misfiled: &[&str]) -> Arc<Published> {
+        let entity = Entity {
+            kind: "Component".into(),
+            fields: Map::new(),
+            provenance: BTreeMap::new(),
+            inbound: BTreeMap::new(),
+            records: Vec::new(),
+        };
+        let entities = ids.iter().map(|id| ((*id).to_owned(), entity.clone()));
+        Arc::new(Published {
+            misfiled: misfiled.iter().map(|id| (*id).to_owned()).collect(),
+            snapshot_id: id.into(),
+            permission_generation: 0,
+            derived: Arc::new(Derived {
+                entities: entities.collect(),
+                ..Default::default()
+            }),
+            input_version: 1,
+            recompute: Default::default(),
+            published_at: std::time::SystemTime::now(),
+            epoch: String::new(),
+            store: "memory",
+            as_of: None,
+            decisions: None,
+            by_field: Default::default(),
+            parts: Default::default(),
+        })
+    }
+
+    #[tokio::test]
+    async fn no_answer_of_the_model_opens_a_misfiled_entity() {
+        let state = allowing();
+        let caller = Caller {
+            user: "user:ann".into(),
+            subject: "ann".into(),
+            method: "dev",
+            reader: Reader {
+                admin: true,
+                groups: BTreeSet::new(),
+            },
+        };
+        let ids = ["component:a", "api:a", "cmp:a"];
+        let retire = async |id: &str| state.allowed(&caller, "can_retire", id).await.unwrap();
+        // Nothing says yet which entities are misfiled.
+        assert!(!retire("component:a").await);
+        assert!(state.visibility(&caller, &ids).await.is_err());
+
+        let published = snapshot("1.a", &ids, &["api:a", "cmp:a"]);
+        state.current.send_replace(Some(published));
+        assert!(retire("component:a").await && !retire("api:a").await);
+        let seen = state.visibility(&caller, &ids).await.unwrap();
+        let seen: Vec<_> = seen.iter().map(|v| (v.view, v.details)).collect();
+        assert_eq!(seen, [(true, true), (false, false), (false, false)]);
+    }
+
+    /// Which of `ids`, all of `kind`, are hidden where the model restricts components, APIs and
+    /// `svc`, and has no rule about who may view a group.
+    fn hidden(kind: &str, map: &str, ids: &[&str]) -> Vec<String> {
+        let manifest = json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "ids", "owner": "group:x", "seikika": "0.1"},
+            "connectors": [{"name": "git", "package": "builtin:git-files", "runtime": "remote",
+                            "records": ["file"]}],
+            "kinds": [{"name": kind, "identityFrom": ["connector:git"],
+                       "sources": {"default": ["connector:git"]},
+                       "fields": {"title": {"type": "string"}},
+                       "map": [{"from": "git/file", "id": map, "set": "{'title': 'x'}"}]}],
+        });
+        let (manifest, problems) = seikika_model::validate_manifest(&manifest, "seikika.yaml");
+        let manifest = manifest.unwrap_or_else(|| panic!("{problems:#?}"));
+        let view = "define can_view: [user]\n";
+        let model = format!(
+            "model\n  schema 1.1\ntype user\ntype component\n  relations\n    {view}type api\n  relations\n    {view}type svc\n  relations\n    {view}type group\n  relations\n    define member: [user]\n"
+        );
+        let model = fga_dsl::to_json(&model).unwrap();
+        let entity = Entity {
+            kind: kind.into(),
+            fields: Map::new(),
+            provenance: BTreeMap::new(),
+            inbound: BTreeMap::new(),
+            records: Vec::new(),
+        };
+        let entities = ids.iter().map(|id| ((*id).to_owned(), entity.clone()));
+        let hidden = misfiled(&manifest, &model, &entities.collect());
+        hidden.into_iter().collect()
+    }
+
+    #[test]
+    fn a_kind_keeps_to_the_type_named_after_it() {
+        let ids = [
+            "Component:a",
+            "api:a",
+            "cmp:a",
+            "component:a",
+            "group:a",
+            "odd",
+        ];
+        assert_eq!(
+            hidden("Component", "record.id", &ids),
+            ["Component:a", "api:a", "cmp:a", "group:a", "odd"]
+        );
+        // The mapping may choose another restricted type, and never an open one.
+        let map = "record.api ? 'api:' + record.id : 'cmp:' + record.id";
+        assert_eq!(hidden("Component", map, &["api:a", "cmp:a"]), ["cmp:a"]);
+    }
+
+    #[test]
+    fn a_kind_without_its_own_type_keeps_to_what_its_mapping_writes() {
+        let map = "has(record.id) ? record.id : 'svc:' + record.name";
+        let ids = ["Service:a", "api:a", "svc:a"];
+        assert_eq!(hidden("Service", map, &ids), ["Service:a"]);
+        let map = "record.plan ? 'plan:' + record.name : 'svc:' + record.name";
+        assert!(hidden("Service", map, &["plan:a", "svc:a"]).is_empty());
+    }
+
+    #[test]
+    fn a_kind_whose_type_nothing_names_is_not_judged() {
+        // Going by its other items would let one stray id hide all of a kind that is open.
+        assert!(hidden("Service", "record.id", &["svc:a", "Service:b"]).is_empty());
+    }
+
+    #[test]
+    fn a_kind_the_model_does_not_restrict_stays_open() {
+        assert!(hidden("Domain", "record.id", &["domain:a", "x:a", "component:a"]).is_empty());
+        assert!(hidden("Group", "'group:' + record.id", &["group:a"]).is_empty());
+    }
 }

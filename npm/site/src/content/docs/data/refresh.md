@@ -5,9 +5,7 @@ availability:
   requires: [distributed-inputs]
 ---
 
-Use this procedure if a server spends time recalculating scores or
-fields that rarely change. Each refresh still reads a complete snapshot.
-If the database read dominates, profile the store first.
+Measure how long the server spends reading the database and how long it spends calculating fields and scores. This procedure can save repeated calculations. Each refresh still reads a complete snapshot, so investigate the store first if reads account for most of the delay.
 
 **Isolate the replica before starting it.** A replica sharing a Postgres
 store can publish permissions for the entire fleet. Use a disposable

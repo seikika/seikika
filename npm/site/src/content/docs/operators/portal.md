@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Before you merge a portal change, check the manifest, run its tests, and see whether the change moves any scores or permissions.
+A valid manifest can still change who sees a private repository. Before you merge, check the configuration, run the portal tests and compare the proposed scores and permissions with the current ones.
 
 ## 1. Validate and test the candidate
 

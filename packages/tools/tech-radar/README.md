@@ -1,6 +1,6 @@
 # A tech radar from Backstage’s file
 
-Reads the JSON file that Backstage’s Tech Radar plugin reads, and shows it as a page of the portal. Each
+Use your existing Backstage Tech Radar JSON file to publish the radar in your portal. Each
 entry becomes a `Technology` in the catalog, so a scorecard can check the radar itself. It holds settings
 and no code or standards. [Show a tech radar](https://seikika.com/next/operators/tool-panels/#show-a-tech-radar)
 

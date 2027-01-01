@@ -1,12 +1,8 @@
 # Connector scaffold
 
-Minimal stdio connector for the **package author** SDLC
-([connector-control.md](../../docs/design/connector-control.md),
-decision [D01M83FFM2K6XS4EAVHVP92TBDZ](../../docs/decisions/D01M83FFM2K6XS4EAVHVP92TBDZ.md)).
-Copy this directory and rename the crate. It depends on the released
-`seikika-connect` from crates.io, so a copy builds unchanged. To build against
-this checkout's source instead, uncomment the `[patch.crates-io]` block in
-`Cargo.toml`.
+Copy this directory and rename the crate. It depends on the released `seikika-connect` from crates.io, so a copy builds unchanged. To build against this checkout's source instead, uncomment the `[patch.crates-io]` block in `Cargo.toml`.
+
+See the [control protocol](../../docs/design/connector-control.md) and the [connector authoring guide](../../docs/decisions/D01M83FFM2K6XS4EAVHVP92TBDZ.md) for the decisions behind the scaffold.
 
 ## Check
 
@@ -19,6 +15,6 @@ seikika connector drive --kinds example-item --format catalog --out OUT/entities
   -- target/debug/example-connector
 ```
 
-Both commands must exit 0. `--format catalog` writes `{kind,id,data}` NDJSON
-(decision [D01M83GQ1KP8A0WR3P2S7AG54WQ](../../docs/decisions/D01M83GQ1KP8A0WR3P2S7AG54WQ.md)).
+Both commands should exit 0. With `--format catalog`, look for one `{kind,id,data}` object per line of NDJSON. See the [catalog output format](../../docs/decisions/D01M83GQ1KP8A0WR3P2S7AG54WQ.md) for details.
+
 Follow the [connector guide](../../docs/design/connector-adapters.md) and check `seikika connector test --help`.

@@ -1,6 +1,8 @@
 # Service catalog integration kit
 
-The kit exercises the box from the maintainer and operator SDLCs. It serves the real demo inventory with GitHub and Cloudflare API emulators and Grafana LGTM in a local Docker container. It checks the connector protocol, a failed Cloudflare read, an 80/20 rollout, the GitHub repository join, and real Grafana responses for a finite value, zero, and no data. It then checks the signed-out catalog, the Service page, and its deep link in Chromium. [Service catalog design](../../docs/design/service-catalog.md)
+During an 80/20 rollout, can you trace the demo service from its GitHub repository to the versions receiving traffic? Try it locally with the real demo inventory, GitHub and Cloudflare API emulators and Grafana LGTM in Docker.
+
+The test checks the connector protocol, a failed Cloudflare read, the rollout and the GitHub repository match. It also checks Grafana responses for a finite value, zero and no data. Chromium then opens the signed-out catalog, the Service page and its deep link. [Service catalog design](../../docs/design/service-catalog.md)
 
 From the repository root, build the UI and binaries and install Chromium for the existing report Playwright dependency.
 

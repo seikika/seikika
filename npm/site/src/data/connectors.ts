@@ -24,7 +24,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Source control',
     runtime: 'in-image',
     headline: 'Repository governance and app access',
-    purpose: 'Bring repository settings, code ownership, app installations and workflow runs into your portal. Each record can support a different review.',
+    purpose: 'Start with a repository. Who owns the code, which apps have access and what happened the last time a workflow ran? GitHub supplies separate records for each question.',
     useCases: [
       {
         title: 'Prioritize unprotected branches',
@@ -66,7 +66,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Source control',
     runtime: 'in-image',
     headline: 'Service descriptors and repository file checks',
-    purpose: 'Read the files that teams maintain in Git. Map a descriptor into the catalog, or check for a required file across repositories.',
+    purpose: 'Keep service descriptions beside the code they describe. The connector reads them into the catalog and can also tell you which repositories lack a required file.',
     useCases: [
       {
         title: 'Find the team for a service',
@@ -112,7 +112,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Source control',
     runtime: 'in-image',
     headline: 'Project discovery and group membership',
-    purpose: 'Read project paths, subgroup ancestry and direct group members from a GitLab organization.',
+    purpose: 'Follow a GitLab project back through its parent groups. The connector reads the full project path, the group hierarchy and each group’s direct members.',
     useCases: [
       {
         title: 'Locate a project in a subgroup',
@@ -147,7 +147,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Repository standards',
     runtime: 'in-image',
     headline: 'Repository documentation and package inventory',
-    purpose: 'Inspect a checkout to score documentation or discover which packages and dependencies a team maintains.',
+    purpose: 'Point the connector at a checkout to see which packages a team maintains, what they depend on and how the documentation scores.',
     useCases: [
       {
         title: 'Repair a broken runbook link',
@@ -183,7 +183,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Organization standards',
     runtime: 'in-image',
     headline: 'Child portals and organization repositories',
-    purpose: 'Find the portals your repositories keep, in a checkout, from Git remotes or across a GitHub organization, so a parent portal can roll standards out, run child actions and score repositories that have no portal yet.',
+    purpose: 'Teams can keep their own portals alongside their code. A parent portal discovers them locally, through Git remotes or across a GitHub organization. From there you can share standards, run child actions and score repositories that have yet to adopt a portal.',
     useCases: [
       {
         title: 'Select repositories for a standards rollout',
@@ -223,7 +223,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Review evidence',
     runtime: 'in-image',
     headline: 'Recorded judgements and their open findings',
-    purpose: 'Read the assessment files a portal keeps, check each against its rubric and the files it cites, and report one finding per failed or unsure verdict. Every portal runs it as the core connector seikika-assessments.',
+    purpose: 'When a reviewer changes a rubric, which verdicts still hold? Every portal runs seikika-assessments to check saved reviews against the rubric and cited files. Each failed or unsure verdict gets its own finding.',
     useCases: [
       {
         title: 'Re-assess a stale review',
@@ -257,7 +257,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Repository standards',
     runtime: 'in-image',
     headline: 'Lint findings and test results',
-    purpose: 'Run existing tools and turn their output into catalog records. The configured parser determines which questions a reader can answer.',
+    purpose: 'Keep running the linters and test tools your team knows. Choose a parser that preserves the details you need in the catalog, such as which findings a developer suppressed.',
     useCases: [
       {
         title: 'Triage an active lint finding',
@@ -292,7 +292,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Organization standards',
     runtime: 'in-image',
     headline: 'Several Backstage catalogs, one set of standards',
-    purpose: 'Read the software catalog of each Backstage deployment your organization runs, such as those of companies it acquired, through Backstage’s Catalog REST API. With the Backstage package, one portal holds every deployment’s components, APIs, systems, teams and people, and scores them against the same standards. The connector only reads and loads no Backstage code.',
+    purpose: 'If each company keeps its own Backstage deployment, you can still apply one standard across them all. The connector reads each Catalog REST API without loading Backstage code or writing to the catalog. The Backstage package brings the components, APIs, systems, teams and people into one portal.',
     useCases: [
       {
         title: 'Score acquired catalogs against one standard',
@@ -333,7 +333,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Organization standards',
     runtime: 'in-image',
     headline: 'Port catalogs and self-service across installations',
-    purpose: 'Bring Port catalogs into a shared Seikika portal and send a confirmed self-service request to the installation that owns it.',
+    purpose: 'Two Port installations can each have a service called billing. Seikika keeps track of which installation owns each service so a confirmed request goes to the right one.',
     useCases: [
       {
         title: 'Route a self-service request to its Port installation',
@@ -368,7 +368,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Identity',
     runtime: 'remote',
     headline: 'User directory and team access',
-    purpose: 'Receive users and groups from an identity provider. From release 0.21, it accepts what Entra ID and Okta send. User attributes support directory lookups, while group updates feed the portal’s access policy.',
+    purpose: 'Your identity provider sends users and groups to the portal. From release 0.21, it accepts what Entra ID and Okta send. Look people up by their directory details and use group membership to decide who gets access.',
     useCases: [
       {
         title: 'Find a colleague’s contact details',
@@ -403,7 +403,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Service operations',
     runtime: 'in-image',
     headline: 'Worker deployments and scheduled jobs',
-    purpose: 'Read the versions assigned traffic on each Worker. Enable schedule collection to see which jobs Cloudflare is configured to invoke.',
+    purpose: 'See how Cloudflare splits traffic between Worker versions. If a Worker runs on a schedule, turn on schedule collection to check when Cloudflare should invoke it.',
     useCases: [
       {
         title: 'Inspect a gradual rollout',
@@ -438,7 +438,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Code inventory',
     runtime: 'in-image',
     headline: 'Lines of code per language and directory',
-    purpose: 'Count code, comment and blank lines per language with the tokei library, and break the counts down by the directories you name. The languages package adds them to the portal’s Language and Unit entities.',
+    purpose: 'Use the tokei library to count lines of code, comments and blank lines by language. Name the directories you want to compare and the languages package adds the counts to Language and Unit entities.',
     useCases: [
       {
         title: 'Scope a toolchain change',
@@ -477,7 +477,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Delivery',
     runtime: 'in-image',
     headline: 'GitOps sync status and a verified sync',
-    purpose: 'Read each Argo CD application’s sync and health status, and sync one from the portal. Seikika previews the sync, waits while Argo CD runs it and checks that the application reports Synced at the revision the run produced.',
+    purpose: 'Check the health and sync status of an Argo CD application before you start a sync. Seikika previews the action, waits for Argo CD to finish and checks that the application reports Synced at the resulting revision.',
     useCases: [
       {
         title: 'Find drift before a release',
@@ -511,7 +511,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Service operations',
     runtime: 'in-image',
     headline: 'What your other tools know about each component',
-    purpose: 'Read any JSON REST API from settings, without writing a connector. Ask a tool about one component when someone opens its page, or read a whole list into the catalog. Ready-made packages cover the tools of the most used Backstage plugins.',
+    purpose: 'If a tool already exposes a JSON REST API, describe the request in your portal settings. Fetch a list for the catalog or look up one component when someone opens its page. Check the available packages first for tools you already use with Backstage.',
     useCases: [
       {
         title: 'See a service’s builds, incidents and errors in one place',
@@ -547,7 +547,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Service operations',
     runtime: 'in-image',
     headline: 'What each component runs, and why it is failing',
-    purpose: 'Read each cluster’s workloads and pods without the right to change anything, and show them on the page of the component they belong to. The annotations of Backstage’s Kubernetes plugin select them, so an existing catalog needs no change.',
+    purpose: 'Follow a component to its workloads and pods with read-only cluster access. If your catalog already uses the Backstage Kubernetes plugin, the connector can use the same annotations.',
     useCases: [
       {
         title: 'Find why a service is failing',
@@ -583,7 +583,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Service operations',
     runtime: 'in-image',
     headline: 'Service metrics and dashboard discovery',
-    purpose: 'Query Prometheus through Grafana and resolve the dashboard attached to a service environment. The data source query and dashboard lookup supply independent evidence.',
+    purpose: 'Check the dashboard and the numbers behind it separately. The connector looks up the dashboard for a service environment and queries Prometheus through Grafana.',
     useCases: [
       {
         title: 'Triage a delayed collector',
@@ -618,7 +618,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Data pipelines',
     runtime: 'in-image',
     headline: 'Records from any Singer tap',
-    purpose: 'Run an unmodified Singer tap and turn each stream it reads into records of a kind you name. The adapter only reads, and it keeps Seikika’s guarantees whatever the tap prints: a snapshot closes only after a clean, complete read, and a record it cannot place is reported instead of dropped.',
+    purpose: 'Run an existing Singer tap as it is. Choose a record kind for each stream. The adapter reads only, reports records it cannot place and closes a snapshot only after a complete, successful read.',
     useCases: [
       {
         title: 'Score an inventory a team already keeps',

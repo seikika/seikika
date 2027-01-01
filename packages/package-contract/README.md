@@ -2,13 +2,10 @@
 
 [Check a package against its contract](https://seikika.com/packages/package-contract/).
 
-This package is a tool in the box ([seikika-and-tools.md](../../docs/design/seikika-and-tools.md)).
-`inspect-packages.py` reads each Seikika package a repository authors and prints one NDJSON
-record per package for the `builtin:runner` connector. Taken out of the box, it is the same
-command with the same output. It reads files only and runs nothing.
+Run `inspect-packages.py` to inspect every Seikika package in the repository without executing package code. You get one NDJSON record per package whether you run the script directly or through `builtin:runner`. [How Seikika uses external tools](../../docs/design/seikika-and-tools.md)
 
 It measures [What a good Seikika package looks like](../../docs/design/package-contract-charter.md)
-(D01M95S4SCV0HFGRSW0WHZT89F4): a consumer writes only what they want measured, and the package
+([package contracts](../../docs/decisions/D01M95S4SCV0HFGRSW0WHZT89F4.md)): a consumer writes only what they want measured, and the package
 can change everything else without asking them.
 
 | Scorecard | Level | Rules |

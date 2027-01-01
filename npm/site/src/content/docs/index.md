@@ -1,6 +1,6 @@
 ---
-title: Developer portal and engineering standards
-description: Help people and agents make good software with an open-source developer portal. It has a catalog, scorecards and self-service actions, backed by evidence you can inspect.
+title: Don’t leave engineering standards to chance
+description: Use Seikika to catalog your software, check engineering standards and let teams request changes through a shared developer portal.
 template: splash
 ---
 

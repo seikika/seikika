@@ -282,6 +282,16 @@ pub struct Federation {
     /// A parent's child portals by git repository, kept at their branch (`crate::federation`).
     #[serde(default)]
     pub children: Vec<GitChild>,
+    /// `children` resolved by the loader: each child's key, the URL `clone_url` made of its `git`
+    /// against the manifest's directory, and its branch. The server clones and runs exactly what
+    /// the operator declared here, never a source a connector's record names. Set at load, not part
+    /// of the canonical manifest.
+    #[serde(skip)]
+    pub resolved_children: Vec<ResolvedChild>,
+    /// The manifest's directory, so the server names its own clone of a child per parent (two
+    /// parents on one machine keep separate clones). Set at load, not part of the canonical manifest.
+    #[serde(skip)]
+    pub root: Option<String>,
     /// Local component portals, keyed by their report source segment.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub components: BTreeMap<String, ComponentPortal>,
@@ -486,6 +496,16 @@ pub struct GitChild {
     pub git: String,
     pub branch: Option<String>,
     pub key: Option<String>,
+}
+
+/// A `federation.children` entry resolved by the loader: the operator-declared source the server
+/// clones and runs, matched to a child by `key`.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ResolvedChild {
+    pub key: String,
+    pub url: String,
+    pub branch: String,
 }
 
 /// A parent whose approvals a child accepts, pinned by its signing key.

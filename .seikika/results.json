@@ -289,12 +289,6 @@
         "simple-functions": [
           "4bb27683",
           "63aa588b"
-        ],
-        "tests-pass": [
-          "7a565117",
-          "ca038672",
-          "d34b85ec",
-          "de85fad7"
         ]
       },
       "crate:seikika-connect-core": {
@@ -707,6 +701,9 @@
       "example:examples/backstage-templates/templates/node-service/skeleton/README.md": {
         "cites-the-design": [
           "a1817f31"
+        ],
+        "says-how-to-check": [
+          "825aff0c"
         ]
       },
       "example:examples/catalog-ui-extensions/README.md": {
@@ -779,6 +776,11 @@
           "825aff0c"
         ]
       },
+      "example:experiments/actions-gitlab/results/r0/README.md": {
+        "says-how-to-check": [
+          "825aff0c"
+        ]
+      },
       "example:experiments/backstage-compare/round3-backstage/README.md": {
         "says-how-to-check": [
           "825aff0c"
@@ -845,11 +847,6 @@
         ],
         "review-journey": [
           "38ae9a83"
-        ]
-      },
-      "page:audit-log": {
-        "review-journey": [
-          "409c02ef"
         ]
       },
       "page:campaigns": {
@@ -1168,39 +1165,6 @@
       "task:mise:test:rust:quick": {
         "portable": [
           "41ef9e93"
-        ]
-      }
-    },
-    "meta-assessment": {
-      "assessment:crate-design/crate:seikika-api": {
-        "quotes-hold": [
-          "89c3b6ae"
-        ]
-      },
-      "assessment:crate-design/crate:seikika-cli": {
-        "quotes-hold": [
-          "4807efbf"
-        ]
-      },
-      "assessment:crate-design/crate:seikika-serve": {
-        "quotes-hold": [
-          "08d051dc"
-        ]
-      },
-      "assessment:public-contract-quality/public-contract:command-line": {
-        "quotes-hold": [
-          "5aa35608"
-        ]
-      },
-      "assessment:public-contract-quality/public-contract:metrics": {
-        "quotes-hold": [
-          "b147bd66"
-        ]
-      },
-      "assessment:public-contract-quality/public-contract:sql-queries": {
-        "quotes-hold": [
-          "13e640a2",
-          "3973b83c"
         ]
       }
     },
@@ -2756,696 +2720,6 @@
         ]
       }
     },
-    "observable-behavior": {
-      "observable-behavior:access-model-answers-as-openfga": {
-        "has-a-stance": [
-          "d3fcb0a7"
-        ]
-      },
-      "observable-behavior:access-model-lenient-text": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "5fd52171"
-        ]
-      },
-      "observable-behavior:access-model-refuses-conditions": {
-        "has-a-stance": [
-          "a111c23f"
-        ]
-      },
-      "observable-behavior:access-model-schema-version": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "afa19aba"
-        ]
-      },
-      "observable-behavior:access-model-validated-on-serve": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "270c11d8"
-        ]
-      },
-      "observable-behavior:access-named-relations": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "67e5a09f"
-        ]
-      },
-      "observable-behavior:api-approval-default": {
-        "has-a-stance": [
-          "41f6398f"
-        ]
-      },
-      "observable-behavior:api-entity-cursor": {
-        "has-a-stance": [
-          "9aa49c03"
-        ]
-      },
-      "observable-behavior:api-graph-direction": {
-        "has-a-stance": [
-          "ba2ffc85"
-        ]
-      },
-      "observable-behavior:api-history-days": {
-        "has-a-stance": [
-          "e091156a"
-        ]
-      },
-      "observable-behavior:api-meaningless-value": {
-        "has-a-stance": [
-          "0d7b2b86"
-        ]
-      },
-      "observable-behavior:api-redacted-rules": {
-        "has-a-stance": [
-          "18272f35"
-        ]
-      },
-      "observable-behavior:api-run-order": {
-        "has-a-stance": [
-          "861c91e5"
-        ]
-      },
-      "observable-behavior:api-unknown-field-name": {
-        "has-a-stance": [
-          "b2bce117"
-        ]
-      },
-      "observable-behavior:api-unknown-parameter": {
-        "has-a-stance": [
-          "531a88f1"
-        ]
-      },
-      "observable-behavior:assessment-any-path": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "e091156a"
-        ]
-      },
-      "observable-behavior:assessment-future-date": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "18c906d6"
-        ]
-      },
-      "observable-behavior:assessment-one-per-subject": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "e091156a"
-        ]
-      },
-      "observable-behavior:assessment-orphan": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "87b0d6bc"
-        ]
-      },
-      "observable-behavior:assessment-quotes": {
-        "has-a-stance": [
-          "5649409b"
-        ]
-      },
-      "observable-behavior:assessment-stale-counts-as-missing-level": {
-        "has-a-stance": [
-          "e091156a"
-        ]
-      },
-      "observable-behavior:assessment-subject-hash": {
-        "has-a-stance": [
-          "76a9511b"
-        ]
-      },
-      "observable-behavior:assessment-unknown-field": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "8028ab53"
-        ]
-      },
-      "observable-behavior:backstage-order": {
-        "has-a-stance": [
-          "fe958d35"
-        ]
-      },
-      "observable-behavior:backstage-page-size": {
-        "has-a-stance": [
-          "b727317e"
-        ]
-      },
-      "observable-behavior:backstage-references": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "1104833f"
-        ]
-      },
-      "observable-behavior:backstage-writes-refused": {
-        "has-a-stance": [
-          "d36f1e00"
-        ]
-      },
-      "observable-behavior:baseline-evidence-keys": {
-        "has-a-stance": [
-          "3bd31537"
-        ]
-      },
-      "observable-behavior:baseline-gone-entity": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "44291b6c"
-        ]
-      },
-      "observable-behavior:baseline-invalid-is-kept": {
-        "has-a-stance": [
-          "e683858d"
-        ]
-      },
-      "observable-behavior:baseline-new-entity": {
-        "has-a-stance": [
-          "e091156a"
-        ]
-      },
-      "observable-behavior:baseline-newer-format-refused": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "2c5e5589"
-        ]
-      },
-      "observable-behavior:baseline-other-portal": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "af0ad13a"
-        ]
-      },
-      "observable-behavior:baseline-renamed-level": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "bc04bc22"
-        ]
-      },
-      "observable-behavior:baseline-unknown-parts-ignored": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "27e6a138"
-        ]
-      },
-      "observable-behavior:cel-broken-rule-level": {
-        "has-a-stance": [
-          "64a509ad"
-        ]
-      },
-      "observable-behavior:cel-error-text": {
-        "change-is-caught": [
-          "12cb1a33"
-        ]
-      },
-      "observable-behavior:cel-filter-optional": {
-        "has-a-stance": [
-          "80f38ea7"
-        ]
-      },
-      "observable-behavior:cel-number-type": {
-        "has-a-stance": [
-          "dd6c4f77"
-        ]
-      },
-      "observable-behavior:cel-type-warning": {
-        "has-a-stance": [
-          "6e617a68"
-        ]
-      },
-      "observable-behavior:cli-commands-and-flags": {
-        "has-a-stance": [
-          "6825e092"
-        ]
-      },
-      "observable-behavior:cli-exit-status": {
-        "has-a-stance": [
-          "02d2a7a0"
-        ]
-      },
-      "observable-behavior:cli-flag-prefixes": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "e091156a"
-        ]
-      },
-      "observable-behavior:cli-flag-values": {
-        "has-a-stance": [
-          "e091156a"
-        ]
-      },
-      "observable-behavior:cli-json-output": {
-        "has-a-stance": [
-          "03ab38ad"
-        ]
-      },
-      "observable-behavior:cli-read-json": {
-        "has-a-stance": [
-          "03ab38ad"
-        ]
-      },
-      "observable-behavior:cli-refused-read": {
-        "has-a-stance": [
-          "125ea8a7"
-        ]
-      },
-      "observable-behavior:cli-text-output": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "db3bc9a1"
-        ]
-      },
-      "observable-behavior:connector-deadlines": {
-        "has-a-stance": [
-          "99568e6b"
-        ]
-      },
-      "observable-behavior:connector-frame-limit": {
-        "has-a-stance": [
-          "454b9aca"
-        ]
-      },
-      "observable-behavior:connector-held-removals": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "30465cad"
-        ]
-      },
-      "observable-behavior:connector-redelivery": {
-        "has-a-stance": [
-          "73891ed0"
-        ]
-      },
-      "observable-behavior:connector-unanswered-refresh": {
-        "has-a-stance": [
-          "ae793fe1"
-        ]
-      },
-      "observable-behavior:connector-unknown-name": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "d6c6b0cb"
-        ]
-      },
-      "observable-behavior:database-tables-readable": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "ee5ad89c"
-        ]
-      },
-      "observable-behavior:database-upgrade-and-back": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "f0ebae93"
-        ]
-      },
-      "observable-behavior:dataset-limits": {
-        "has-a-stance": [
-          "6d594898"
-        ]
-      },
-      "observable-behavior:extension-fields": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "e091156a"
-        ]
-      },
-      "observable-behavior:github-step-default-mode": {
-        "has-a-stance": [
-          "0947bcdf"
-        ]
-      },
-      "observable-behavior:github-step-inputs-outputs": {
-        "has-a-stance": [
-          "e440bf09"
-        ]
-      },
-      "observable-behavior:github-step-source-build": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "b2896ba9"
-        ]
-      },
-      "observable-behavior:manifest-api-version": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "31ff6eb4"
-        ]
-      },
-      "observable-behavior:manifest-diagnostic-codes": {
-        "has-a-stance": [
-          "6c713c28"
-        ]
-      },
-      "observable-behavior:manifest-durations": {
-        "has-a-stance": [
-          "4e9f4235"
-        ]
-      },
-      "observable-behavior:manifest-failed-mapping": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "8d1e9944"
-        ]
-      },
-      "observable-behavior:manifest-include-order": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "263f990f"
-        ]
-      },
-      "observable-behavior:manifest-release-field": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "df00cfb9"
-        ]
-      },
-      "observable-behavior:manifest-repeated-key": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "798bbd57"
-        ]
-      },
-      "observable-behavior:manifest-same-meaning": {
-        "has-a-stance": [
-          "ecae2679"
-        ]
-      },
-      "observable-behavior:manifest-unknown-key": {
-        "has-a-stance": [
-          "b6492d39"
-        ]
-      },
-      "observable-behavior:manifest-unlisted-source": {
-        "has-a-stance": [
-          "df22a3a9"
-        ]
-      },
-      "observable-behavior:manifest-yaml-dialect": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "158d3cd9"
-        ]
-      },
-      "observable-behavior:metric-connector-lag": {
-        "has-a-stance": [
-          "351b6cf9"
-        ]
-      },
-      "observable-behavior:metric-histogram-buckets": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "c5ff1033"
-        ]
-      },
-      "observable-behavior:metric-label-values": {
-        "has-a-stance": [
-          "8018ea26"
-        ]
-      },
-      "observable-behavior:metric-meaning": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "e60369dc"
-        ]
-      },
-      "observable-behavior:metric-not-recorded": {
-        "has-a-stance": [
-          "6ea5e230"
-        ]
-      },
-      "observable-behavior:metric-placeholder-series": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "f9fc8c86"
-        ]
-      },
-      "observable-behavior:metric-request-time": {
-        "has-a-stance": [
-          "e091156a"
-        ]
-      },
-      "observable-behavior:package-pin-method": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "95fd1d55"
-        ]
-      },
-      "observable-behavior:page-extension-bad-declaration": {
-        "has-a-stance": [
-          "51e62a9e"
-        ]
-      },
-      "observable-behavior:page-extension-inherited-style": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "c2edd9a4"
-        ]
-      },
-      "observable-behavior:page-extension-number-format": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "4f9e5892"
-        ]
-      },
-      "observable-behavior:reserved-ids": {
-        "has-a-stance": [
-          "863114a9"
-        ]
-      },
-      "observable-behavior:reserved-name-taken": {
-        "has-a-stance": [
-          "b5335fac"
-        ]
-      },
-      "observable-behavior:setting-browser-sign-in": {
-        "has-a-stance": [
-          "a93e2ac9"
-        ]
-      },
-      "observable-behavior:setting-chart-values": {
-        "has-a-stance": [
-          "6cf2e835"
-        ]
-      },
-      "observable-behavior:setting-closed-words": {
-        "has-a-stance": [
-          "8caf2f99"
-        ]
-      },
-      "observable-behavior:setting-empty": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "6479c23a"
-        ]
-      },
-      "observable-behavior:setting-misspelled": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "456d07e6"
-        ]
-      },
-      "observable-behavior:setting-names-of-the-last-release": {
-        "has-a-stance": [
-          "9bc79267"
-        ]
-      },
-      "observable-behavior:setting-order": {
-        "has-a-stance": [
-          "e091156a"
-        ]
-      },
-      "observable-behavior:setting-state-directory": {
-        "has-a-stance": [
-          "c3c02208"
-        ]
-      },
-      "observable-behavior:setting-switch-values": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "65751ee7"
-        ]
-      },
-      "observable-behavior:setting-switched-off": {
-        "has-a-stance": [
-          "e091156a"
-        ]
-      },
-      "observable-behavior:setting-words": {
-        "has-a-stance": [
-          "ce80af99"
-        ]
-      },
-      "observable-behavior:sql-captures": {
-        "has-a-stance": [
-          "752783c9"
-        ]
-      },
-      "observable-behavior:sql-column-values": {
-        "has-a-stance": [
-          "8376a9a0"
-        ]
-      },
-      "observable-behavior:sql-dialect": {
-        "has-a-stance": [
-          "5a757e7a"
-        ]
-      },
-      "observable-behavior:sql-exit-status": {
-        "has-a-stance": [
-          "1cc2774f"
-        ]
-      },
-      "observable-behavior:sql-limits": {
-        "has-a-stance": [
-          "3aa8d2de"
-        ]
-      },
-      "observable-behavior:sql-metrics-event": {
-        "has-a-stance": [
-          "049cf508"
-        ]
-      },
-      "observable-behavior:sql-services": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "3b11e127"
-        ]
-      },
-      "observable-behavior:sql-source-files": {
-        "has-a-stance": [
-          "d67aed8a"
-        ]
-      },
-      "observable-behavior:sql-table-names": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "292d8b3e"
-        ]
-      },
-      "observable-behavior:step-inputs-passed-on": {
-        "has-a-stance": [
-          "615d9147"
-        ]
-      },
-      "observable-behavior:step-mode-words": {
-        "has-a-stance": [
-          "8caf2f99"
-        ]
-      },
-      "observable-behavior:step-verdict": {
-        "has-a-stance": [
-          "b4da9ccf"
-        ]
-      },
-      "observable-behavior:surface-body-limit": {
-        "has-a-stance": [
-          "2b9bb4c2"
-        ]
-      },
-      "observable-behavior:surface-start-time": {
-        "has-a-stance": [
-          "ca72dddc"
-        ]
-      },
-      "observable-behavior:surface-time-limit": {
-        "change-is-caught": [
-          "12cb1a33"
-        ],
-        "has-a-stance": [
-          "ca72dddc"
-        ]
-      },
-      "observable-behavior:tool-hints": {
-        "has-a-stance": [
-          "6053e2ae"
-        ]
-      },
-      "observable-behavior:tool-unknown-argument": {
-        "has-a-stance": [
-          "975a3a66"
-        ]
-      }
-    },
     "operator-cli": {
       "command:contract-guard": {
         "args-described": [
@@ -3505,385 +2779,9 @@
         ]
       }
     },
-    "public-contract": {
-      "public-contract:access-model": {
-        "behavior-decided": [
-          "2720bd83",
-          "791c010b",
-          "861958bc",
-          "b4c17c5f",
-          "f0fa1414",
-          "f7996d4c"
-        ],
-        "behavior-guarded": [
-          "2720bd83",
-          "861958bc",
-          "b4c17c5f",
-          "f0fa1414"
-        ],
-        "change-decided": [
-          "92746f73"
-        ],
-        "checked-against-release": [
-          "eb7682d3"
-        ]
-      },
-      "public-contract:agent-tools": {
-        "behavior-decided": [
-          "90f37124",
-          "a559c1a4"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ]
-      },
-      "public-contract:assessment-files": {
-        "behavior-decided": [
-          "02596bd0",
-          "1262c3bd",
-          "2e1de95f",
-          "3c310edc",
-          "6879aee9",
-          "b98799ac",
-          "d8be9b39",
-          "da7ee427"
-        ],
-        "behavior-guarded": [
-          "02596bd0",
-          "3c310edc",
-          "6879aee9",
-          "b98799ac",
-          "d8be9b39"
-        ],
-        "change-decided": [
-          "92746f73"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ]
-      },
-      "public-contract:backstage-compatibility": {
-        "behavior-decided": [
-          "41543bb9",
-          "44c3116a",
-          "99cd6ee5",
-          "f0e11412"
-        ],
-        "behavior-guarded": [
-          "99cd6ee5"
-        ],
-        "checked-against-release": [
-          "eb7682d3"
-        ]
-      },
-      "public-contract:command-line": {
-        "behavior-decided": [
-          "18b5c0b4",
-          "3d0265b3",
-          "47cc4ecd",
-          "4a3db769",
-          "4d658603",
-          "9fe17597",
-          "af82e4e1",
-          "e8e4b90c"
-        ],
-        "behavior-guarded": [
-          "47cc4ecd",
-          "9fe17597"
-        ],
-        "change-decided": [
-          "92746f73"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ]
-      },
-      "public-contract:connector-protocol": {
-        "behavior-decided": [
-          "63386b3a",
-          "659cc215",
-          "7671562a",
-          "c9804c2c",
-          "fbb693ca",
-          "fd413c51"
-        ],
-        "behavior-guarded": [
-          "7671562a",
-          "fd413c51"
-        ]
-      },
-      "public-contract:deployment-settings": {
-        "behavior-decided": [
-          "63edd7db",
-          "895dffec",
-          "aace9418",
-          "bddc7953",
-          "bdeaf329",
-          "d2e25f6e",
-          "da91fd9b",
-          "dfcdfc91",
-          "e5a34e23",
-          "e95268c2",
-          "fa99c4ff"
-        ],
-        "behavior-guarded": [
-          "63edd7db",
-          "895dffec",
-          "fa99c4ff"
-        ],
-        "change-decided": [
-          "92746f73"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ]
-      },
-      "public-contract:entity-ids": {
-        "behavior-decided": [
-          "38389140"
-        ],
-        "behavior-guarded": [
-          "38389140"
-        ],
-        "change-decided": [
-          "92746f73"
-        ],
-        "checked-against-release": [
-          "eb7682d3"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ],
-        "specified": [
-          "742f4697"
-        ]
-      },
-      "public-contract:github-steps": {
-        "behavior-decided": [
-          "0985c155",
-          "547691bd",
-          "7b538e14",
-          "972184f6",
-          "da8b13a3",
-          "e34add3c"
-        ],
-        "behavior-guarded": [
-          "972184f6"
-        ],
-        "change-decided": [
-          "92746f73"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ]
-      },
-      "public-contract:http-api": {
-        "behavior-decided": [
-          "0b4a826a",
-          "16ddb442",
-          "32b67d28",
-          "4335fdda",
-          "9e91bd94",
-          "cb04932e",
-          "d2e28bee",
-          "de8b7c71",
-          "f490b0cf"
-        ]
-      },
-      "public-contract:manifest": {
-        "behavior-decided": [
-          "029f4c2d",
-          "06f12bfc",
-          "0af7ff7b",
-          "0ddcc9a0",
-          "17256793",
-          "17bee29d",
-          "66fc10d1",
-          "6c6967c0",
-          "c69ec0c3",
-          "d94dcadd",
-          "ff787437"
-        ],
-        "behavior-guarded": [
-          "029f4c2d",
-          "06f12bfc",
-          "6c6967c0",
-          "c69ec0c3",
-          "d94dcadd",
-          "ff787437"
-        ],
-        "change-decided": [
-          "92746f73"
-        ]
-      },
-      "public-contract:metrics": {
-        "behavior-decided": [
-          "152a7072",
-          "46dba065",
-          "7b9335bf",
-          "8284b055",
-          "a49f375f",
-          "a70aeb78",
-          "c474fdc4"
-        ],
-        "behavior-guarded": [
-          "7b9335bf",
-          "8284b055",
-          "c474fdc4"
-        ],
-        "change-decided": [
-          "92746f73"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ]
-      },
-      "public-contract:package-identity": {
-        "behavior-decided": [
-          "bad96929"
-        ],
-        "behavior-guarded": [
-          "bad96929"
-        ],
-        "checked-against-release": [
-          "eb7682d3"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ]
-      },
-      "public-contract:page-extensions": {
-        "behavior-decided": [
-          "00dde939",
-          "44ba7200",
-          "75094f78",
-          "c4ea1249"
-        ],
-        "behavior-guarded": [
-          "44ba7200",
-          "75094f78",
-          "c4ea1249"
-        ],
-        "checked-against-release": [
-          "eb7682d3"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ]
-      },
-      "public-contract:portable-datasets": {
-        "behavior-decided": [
-          "9a6ddfd2"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ]
-      },
-      "public-contract:portal-database": {
-        "behavior-decided": [
-          "38460335",
-          "b8154d83"
-        ],
-        "behavior-guarded": [
-          "38460335",
-          "b8154d83"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ]
-      },
-      "public-contract:ratchet-baseline": {
-        "behavior-decided": [
-          "18caee5f",
-          "2f46fb72",
-          "41e46bbb",
-          "8a659852",
-          "c3b05ddd",
-          "c3f6bae7",
-          "dbf1bf5a",
-          "dedb85da"
-        ],
-        "behavior-guarded": [
-          "18caee5f",
-          "8a659852",
-          "c3b05ddd",
-          "dbf1bf5a",
-          "dedb85da"
-        ],
-        "change-decided": [
-          "92746f73"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ]
-      },
-      "public-contract:reserved-kinds": {
-        "behavior-decided": [
-          "18a6a096",
-          "c9db2fe1"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ]
-      },
-      "public-contract:rule-expressions": {
-        "behavior-decided": [
-          "1b478dff",
-          "77e2b5b7",
-          "8e14c702",
-          "9a02059b"
-        ],
-        "behavior-guarded": [
-          "a76555e8"
-        ]
-      },
-      "public-contract:sql-queries": {
-        "behavior-decided": [
-          "04f171a7",
-          "2148a14a",
-          "3710c5e4",
-          "5263829e",
-          "6e1915a1",
-          "7efc1363",
-          "89f76501",
-          "b9adf2a6",
-          "d6b6c5f5"
-        ],
-        "behavior-guarded": [
-          "7efc1363",
-          "b9adf2a6"
-        ],
-        "change-decided": [
-          "92746f73"
-        ],
-        "checked-against-release": [
-          "eb7682d3"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ]
-      },
-      "public-contract:surface-programs": {
-        "behavior-decided": [
-          "33b683f0",
-          "9b37d8a9",
-          "ac3b99e5"
-        ],
-        "behavior-guarded": [
-          "33b683f0"
-        ],
-        "checked-against-release": [
-          "eb7682d3"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ]
-      }
-    },
     "sdlc-layer": {
       "sdlc:maintainer": {
         "every-stage-built": [
-          "048283b8",
           "178a9d22",
           "efca52d2"
         ]
@@ -4061,7 +2959,7 @@
         ],
         "built": [
           "1887a636",
-          "f0a5d8c1"
+          "bd354a4b"
         ]
       },
       "sdlc-stage:user/deploy": {
@@ -4106,15 +3004,26 @@
     },
     "vs-backstage-capabilities": {
       "product:seikika": {
+        "api-docs": [
+          "7395fe09"
+        ],
         "community": [
           "23d964f4"
-        ]
-      }
-    },
-    "vs-backstage-change-safety": {
-      "product:seikika": {
-        "rollback-steps": [
-          "98021d54"
+        ],
+        "docs": [
+          "ed9204ff"
+        ],
+        "docs-search": [
+          "36d64b73"
+        ],
+        "kubernetes": [
+          "6e2306a6"
+        ],
+        "notifications": [
+          "b1be71cc"
+        ],
+        "templates": [
+          "3c9b2cc1"
         ]
       }
     },
@@ -4127,6 +3036,9 @@
     },
     "vs-backstage-security": {
       "product:seikika": {
+        "extension-credential-isolated": [
+          "0bb2c087"
+        ],
         "loopback-by-default": [
           "84162ce5"
         ]
@@ -4134,14 +3046,8 @@
     },
     "vs-backstage-supply-chain": {
       "product:seikika": {
-        "high-vulnerabilities": [
-          "08c119c2"
-        ],
         "known-vulnerabilities": [
           "36612b1f"
-        ],
-        "packages": [
-          "60bde77f"
         ]
       }
     }
@@ -5042,12 +3948,12 @@
       },
       "crate:seikika-cli": {
         "failing": {
-          "simple-functions": 2,
-          "tests-pass": 4
+          "simple-functions": 2
         },
-        "level": "none",
+        "level": "silver",
         "unknown": [
-          "clippy-clean"
+          "clippy-clean",
+          "tests-pass"
         ]
       },
       "crate:seikika-connect": {
@@ -5904,9 +4810,6 @@
       "doc:docs/clean-room-assessments.md": {
         "level": "silver"
       },
-      "doc:docs/design/access-model-language.md": {
-        "level": "silver"
-      },
       "doc:docs/design/action-entities.md": {
         "level": "silver"
       },
@@ -5919,16 +4822,10 @@
       "doc:docs/design/agents-md-standards.md": {
         "level": "silver"
       },
-      "doc:docs/design/api-contract.md": {
-        "level": "silver"
-      },
       "doc:docs/design/assessment-trust.md": {
         "level": "silver"
       },
       "doc:docs/design/assurance.md": {
-        "level": "silver"
-      },
-      "doc:docs/design/audit-log.md": {
         "level": "silver"
       },
       "doc:docs/design/backstage-comparison.md": {
@@ -5965,9 +4862,6 @@
         "level": "silver"
       },
       "doc:docs/design/catalog-maps/schema.md": {
-        "level": "silver"
-      },
-      "doc:docs/design/cel-contract.md": {
         "level": "silver"
       },
       "doc:docs/design/cli-skills.md": {
@@ -6144,9 +5038,6 @@
       "doc:docs/design/maintainer-sdlc.md": {
         "level": "silver"
       },
-      "doc:docs/design/manifest-contract.md": {
-        "level": "silver"
-      },
       "doc:docs/design/meta-catalog.md": {
         "level": "silver"
       },
@@ -6168,9 +5059,6 @@
       "doc:docs/design/mutation-testing.md": {
         "level": "silver"
       },
-      "doc:docs/design/notice-of-change.md": {
-        "level": "silver"
-      },
       "doc:docs/design/notifications.md": {
         "level": "silver"
       },
@@ -6178,9 +5066,6 @@
         "level": "silver"
       },
       "doc:docs/design/openssf-template.md": {
-        "level": "silver"
-      },
-      "doc:docs/design/operations-contract.md": {
         "level": "silver"
       },
       "doc:docs/design/package-author-sdlc.md": {
@@ -6222,9 +5107,6 @@
       "doc:docs/design/pr-assessments.md": {
         "level": "silver"
       },
-      "doc:docs/design/public-contracts.md": {
-        "level": "silver"
-      },
       "doc:docs/design/ratchets.md": {
         "level": "silver"
       },
@@ -6262,9 +5144,6 @@
         "level": "silver"
       },
       "doc:docs/design/root-findings.md": {
-        "level": "silver"
-      },
-      "doc:docs/design/saved-files-contract.md": {
         "level": "silver"
       },
       "doc:docs/design/schema-contracts.md": {
@@ -6345,9 +5224,6 @@
       "doc:docs/design/typescript-builder.md": {
         "level": "silver"
       },
-      "doc:docs/design/ui-bundles.md": {
-        "level": "silver"
-      },
       "doc:docs/design/user-sdlc.md": {
         "level": "silver"
       },
@@ -6385,6 +5261,9 @@
         "level": "silver"
       },
       "doc:docs/plan.md": {
+        "level": "silver"
+      },
+      "doc:docs/reference/package-identity.md": {
         "level": "silver"
       },
       "doc:docs/reference/runner-connector.md": {
@@ -6442,9 +5321,6 @@
         "level": "silver"
       },
       "doc:examples/create-service/README.md": {
-        "level": "silver"
-      },
-      "doc:examples/demo-company/README.md": {
         "level": "silver"
       },
       "doc:examples/dx-federation/README.md": {
@@ -6511,9 +5387,6 @@
         "level": "silver"
       },
       "doc:examples/portable-observations/README.md": {
-        "level": "silver"
-      },
-      "doc:examples/portal-pages/README.md": {
         "level": "silver"
       },
       "doc:examples/reference-portal/README.md": {
@@ -6598,9 +5471,6 @@
         "level": "silver"
       },
       "doc:experiments/cartography/README.md": {
-        "level": "silver"
-      },
-      "doc:experiments/cel-conformance/README.md": {
         "level": "silver"
       },
       "doc:experiments/checklist-triage/README.md": {
@@ -6847,9 +5717,10 @@
       },
       "example:examples/backstage-templates/templates/node-service/skeleton/README.md": {
         "failing": {
-          "cites-the-design": 1
+          "cites-the-design": 1,
+          "says-how-to-check": 1
         },
-        "level": "silver"
+        "level": "bronze"
       },
       "example:examples/catalog-ui-extensions/README.md": {
         "failing": {
@@ -6886,12 +5757,6 @@
           "cites-the-design": 1
         },
         "level": "silver"
-      },
-      "example:examples/demo-company/README.md": {
-        "level": "gold"
-      },
-      "example:examples/demo-company/hosting/README.md": {
-        "level": "gold"
       },
       "example:examples/dx-federation/README.md": {
         "level": "gold"
@@ -6966,9 +5831,6 @@
         "level": "gold"
       },
       "example:examples/portable-observations/README.md": {
-        "level": "gold"
-      },
-      "example:examples/portal-pages/README.md": {
         "level": "gold"
       },
       "example:examples/reference-portal/README.md": {
@@ -7070,7 +5932,10 @@
         "level": "gold"
       },
       "example:experiments/actions-gitlab/results/r0/README.md": {
-        "level": "gold"
+        "failing": {
+          "says-how-to-check": 1
+        },
+        "level": "bronze"
       },
       "example:experiments/actions-gitlab/results/r1/README.md": {
         "level": "gold"
@@ -7161,9 +6026,6 @@
         "level": "gold"
       },
       "example:experiments/cartography/README.md": {
-        "level": "gold"
-      },
-      "example:experiments/cel-conformance/README.md": {
         "level": "gold"
       },
       "example:experiments/checklist-triage/README.md": {
@@ -7586,9 +6448,6 @@
       "package:packages/tools/azure-devops": {
         "level": "gold"
       },
-      "package:packages/tools/cloud-costs": {
-        "level": "gold"
-      },
       "package:packages/tools/datadog": {
         "level": "gold"
       },
@@ -7608,9 +6467,6 @@
         "level": "gold"
       },
       "package:packages/tools/jira": {
-        "level": "gold"
-      },
-      "package:packages/tools/links": {
         "level": "gold"
       },
       "package:packages/tools/pagerduty": {
@@ -7651,12 +6507,6 @@
       },
       "page:assessments": {
         "level": "mapped"
-      },
-      "page:audit-log": {
-        "failing": {
-          "review-journey": 1
-        },
-        "level": "illustrated"
       },
       "page:campaign": {
         "level": "mapped"
@@ -7966,25 +6816,25 @@
     "maintainer-rust-coverage": {
       "crate:seikika-connect-core": {
         "failing": {
-          "lines-covered": 224
+          "lines-covered": 225
         },
         "level": "bronze"
       },
       "crate:seikika-derive": {
         "failing": {
-          "lines-covered": 225
+          "lines-covered": 226
         },
         "level": "bronze"
       },
       "crate:seikika-expr": {
         "failing": {
-          "lines-covered": 81
+          "lines-covered": 60
         },
         "level": "bronze"
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 813
+          "lines-covered": 793
         },
         "level": "bronze"
       },
@@ -8006,6 +6856,9 @@
         "level": "gold"
       },
       "json-schema:crates/seikika-model/schema/entity-view.schema.json": {
+        "level": "gold"
+      },
+      "json-schema:crates/seikika-model/schema/lock.schema.json": {
         "level": "gold"
       },
       "json-schema:crates/seikika-model/schema/manifest.schema.json": {
@@ -8036,9 +6889,6 @@
       "site-page:npm/site/src/content/docs/authors/npm.mdx": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/authors/portal-components.md": {
-        "level": "gold"
-      },
       "site-page:npm/site/src/content/docs/authors/registries.mdx": {
         "level": "gold"
       },
@@ -8057,16 +6907,10 @@
       "site-page:npm/site/src/content/docs/compare/acknowledgments.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/compare/backstage-setup.md": {
-        "level": "gold"
-      },
       "site-page:npm/site/src/content/docs/compare/backstage.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/compare/betterer.md": {
-        "level": "gold"
-      },
-      "site-page:npm/site/src/content/docs/compare/choosing.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/compare/cortex.md": {
@@ -8405,9 +7249,6 @@
       "site-page:npm/site/src/content/docs/operators/assessments.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/operators/audit-log.md": {
-        "level": "gold"
-      },
       "site-page:npm/site/src/content/docs/operators/backstage-permissions.md": {
         "level": "gold"
       },
@@ -8418,9 +7259,6 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/browser-sign-in.md": {
-        "level": "gold"
-      },
-      "site-page:npm/site/src/content/docs/operators/catalog-files-upkeep.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/catalog-files.md": {
@@ -8477,9 +7315,6 @@
       "site-page:npm/site/src/content/docs/operators/migrate-from-backstage.md": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/operators/move-plugins.md": {
-        "level": "gold"
-      },
       "site-page:npm/site/src/content/docs/operators/notifications.md": {
         "level": "gold"
       },
@@ -8511,9 +7346,6 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/secrets.md": {
-        "level": "gold"
-      },
-      "site-page:npm/site/src/content/docs/operators/security.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/standards.md": {
@@ -8774,16 +7606,10 @@
       "site-page:npm/site/src/content/docs/reference/contracts.mdx": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/reference/expressions.md": {
-        "level": "gold"
-      },
       "site-page:npm/site/src/content/docs/reference/index.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/reference/mcp.mdx": {
-        "level": "gold"
-      },
-      "site-page:npm/site/src/content/docs/reference/reserved-kinds.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/reference/sdks.md": {
@@ -8816,9 +7642,6 @@
       "site-page:npm/site/src/content/docs/start/versions.mdx": {
         "level": "gold"
       },
-      "site-page:npm/site/src/content/docs/start/your-services.md": {
-        "level": "gold"
-      },
       "site-page:npm/site/src/content/docs/users/actions.md": {
         "level": "gold"
       },
@@ -8829,9 +7652,6 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/users/refresh.md": {
-        "level": "gold"
-      },
-      "site-page:npm/site/src/content/docs/users/your-component.md": {
         "level": "gold"
       }
     },
@@ -9064,9 +7884,6 @@
         },
         "level": "bronze"
       },
-      "task:mise:acceptance:ui-bundles": {
-        "level": "gold"
-      },
       "task:mise:assessments:check": {
         "level": "gold"
       },
@@ -9150,9 +7967,6 @@
           "portable": 1
         },
         "level": "bronze"
-      },
-      "task:mise:check:example-pages": {
-        "level": "gold"
       },
       "task:mise:check:example-registrations": {
         "failing": {
@@ -9805,263 +8619,16 @@
         "level": "silver"
       }
     },
-    "maintainer-writing": {
-      "maintainer-writing:crates/seikika-connector-backstage/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "c738c534345521e08a6b243adedc343cc7640244a497809a70635531ac70a924"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:crates/seikika-connector-tokei/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "4257f8b8c5733ece6454223693a876c9cd04e5332d874fd02569eb9286d702d5"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:crates/seikika-languages/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "9e5427beb3199e818fe6609bd6138cf302377e87de6451cc5f22c714695d0aef"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:crates/seikika-surface-backstage/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "b291fc114b03d7d95cfdb4c2d5b97912d33f2f8ba5abbdbded974bc1faad5cdd"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:crates/seikika-surface/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "b291fc114b03d7d95cfdb4c2d5b97912d33f2f8ba5abbdbded974bc1faad5cdd"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:examples/connector-scaffold/README.md": {
-        "failing": {
-          "no-findings": 2
-        },
-        "findingKeys": {
-          "no-findings": [
-            "85d9e45c00185a7f57982d0be96ba9f4910e598671b57f4d898684f3a227b9d5",
-            "f4c5c27349d90a7cd165c4be3ca9a73496a9093c292817023eeccc74d2ff6bd4"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:examples/federated-actions/README.md": {
-        "failing": {
-          "no-findings": 4
-        },
-        "findingKeys": {
-          "no-findings": [
-            "359a6e5464c27b84c61d8f5e05649f7e29fe76b7cad4973065deebbca5dcb549",
-            "5b1b6e47fbbf0ec3162045aac9037cd1a12cbfa95e80914cb48a15e3d4951536",
-            "5ce32646383d83485cddb57aa6bb61a73f873693b49d2950e4a43b5bb26b7cd2",
-            "8ef81b63ff69c4a7ac21a2458e342dbe9d8a88fbfd428163c5e16042a5f4095d"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:examples/mixed-software-inventory/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "98597a0705cce3787926345c1c0e394ee9cfa44cabfe23fc4e4e908a90837201"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:examples/openfga-portal/README.md": {
-        "failing": {
-          "no-findings": 2
-        },
-        "findingKeys": {
-          "no-findings": [
-            "93c2426c8a7907ab582d89e57390ca0acf53423fc11bfb8724e2cd106f33714a",
-            "9e5427beb3199e818fe6609bd6138cf302377e87de6451cc5f22c714695d0aef"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:examples/reference-portal/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "9f6699023d746c773e0d7c843a62896d33f10c32a10edc02b1bcc0d40d96cefd"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:examples/repo-portal-starter/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "4ca4e57e14541d4a7f7061c7399461f455c38679f7d7bbb276aa58334e6986b8"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:examples/secret-vault-gcp/README.md": {
-        "failing": {
-          "no-findings": 2
-        },
-        "findingKeys": {
-          "no-findings": [
-            "5332940fe3be03445b1e3fa9e47b12c004fe9b0aa13f8a614142d795d5f37e99",
-            "cc92c9416cb35007b7f0585017ef787e5347268cb47c52bd0c6b50f59bb1952c"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:npm/design/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "637b1e31fbbe5b69501a37a55ecfc105db252953b0ad949297f7ccb88bce375f"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:npm/ui-kit/README.md": {
-        "failing": {
-          "no-findings": 3
-        },
-        "findingKeys": {
-          "no-findings": [
-            "62fb3d25da8aa518432cec25ef1c30a10af3befd7cfa5cfbf3428d9841e11ca9",
-            "7e4e7367cb298501acee3913d26ae6a6dbd1bb1bd88500641346ba56cc5d9c0d",
-            "b8f8287aa8a3d3624517f5a00f7073b35496157e912d7c0863eca11af6f5d381"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:packages/languages/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "4257f8b8c5733ece6454223693a876c9cd04e5332d874fd02569eb9286d702d5"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:packages/meta-scoring/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "4ea304251b1502b4b6e7bef602ea468a688a80bf02aa96d09b298e5665676490"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:packages/open-code-review/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "4257f8b8c5733ece6454223693a876c9cd04e5332d874fd02569eb9286d702d5"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:packages/openssf-scorecard/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "bc013ba65a99a0b458b9e1faca078d0c588ce7ffc16df7882a8ea20c7dc04ac2"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:packages/package-contract/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "8c02b12b2c582d0c96fd14b42dc37e6492b3380486f20d516b07ee1c0cc158a0"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:packages/sarif/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "b1e95353f2f1f0bd05309bfe541c60a7f7e0162445f23525e29b387a8fc15606"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:packages/task-runner/README.md": {
-        "failing": {
-          "no-findings": 2
-        },
-        "findingKeys": {
-          "no-findings": [
-            "8c02b12b2c582d0c96fd14b42dc37e6492b3380486f20d516b07ee1c0cc158a0",
-            "f785cf8d31a739fa2a31af40db1547a4920676deb30fad493bbafab8d5feeedc"
-          ]
-        },
-        "level": "none"
-      }
-    },
+    "maintainer-writing": {},
     "meta-assessment": {
       "assessment:crate-design/crate:seikika-api": {
-        "failing": {
-          "quotes-hold": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "assessment:crate-design/crate:seikika-authz": {
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-cli": {
-        "failing": {
-          "quotes-hold": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "assessment:crate-design/crate:seikika-connect": {
         "level": "gold"
@@ -10109,10 +8676,7 @@
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-serve": {
-        "failing": {
-          "quotes-hold": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "assessment:crate-design/crate:seikika-store": {
         "level": "gold"
@@ -10157,72 +8721,6 @@
         "level": "gold"
       },
       "assessment:portal-quality/portal:seikika": {
-        "level": "gold"
-      },
-      "assessment:public-contract-quality/public-contract:access-model": {
-        "level": "gold"
-      },
-      "assessment:public-contract-quality/public-contract:agent-tools": {
-        "level": "gold"
-      },
-      "assessment:public-contract-quality/public-contract:assessment-files": {
-        "level": "gold"
-      },
-      "assessment:public-contract-quality/public-contract:backstage-compatibility": {
-        "level": "gold"
-      },
-      "assessment:public-contract-quality/public-contract:command-line": {
-        "failing": {
-          "quotes-hold": 1
-        },
-        "level": "none"
-      },
-      "assessment:public-contract-quality/public-contract:connector-protocol": {
-        "level": "gold"
-      },
-      "assessment:public-contract-quality/public-contract:deployment-settings": {
-        "level": "gold"
-      },
-      "assessment:public-contract-quality/public-contract:github-steps": {
-        "level": "gold"
-      },
-      "assessment:public-contract-quality/public-contract:http-api": {
-        "level": "gold"
-      },
-      "assessment:public-contract-quality/public-contract:manifest": {
-        "level": "gold"
-      },
-      "assessment:public-contract-quality/public-contract:metrics": {
-        "failing": {
-          "quotes-hold": 1
-        },
-        "level": "none"
-      },
-      "assessment:public-contract-quality/public-contract:page-extensions": {
-        "level": "gold"
-      },
-      "assessment:public-contract-quality/public-contract:portable-datasets": {
-        "level": "gold"
-      },
-      "assessment:public-contract-quality/public-contract:portal-database": {
-        "level": "gold"
-      },
-      "assessment:public-contract-quality/public-contract:ratchet-baseline": {
-        "level": "gold"
-      },
-      "assessment:public-contract-quality/public-contract:reserved-kinds": {
-        "level": "gold"
-      },
-      "assessment:public-contract-quality/public-contract:rule-expressions": {
-        "level": "gold"
-      },
-      "assessment:public-contract-quality/public-contract:sql-queries": {
-        "failing": {
-          "quotes-hold": 2
-        },
-        "level": "none"
-      },
-      "assessment:public-contract-quality/public-contract:surface-programs": {
         "level": "gold"
       },
       "assessment:repo-adoption-review/portal:seikika": {
@@ -11774,9 +10272,6 @@
       "field:seikika/Finding.verdict": {
         "level": "gold"
       },
-      "field:seikika/JsonSchema.descriptionAlnum": {
-        "level": "gold"
-      },
       "field:seikika/JsonSchema.descriptionChars": {
         "failing": {
           "described": 1
@@ -12101,45 +10596,6 @@
         "level": "gold"
       },
       "field:seikika/Observability.title": {
-        "level": "gold"
-      },
-      "field:seikika/ObservableBehavior.check": {
-        "level": "gold"
-      },
-      "field:seikika/ObservableBehavior.contract": {
-        "level": "gold"
-      },
-      "field:seikika/ObservableBehavior.file": {
-        "level": "gold"
-      },
-      "field:seikika/ObservableBehavior.guardGaps": {
-        "level": "gold"
-      },
-      "field:seikika/ObservableBehavior.hash": {
-        "level": "gold"
-      },
-      "field:seikika/ObservableBehavior.missingPaths": {
-        "level": "gold"
-      },
-      "field:seikika/ObservableBehavior.name": {
-        "level": "gold"
-      },
-      "field:seikika/ObservableBehavior.notInCi": {
-        "level": "gold"
-      },
-      "field:seikika/ObservableBehavior.notNaming": {
-        "level": "gold"
-      },
-      "field:seikika/ObservableBehavior.observed": {
-        "level": "gold"
-      },
-      "field:seikika/ObservableBehavior.proposal": {
-        "level": "gold"
-      },
-      "field:seikika/ObservableBehavior.reason": {
-        "level": "gold"
-      },
-      "field:seikika/ObservableBehavior.stance": {
         "level": "gold"
       },
       "field:seikika/OpenSSFCheck.aggregate": {
@@ -12625,84 +11081,6 @@
       "field:seikika/ProseFile.total": {
         "level": "gold"
       },
-      "field:seikika/PublicContract.behaviorList": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.behaviors": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.category": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.decisions": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.dependents": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.door": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.gaps": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.hash": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.independentChecks": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.missingPaths": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.name": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.namedIn": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.notInCi": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.promise": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.releaseChecks": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.research": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.reviewGaps": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.reviewState": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.schemas": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.specification": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.storedIn": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.tests": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.title": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.undecided": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.unfiled": {
-        "level": "gold"
-      },
-      "field:seikika/PublicContract.unguarded": {
-        "level": "gold"
-      },
       "field:seikika/PythonScript.active": {
         "level": "gold"
       },
@@ -13017,9 +11395,6 @@
         "level": "gold"
       },
       "field:seikika/SitePage.contentHash": {
-        "level": "gold"
-      },
-      "field:seikika/SitePage.descriptionAlnum": {
         "level": "gold"
       },
       "field:seikika/SitePage.descriptionChars": {
@@ -13824,9 +12199,6 @@
         },
         "level": "silver"
       },
-      "kind:seikika/ObservableBehavior": {
-        "level": "gold"
-      },
       "kind:seikika/OpenSSFCheck": {
         "level": "gold"
       },
@@ -13849,9 +12221,6 @@
         "level": "bronze"
       },
       "kind:seikika/ProseFile": {
-        "level": "gold"
-      },
-      "kind:seikika/PublicContract": {
         "level": "gold"
       },
       "kind:seikika/PythonScript": {
@@ -13958,9 +12327,6 @@
         "level": "gold"
       },
       "rubric:seikika/portal-quality": {
-        "level": "gold"
-      },
-      "rubric:seikika/public-contract-quality": {
         "level": "gold"
       },
       "rubric:seikika/repo-adoption-review": {
@@ -14937,12 +13303,6 @@
       "rule:seikika/meta-waiver/still-needed": {
         "level": "gold"
       },
-      "rule:seikika/observable-behavior/change-is-caught": {
-        "level": "gold"
-      },
-      "rule:seikika/observable-behavior/has-a-stance": {
-        "level": "gold"
-      },
       "rule:seikika/operator-cli/args-described": {
         "level": "gold"
       },
@@ -14953,30 +13313,6 @@
         "level": "gold"
       },
       "rule:seikika/operator-cli/has-help": {
-        "level": "gold"
-      },
-      "rule:seikika/public-contract/behavior-decided": {
-        "level": "gold"
-      },
-      "rule:seikika/public-contract/behavior-guarded": {
-        "level": "gold"
-      },
-      "rule:seikika/public-contract/change-decided": {
-        "level": "gold"
-      },
-      "rule:seikika/public-contract/checked-against-release": {
-        "level": "gold"
-      },
-      "rule:seikika/public-contract/independently-checked": {
-        "level": "gold"
-      },
-      "rule:seikika/public-contract/researched": {
-        "level": "gold"
-      },
-      "rule:seikika/public-contract/specified": {
-        "level": "gold"
-      },
-      "rule:seikika/public-contract/tested-in-ci": {
         "level": "gold"
       },
       "rule:seikika/release-security/executable-evidence": {
@@ -15052,12 +13388,6 @@
         "level": "gold"
       },
       "rule:seikika/review-portal/passes-review": {
-        "level": "gold"
-      },
-      "rule:seikika/review-public-contract/current-review": {
-        "level": "gold"
-      },
-      "rule:seikika/review-public-contract/review-has-no-gaps": {
         "level": "gold"
       },
       "rule:seikika/review-rubric/assessed": {
@@ -15524,13 +13854,7 @@
       "scorecard:seikika/meta-waiver": {
         "level": "gold"
       },
-      "scorecard:seikika/observable-behavior": {
-        "level": "gold"
-      },
       "scorecard:seikika/operator-cli": {
-        "level": "gold"
-      },
-      "scorecard:seikika/public-contract": {
         "level": "gold"
       },
       "scorecard:seikika/release-security": {
@@ -15546,9 +13870,6 @@
         "level": "gold"
       },
       "scorecard:seikika/review-portal": {
-        "level": "gold"
-      },
-      "scorecard:seikika/review-public-contract": {
         "level": "gold"
       },
       "scorecard:seikika/review-rubric": {
@@ -15610,9 +13931,6 @@
       "track:repo/basics": {
         "level": "gold"
       },
-      "track:seikika/contracts": {
-        "level": "gold"
-      },
       "track:seikika/delivery": {
         "level": "gold"
       },
@@ -15646,841 +13964,6 @@
         "level": "gold"
       }
     },
-    "observable-behavior": {
-      "observable-behavior:access-model-answers-as-openfga": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:access-model-lenient-text": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:access-model-refuses-conditions": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:access-model-schema-version": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:access-model-validated-on-serve": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:access-named-relations": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:api-approval-default": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:api-entity-cursor": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:api-entity-order": {
-        "level": "guarded"
-      },
-      "observable-behavior:api-entity-page-size": {
-        "level": "guarded"
-      },
-      "observable-behavior:api-filter-that-fails": {
-        "level": "guarded"
-      },
-      "observable-behavior:api-graph-direction": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:api-hidden-is-missing": {
-        "level": "guarded"
-      },
-      "observable-behavior:api-history-days": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:api-meaningless-value": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:api-no-such-version": {
-        "level": "guarded"
-      },
-      "observable-behavior:api-problem-codes": {
-        "level": "guarded"
-      },
-      "observable-behavior:api-public-operations": {
-        "level": "guarded"
-      },
-      "observable-behavior:api-redacted-rules": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:api-route-audience": {
-        "level": "guarded"
-      },
-      "observable-behavior:api-run-order": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:api-scorecard-results-whole": {
-        "level": "guarded"
-      },
-      "observable-behavior:api-search-size": {
-        "level": "guarded"
-      },
-      "observable-behavior:api-undocumented-members": {
-        "level": "guarded"
-      },
-      "observable-behavior:api-unknown-field-name": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:api-unknown-parameter": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:assessment-any-path": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:assessment-future-date": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:assessment-one-per-subject": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:assessment-orphan": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:assessment-quotes": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:assessment-stale-counts-as-missing-level": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:assessment-subject-hash": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:assessment-unknown-field": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:backstage-order": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:backstage-page-size": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:backstage-references": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:backstage-writes-refused": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:baseline-evidence-keys": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:baseline-gone-entity": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:baseline-invalid-is-kept": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:baseline-new-entity": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:baseline-newer-format-refused": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:baseline-other-portal": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:baseline-renamed-level": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:baseline-unknown-parts-ignored": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:cel-applies-to-unknown": {
-        "level": "guarded"
-      },
-      "observable-behavior:cel-broken-rule-level": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:cel-error-text": {
-        "failing": {
-          "change-is-caught": 1
-        },
-        "level": "decided"
-      },
-      "observable-behavior:cel-filter-limits": {
-        "level": "guarded"
-      },
-      "observable-behavior:cel-filter-optional": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:cel-functions": {
-        "level": "guarded"
-      },
-      "observable-behavior:cel-json-answers": {
-        "level": "guarded"
-      },
-      "observable-behavior:cel-map-order": {
-        "level": "guarded"
-      },
-      "observable-behavior:cel-missing-is-unknown": {
-        "level": "guarded"
-      },
-      "observable-behavior:cel-number-type": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:cel-spec-answers": {
-        "level": "guarded"
-      },
-      "observable-behavior:cel-type-warning": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:cel-unknown-and-levels": {
-        "level": "guarded"
-      },
-      "observable-behavior:cli-commands-and-flags": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:cli-exit-status": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:cli-flag-prefixes": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:cli-flag-values": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:cli-json-output": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:cli-read-json": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:cli-refused-read": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:cli-text-output": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:connector-command-fields": {
-        "level": "guarded"
-      },
-      "observable-behavior:connector-commands-at-once": {
-        "level": "guarded"
-      },
-      "observable-behavior:connector-complete-read": {
-        "level": "guarded"
-      },
-      "observable-behavior:connector-deadlines": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:connector-frame-limit": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:connector-held-removals": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:connector-later-release-registers": {
-        "level": "guarded"
-      },
-      "observable-behavior:connector-other-major-refused": {
-        "level": "guarded"
-      },
-      "observable-behavior:connector-redelivery": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:connector-unanswered-refresh": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:connector-unknown-name": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:connector-v050-messages-accepted": {
-        "level": "guarded"
-      },
-      "observable-behavior:database-tables-readable": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:database-upgrade-and-back": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:dataset-limits": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:dataset-unknown-metadata": {
-        "level": "guarded"
-      },
-      "observable-behavior:extension-fields": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:github-step-default-mode": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:github-step-inputs-outputs": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:github-step-source-build": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:manifest-api-version": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:manifest-diagnostic-codes": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:manifest-durations": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:manifest-failed-mapping": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:manifest-include-order": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:manifest-release-field": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:manifest-repeated-key": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:manifest-same-meaning": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:manifest-unknown-key": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:manifest-unlisted-source": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:manifest-yaml-dialect": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:metric-connector-lag": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:metric-histogram-buckets": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:metric-label-values": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:metric-meaning": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:metric-names-units-labels": {
-        "level": "guarded"
-      },
-      "observable-behavior:metric-not-recorded": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:metric-placeholder-series": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:metric-request-time": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:package-pin-method": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:page-extension-bad-declaration": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:page-extension-inherited-style": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:page-extension-number-format": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:page-extension-page-or-layout": {
-        "level": "guarded"
-      },
-      "observable-behavior:reserved-field-removal": {
-        "level": "guarded"
-      },
-      "observable-behavior:reserved-field-type": {
-        "level": "guarded"
-      },
-      "observable-behavior:reserved-ids": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:reserved-name-taken": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:setting-auth-default": {
-        "level": "guarded"
-      },
-      "observable-behavior:setting-browser-sign-in": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:setting-chart-values": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:setting-closed-words": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:setting-dev-auth-off-loopback": {
-        "level": "guarded"
-      },
-      "observable-behavior:setting-empty": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:setting-misspelled": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:setting-names-of-the-last-release": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:setting-order": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:setting-state-directory": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:setting-switch-values": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:setting-switched-off": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:setting-words": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:sql-captures": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:sql-column-values": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:sql-dialect": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:sql-exit-status": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:sql-limits": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:sql-metrics-event": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:sql-services": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:sql-source-files": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:sql-table-names": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:step-inputs-passed-on": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:step-mode-words": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:step-verdict": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:surface-body-limit": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:surface-credential-scope": {
-        "level": "guarded"
-      },
-      "observable-behavior:surface-start-time": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:surface-stripped-headers": {
-        "level": "guarded"
-      },
-      "observable-behavior:surface-time-limit": {
-        "failing": {
-          "change-is-caught": 1,
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:tool-hints": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:tool-list-cut": {
-        "level": "guarded"
-      },
-      "observable-behavior:tool-names-and-inputs": {
-        "level": "guarded"
-      },
-      "observable-behavior:tool-protocol-version": {
-        "level": "guarded"
-      },
-      "observable-behavior:tool-unknown-argument": {
-        "failing": {
-          "has-a-stance": 1
-        },
-        "level": "none"
-      },
-      "observable-behavior:tool-unset-members": {
-        "level": "guarded"
-      }
-    },
     "operator-cli": {
       "command:assess-brief": {
         "level": "silver"
@@ -16501,9 +13984,6 @@
         "level": "silver"
       },
       "command:assess-submit": {
-        "level": "silver"
-      },
-      "command:audit": {
         "level": "silver"
       },
       "command:catalog-check": {
@@ -16552,9 +14032,6 @@
         "level": "silver"
       },
       "command:describe-portal": {
-        "level": "silver"
-      },
-      "command:describe-reserved-kinds": {
         "level": "silver"
       },
       "command:display-eject": {
@@ -16693,188 +14170,10 @@
         "level": "silver"
       }
     },
-    "public-contract": {
-      "public-contract:access-model": {
-        "failing": {
-          "behavior-decided": 6,
-          "behavior-guarded": 4,
-          "change-decided": 1,
-          "checked-against-release": 1
-        },
-        "level": "none"
-      },
-      "public-contract:agent-tools": {
-        "failing": {
-          "behavior-decided": 2,
-          "independently-checked": 1
-        },
-        "level": "bronze"
-      },
-      "public-contract:assessment-files": {
-        "failing": {
-          "behavior-decided": 8,
-          "behavior-guarded": 5,
-          "change-decided": 1,
-          "independently-checked": 1
-        },
-        "level": "none"
-      },
-      "public-contract:backstage-compatibility": {
-        "failing": {
-          "behavior-decided": 4,
-          "behavior-guarded": 1,
-          "checked-against-release": 1
-        },
-        "level": "bronze"
-      },
-      "public-contract:command-line": {
-        "failing": {
-          "behavior-decided": 8,
-          "behavior-guarded": 2,
-          "change-decided": 1,
-          "independently-checked": 1
-        },
-        "level": "none"
-      },
-      "public-contract:connector-protocol": {
-        "failing": {
-          "behavior-decided": 6,
-          "behavior-guarded": 2
-        },
-        "level": "bronze"
-      },
-      "public-contract:deployment-settings": {
-        "failing": {
-          "behavior-decided": 11,
-          "behavior-guarded": 3,
-          "change-decided": 1,
-          "independently-checked": 1
-        },
-        "level": "none"
-      },
-      "public-contract:entity-ids": {
-        "failing": {
-          "behavior-decided": 1,
-          "behavior-guarded": 1,
-          "change-decided": 1,
-          "checked-against-release": 1,
-          "independently-checked": 1,
-          "specified": 1
-        },
-        "level": "none"
-      },
-      "public-contract:github-steps": {
-        "failing": {
-          "behavior-decided": 6,
-          "behavior-guarded": 1,
-          "change-decided": 1,
-          "independently-checked": 1
-        },
-        "level": "none"
-      },
-      "public-contract:http-api": {
-        "failing": {
-          "behavior-decided": 9
-        },
-        "level": "bronze"
-      },
-      "public-contract:manifest": {
-        "failing": {
-          "behavior-decided": 11,
-          "behavior-guarded": 6,
-          "change-decided": 1
-        },
-        "level": "none"
-      },
-      "public-contract:metrics": {
-        "failing": {
-          "behavior-decided": 7,
-          "behavior-guarded": 3,
-          "change-decided": 1,
-          "independently-checked": 1
-        },
-        "level": "none"
-      },
-      "public-contract:package-identity": {
-        "failing": {
-          "behavior-decided": 1,
-          "behavior-guarded": 1,
-          "checked-against-release": 1,
-          "independently-checked": 1
-        },
-        "level": "bronze"
-      },
-      "public-contract:page-extensions": {
-        "failing": {
-          "behavior-decided": 4,
-          "behavior-guarded": 3,
-          "checked-against-release": 1,
-          "independently-checked": 1
-        },
-        "level": "bronze"
-      },
-      "public-contract:portable-datasets": {
-        "failing": {
-          "behavior-decided": 1,
-          "independently-checked": 1
-        },
-        "level": "bronze"
-      },
-      "public-contract:portal-database": {
-        "failing": {
-          "behavior-decided": 2,
-          "behavior-guarded": 2,
-          "independently-checked": 1
-        },
-        "level": "bronze"
-      },
-      "public-contract:ratchet-baseline": {
-        "failing": {
-          "behavior-decided": 8,
-          "behavior-guarded": 5,
-          "change-decided": 1,
-          "independently-checked": 1
-        },
-        "level": "none"
-      },
-      "public-contract:reserved-kinds": {
-        "failing": {
-          "behavior-decided": 2,
-          "independently-checked": 1
-        },
-        "level": "bronze"
-      },
-      "public-contract:rule-expressions": {
-        "failing": {
-          "behavior-decided": 4,
-          "behavior-guarded": 1
-        },
-        "level": "bronze"
-      },
-      "public-contract:sql-queries": {
-        "failing": {
-          "behavior-decided": 9,
-          "behavior-guarded": 2,
-          "change-decided": 1,
-          "checked-against-release": 1,
-          "independently-checked": 1
-        },
-        "level": "none"
-      },
-      "public-contract:surface-programs": {
-        "failing": {
-          "behavior-decided": 3,
-          "behavior-guarded": 1,
-          "checked-against-release": 1,
-          "independently-checked": 1
-        },
-        "level": "bronze"
-      }
-    },
     "sdlc-layer": {
       "sdlc:maintainer": {
         "failing": {
-          "every-stage-built": 3
+          "every-stage-built": 2
         },
         "level": "silver"
       },
@@ -17344,17 +14643,20 @@
     "vs-backstage-capabilities": {
       "product:seikika": {
         "failing": {
-          "community": 1
+          "api-docs": 1,
+          "community": 1,
+          "docs": 1,
+          "docs-search": 1,
+          "kubernetes": 1,
+          "notifications": 1,
+          "templates": 1
         },
-        "level": "workflows"
+        "level": "none"
       }
     },
     "vs-backstage-change-safety": {
       "product:seikika": {
-        "failing": {
-          "rollback-steps": 1
-        },
-        "level": "none"
+        "level": "bronze"
       }
     },
     "vs-backstage-extensibility": {
@@ -17383,6 +14685,7 @@
     "vs-backstage-security": {
       "product:seikika": {
         "failing": {
+          "extension-credential-isolated": 1,
           "loopback-by-default": 1
         },
         "level": "none"
@@ -17391,9 +14694,7 @@
     "vs-backstage-supply-chain": {
       "product:seikika": {
         "failing": {
-          "high-vulnerabilities": 1,
-          "known-vulnerabilities": 1,
-          "packages": 1
+          "known-vulnerabilities": 1
         },
         "level": "none"
       }

@@ -4,9 +4,6 @@ Checks and evaluates Common Expression Language (CEL) expressions for Seikika ma
 and catalog queries. It defines available variables and functions and exchanges values as
 JSON.
 
-This Rust crate is part of the Seikika framework. Use it when maintaining Seikika's
-internals.
-
 ## Where to start
 
 Validation checks syntax and available names. It does not perform full CEL type checking.

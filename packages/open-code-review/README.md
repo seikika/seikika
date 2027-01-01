@@ -101,7 +101,7 @@ coverage under `ocr`, and shows one `ReviewRule` per entry in
 `rule.json`. The portal needs a `languages` section, even
 `languages: {}`, so the core creates the languages; `skipLanguages`
 names their Linguist slugs, such as `shell` or `svg`
-([D01M9G7X9HH856F7EC2M41ZZ1SE](../../docs/decisions/D01M9G7X9HH856F7EC2M41ZZ1SE.md)). Set `name` to a distinct value when you include
+([shared language and unit records](../../docs/decisions/D01M9G7X9HH856F7EC2M41ZZ1SE.md)). Set `name` to a distinct value when you include
 the package more than once, and `track` and `owner` to place the
 scorecards in your portal.
 

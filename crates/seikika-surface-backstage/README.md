@@ -1,9 +1,9 @@
 # seikika-surface-backstage
 
-A tool in the box that answers Backstage's Catalog REST API from a Seikika portal, so a Backstage
+This surface answers Backstage's Catalog REST API from a Seikika portal, so a Backstage
 frontend, `@backstage/catalog-client` or any script written against `/api/catalog` reads the
 portal instead of a Backstage backend. It is a surface
-([surfaces.md](../../docs/design/surfaces.md), D01M96X8TGAM7WXTFXRARRX1PCQ): `seikika serve`
+([surfaces.md](../../docs/design/surfaces.md), [serving other APIs](../../docs/decisions/D01M96X8TGAM7WXTFXRARRX1PCQ.md)): `seikika serve`
 runs it behind `/x/<name>/`, and it reads `/v1` as each caller, so the portal's authorization
 decides what each caller sees. It holds no credential and loads no Backstage code.
 

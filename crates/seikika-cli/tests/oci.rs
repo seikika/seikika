@@ -412,7 +412,7 @@ fn install_pulls_with_docker_credentials_pins_and_refuses_a_moved_tag() {
     let lock: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(p.join("seikika.lock")).unwrap()).unwrap();
     let pinned = lock["packages"][&spec].as_str().unwrap().to_owned();
-    assert_eq!(pinned, seikika_model::package::content_hash(&pkg));
+    assert_eq!(pinned, seikika_model::package::pin::pin(&pkg).unwrap());
     let cached = env
         .base
         .join("cache/packages/@oci")
@@ -685,7 +685,7 @@ fn plain_images_index_attestations_and_oras_directories_are_packages() {
         assert!(o.status.success(), "{spec}: {}", text(&o));
         let lock = std::fs::read_to_string(p.join("seikika.lock")).unwrap();
         assert!(
-            lock.contains(&seikika_model::package::content_hash(&pkg)),
+            lock.contains(&seikika_model::package::pin::pin(&pkg).unwrap()),
             "{spec}: {lock}"
         );
     }
@@ -749,13 +749,29 @@ fn the_mirror_serves_pinned_github_packages_and_is_untrusted() {
 
     // Pinned (as committed with the portal): fetched from the mirror, never from git.
     let lock = serde_json::json!({"format": "seikika-lock/v1", "connectors": {},
-        "packages": {spec: seikika_model::package::content_hash(&pkg)}});
+        "packages": {spec: seikika_model::package::pin::pin(&pkg).unwrap()}});
     std::fs::write(p.join("seikika.lock"), lock.to_string()).unwrap();
     let o = env.seikika(&["install", ps, "--frozen"]);
     assert!(o.status.success(), "{}", text(&o));
     assert!(text(&o).contains("(mirror sha256:"), "{}", text(&o));
     let o = env.seikika(&["validate", ps]);
     assert!(o.status.success(), "{}", text(&o));
+
+    // A mirror cannot renew an old pin: only the origin knows which package it meant.
+    let old = seikika_model::package::content_hash(&pkg);
+    let mut old_lock = lock.clone();
+    old_lock["packages"][spec] = old.as_str().into();
+    std::fs::write(p.join("seikika.lock"), old_lock.to_string()).unwrap();
+    let o = env.seikika(&["install", ps]);
+    assert!(o.status.success(), "{}", text(&o));
+    assert!(
+        text(&o).contains("a mirror cannot renew it"),
+        "{}",
+        text(&o)
+    );
+    let kept = std::fs::read_to_string(p.join("seikika.lock")).unwrap();
+    assert!(kept.contains(&format!("\"{old}\"")), "{kept}");
+    std::fs::write(p.join("seikika.lock"), lock.to_string()).unwrap();
 
     // A mirror serving other content under the same name is refused.
     package(&pkg, "swapped");

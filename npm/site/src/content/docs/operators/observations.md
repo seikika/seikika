@@ -5,7 +5,7 @@ availability:
   requires: [portable-observations]
 ---
 
-If CI already ran coverage and lint, you can score those results in several reports without running the tools again. Each report evaluates the current portal rules. The report reads the measurements into memory and leaves the deployed portal unchanged.
+CI already ran the linter and collected coverage. You want to try a stricter rule against the same results. A report can load those measurements into memory and evaluate them against the current rules. You can repeat the comparison without rerunning the tools or changing the deployed portal.
 
 You need an operator who controls the portal, the measurement jobs and the reader. Use [Seikika](/start/install/) with matching connector versions. Version 0.13.0 added observation files. Version 0.14.0 added private bundles for jobs that share a CLI build and portable datasets for other readers. Ordinary reports continue to collect live data. A release before 0.13.0 can still run the original command without observation options.
 

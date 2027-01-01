@@ -7,9 +7,9 @@ import '../styles/homepage.css';
 
 const github = 'https://github.com/seikika/seikika';
 const proof = [
-  { label: 'Audit one repository', detail: 'Pick an expectation from a recent review. Decide what a tool can check and what still needs a reviewer.', href: '/start/quickstart/#audit-your-repository' },
-  { label: 'Save a baseline', detail: 'Record the findings you have today in Git.', href: '/start/quickstart/#2-check-the-setup-and-record-a-baseline', sarif: true },
-  { label: 'Catch new findings', detail: 'Compare the next change with that baseline in CI. Show the author what appeared and where to look.', href: '/operators/ci/' },
+  { label: 'Audit one repository', detail: 'Read a recent review. Which requirements did someone check by hand?', href: '/start/quickstart/#audit-your-repository' },
+  { label: 'Save a baseline', detail: 'Save the findings you have today in Git. This is your baseline.', href: '/start/quickstart/#2-check-the-setup-and-record-a-baseline', sarif: true },
+  { label: 'Catch new findings', detail: 'Compare each pull request with the baseline. Show the author which findings their change introduced.', href: '/operators/ci/' },
 ];
 const website = {
   '@context': 'https://schema.org',
@@ -40,8 +40,10 @@ const website = {
   <main data-pagefind-body>
     <section class="home-wrap home-hero" aria-labelledby="_top">
       <div class="home-intro">
-        <h1 id="_top" tabindex="-1">Help people and agents make <em>good software.</em></h1>
-        <p>A catalog, scorecards and self-service actions, backed by evidence you can inspect.</p>
+        <h1 id="_top" tabindex="-1">Don’t leave engineering standards <em>to chance.</em></h1>
+        <p>There was a time when checking JavaScript syntax was part of code review. Today we’d wonder why the editor missed it.</p>
+        <p>What do we still ask engineers and AI agents to catch in code reviews and audits that the next generation of developers will take for granted?</p>
+        <p>Seikika is an open-source developer portal. Catalog your software, check your engineering standards and give teams a way to make changes themselves.</p>
         <div class="home-actions">
           <a class="home-primary" href="/start/your-services/">See your own services in a portal <span aria-hidden="true">→</span></a>
           <a class="home-link" href="/compare/">Compare Seikika with other tools <span aria-hidden="true">→</span></a>
@@ -70,10 +72,10 @@ const website = {
         <div class="home-figure">
           <CalibrationIllustration />
           <div class="home-example">
-            <div class="home-example-label"><a href="/start/quickstart/#3-break-a-link-and-catch-the-regression">Quickstart example</a><span>New finding</span></div>
-            <pre><code>✗ worse   doc:README.md · docs
-      links-resolve: + portal.md</code></pre>
-            <p class="home-example-summary">README.md now links to a missing portal.md.</p>
+            <div class="home-example-label"><a href="/concepts/federation/">Checkout team example</a><span>Release review</span></div>
+            <pre><code>Web bundle       212 KB  · limit 250 KB
+API latency p99  180 ms  · limit 300 ms</code></pre>
+            <p class="home-example-summary">Both performance checks passed. Security found a critical vulnerability in the checkout API. Would you ship it?</p>
           </div>
         </div>
       </div>
@@ -82,7 +84,8 @@ const website = {
     <HomeLifecycles overview />
 
     <section class="home-wrap home-workflow" aria-labelledby="workflow-title">
-      <h2 id="workflow-title">Start with the checks you already run.</h2>
+      <h2 id="workflow-title">What aren’t you checking because it costs too much?</h2>
+      <p>You wouldn’t wait for an annual audit to find out whether your software compiles. How often would you check compliance if you could run the same checks on every change?</p>
       <ol>
         {proof.map((step) => (
           <li>
@@ -96,8 +99,8 @@ const website = {
     <section class="home-portal" aria-labelledby="portal-title">
       <div class="home-wrap home-portal-grid">
         <div>
-          <h2 id="portal-title">Trace a result back to its source.</h2>
-          <p>Share findings and ownership evidence across repositories in the developer portal. In this example, a service descriptor names Payments as the owner. The portal shows where that claim came from and how CODEOWNERS verifies it.</p>
+          <h2 id="portal-title">Who owns the payments API?</h2>
+          <p>Suppose you find a vulnerability in a library several services use. Who needs to know? Open the software catalog and follow an ownership claim back to its source. In this example, the service descriptor names Payments and the CODEOWNERS file confirms it.</p>
           <div class="home-portal-links">
             <a href="/connectors/git-files/example/">Open the ownership example <span aria-hidden="true">→</span></a>
             <a href="/demo/organization/">Browse public organization scorecards <span aria-hidden="true">→</span></a>
@@ -110,6 +113,15 @@ const website = {
           <figcaption>Payments API · Reference portal fixture</figcaption>
         </figure>
       </div>
+    </section>
+    <section class="home-wrap home-workflow" aria-labelledby="service-title">
+      <h2 id="service-title">How do you start a new service here?</h2>
+      <p>On your first day, you might ask a colleague which template to use, who approves a new repository and how to register it in the catalog. With a self-service action, your colleague can set up that process once for the whole team.</p>
+      <ol>
+        <li><h3><a href="/users/actions/">Preview a request →</a></h3><p>Try the action playground. See what will change and who needs to approve it.</p></li>
+        <li><h3><a href="/operators/create-service/">Create a service →</a></h3><p>Follow a request from a GitHub template to a new repository and its catalog entry.</p></li>
+        <li><h3><a href="/authors/">Share a standard →</a></h3><p>Give the next team the checks, examples and advice you developed along the way.</p></li>
+      </ol>
     </section>
     <HomeLifecycles />
   </main>

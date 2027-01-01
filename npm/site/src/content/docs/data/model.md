@@ -5,10 +5,9 @@ availability:
   requires: [distributed-inputs]
 ---
 
-One SQLite row can supply five reports. Each report still needs to decide
-whether it can use that row and how the project scores. The
-[SQLite lab](/data/learn/) shows why a successful query can produce a
-failing score.
+A SQLite query returns a project with the wrong tier. Did the query fail? Did the reader reject the record? Or did the project fail a rule?
+
+The [SQLite lab](/data/learn/) separates those decisions. Five reports can use the same row and still reach different conclusions about it.
 
 ## Follow one record
 

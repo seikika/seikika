@@ -840,6 +840,9 @@ pub(crate) async fn files_of(
     let (name, config) = (name.to_owned(), config.clone());
     tokio::task::spawn_blocking(move || Files::of(setting, &mode, root.as_deref(), &name, &config))
         .await
+        .map_err(std::io::Error::other)?
+        // A connector that asked for a directory it may not use does not start, and a retry would
+        // ask the same, so this is surfaced as a refusal, not a transient error.
         .map_err(std::io::Error::other)
 }
 
@@ -863,7 +866,13 @@ pub(crate) async fn start(
 ) -> Option<std::io::Result<tokio::process::Child>> {
     let files = match files_of(s, name, config).await {
         Ok(files) => files,
-        Err(e) => return Some(Err(e)),
+        // The connector asked for a directory it may not use; a retry would ask the same, so it
+        // does not start, and the reason reaches its status.
+        Err(e) => {
+            tracing::error!(connector = %name, error = %e, "connector not started");
+            not_started(s, name, &e.to_string());
+            return None;
+        }
     };
     let spawned = crate::confine::spawn(
         tokio::process::Command::new(program)
@@ -1462,6 +1471,40 @@ pub(crate) mod tests {
         assert!(said.ends_with("It reads repository"), "{said}");
         // One that only pushes offers nothing, so nothing can be told.
         assert_eq!(not_offered(&files(json!(["any"])), &json!({})), None);
+    }
+
+    /// A connector that is not the federation connector cannot take a directory in the clones
+    /// territory: it does not start, and its status says why.
+    #[tokio::test]
+    async fn a_connector_that_asks_for_the_clones_territory_does_not_start() {
+        let portal = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples/reference-portal");
+        let src = seikika_model::load::load(&portal).unwrap();
+        let (manifest, errors) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
+        assert!(errors.is_empty(), "{errors:?}");
+        let config = crate::Config {
+            connector_files: crate::confine::files::FileAccess::Protected,
+            ..crate::Config::default()
+        };
+        let state = crate::app_state(
+            manifest.unwrap(),
+            &src.document,
+            Arc::new(SharedMem(Mutex::new(MemStore::new()))),
+            None,
+            config,
+        );
+        // A path in the territory the server keeps its children's clones in.
+        let territory = seikika_model::federation::state_dir().join("federation/evil");
+        let cfg = json!({ "root": territory });
+        let started = start(&state, "github", "/nonexistent", &cfg, Stdio::null()).await;
+        assert!(started.is_none(), "it must not start");
+        let not_started = state.not_started.lock().unwrap();
+        assert!(
+            not_started
+                .get("github")
+                .is_some_and(|w| w.0.contains("federation")),
+            "the refusal must reach the connector's status: {not_started:?}"
+        );
     }
 
     /// Only the federation connector's GitHub organization mode is handed a GitHub token

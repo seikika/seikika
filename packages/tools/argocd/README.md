@@ -1,6 +1,7 @@
 # Argo CD on a component’s page
 
-Shows the Argo CD applications that deploy a component, with their health and sync status. It holds settings and no code or standards. Portal operators can use it without writing a connector.
+Use this panel to see the Argo CD applications that deploy a component, with their health and sync status. The package contains only settings. You can add the panel without writing a connector.
+
 [Set up tool panels](https://seikika.com/next/operators/tool-panels/)
 
 1. Store `argocd-token`, a token of an account that can read the applications, in your [secret store](https://seikika.com/operators/secrets/).

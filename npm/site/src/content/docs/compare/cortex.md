@@ -11,7 +11,7 @@ claim_sources:
   - https://github.com/seikika/seikika/blob/main/docs/research.md
 ---
 
-Cortex offers a hosted software catalog and scorecards. Use Cortex if your team already tracks services and standards in it or needs a managed catalog. Try Seikika if your team needs standards stored with code and a baseline that runs in Git-based CI.
+If you already track services and standards in Cortex, start with a scorecard your team relies on. Cortex hosts the catalog and scorecards. Try expressing the same requirement in Seikika if you need to review it alongside code and compare changes with a baseline in Git-based CI.
 
 | Area | Cortex | Seikika |
 |---|---|---|

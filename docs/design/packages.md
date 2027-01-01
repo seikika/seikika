@@ -256,7 +256,8 @@ From federation §3, Q15 and charter goals G1–G3:
 **Built (2026-12-08).** A package is also `oci://HOST/REPO:TAG` or `@sha256:…`. `seikika install`
 pulls it with the credentials Docker and Podman stored, including credential helpers and Docker
 identity tokens. It caches the package at `packages/@oci/HOST/REPO/TAG`, and `seikika.lock` pins the
-same content hash as for git. The package is a `application/vnd.seikika.package.layer.v0.tar+gzip`
+same digest as for git, which [package identity](../reference/package-identity.md) specifies
+([D01MB4YR74ZENFKR5YQDYFASKR1](../decisions/D01MB4YR74ZENFKR5YQDYFASKR1.md)). The package is a `application/vnd.seikika.package.layer.v0.tar+gzip`
 layer, or the only layer of an ordinary image. `SEIKIKA_PACKAGE_MIRROR=oci://HOST[/PREFIX]` serves
 pinned `github:` packages from `HOST/PREFIX/owner/repo/subdir:VERSION`. The code is
 `crates/seikika-cli/src/oci.rs`, tested by `crates/seikika-cli/tests/oci.rs`.

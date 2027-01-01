@@ -2,11 +2,7 @@
 
 [Map a source file to its language and unit](https://seikika.com/operators/languages/).
 
-Part of the box: it answers what a file is, what owns it and what checks it, from GitHub
-Linguist's rules and the portal's `languages:` section alone. No connector runs, so one path
-resolves in milliseconds, even a path that doesn't exist yet. The design is
-[file-resolution.md](../../docs/design/file-resolution.md)
-([D01M9CRSW2S96VQCG91H9CDSGZN](../../docs/decisions/D01M9CRSW2S96VQCG91H9CDSGZN.md)).
+Before you create a file, you can already find out which language, unit and checks apply to its path. The crate uses GitHub Linguist’s rules and your portal’s `languages:` section. It resolves the path in milliseconds without starting a connector. [How file resolution works](../../docs/design/file-resolution.md) ([file resolution decision](../../docs/decisions/D01M9CRSW2S96VQCG91H9CDSGZN.md)).
 
 | Module | Does |
 | --- | --- |
