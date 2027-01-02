@@ -10,7 +10,7 @@ Your team restricts direct calls to the ORM. Check where Semgrep still finds the
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
+[Install Seikika 0.23.0](/start/versions/#build-a-tagged-example) and check out the [v0.23.0 source](https://github.com/seikika/seikika/tree/v0.23.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/semgrep/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `no-orm:app/a.py` in the catalog
 
 Inspect the active call and request either a repair or a justified exception. Review the two existing annotations before accepting the remaining debt.
 
-[Package overview](/packages/semgrep/) · [Parameter reference](/packages/semgrep/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.22.0/packages/semgrep/tests)
+[Package overview](/packages/semgrep/) · [Parameter reference](/packages/semgrep/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.23.0/packages/semgrep/tests)

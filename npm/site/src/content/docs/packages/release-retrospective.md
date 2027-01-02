@@ -8,7 +8,7 @@ sidebar:
 
 A release that failed halfway through still deserves a retrospective. Give each authorized attempt an owner and a deadline. Keep the list of attempts in the system that authorizes them so an auditor can spot a missing retrospective.
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example). Copy the package directory from the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0/packages/release-retrospective) to `packages/release-retrospective` in your repository. Include it in a portal, and set the command that reads your release observations from the repository root.
+[Install Seikika 0.23.0](/start/versions/#build-a-tagged-example). Copy the package directory from the [v0.23.0 source](https://github.com/seikika/seikika/tree/v0.23.0/packages/release-retrospective) to `packages/release-retrospective` in your repository. Include it in a portal, and set the command that reads your release observations from the repository root.
 
 ```yaml
 include:

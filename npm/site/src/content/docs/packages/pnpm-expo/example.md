@@ -10,7 +10,7 @@ You’ve found more than one build configuration in the monorepo. Before you rem
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
+[Install Seikika 0.23.0](/start/versions/#build-a-tagged-example) and check out the [v0.23.0 source](https://github.com/seikika/seikika/tree/v0.23.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/pnpm-expo/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `expo-app:apps/legacy` in the ca
 
 Choose the intended configuration with the app owner, remove the competing source and rerun the workspace checks.
 
-[Package overview](/packages/pnpm-expo/) · [Parameter reference](/packages/pnpm-expo/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.22.0/packages/pnpm-expo/tests)
+[Package overview](/packages/pnpm-expo/) · [Parameter reference](/packages/pnpm-expo/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.23.0/packages/pnpm-expo/tests)

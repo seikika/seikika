@@ -32,7 +32,7 @@ you publish guide pages, set `guides` to the directory that holds your
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/package-contract@v0.22.0
+  - package: github:seikika/seikika/packages/package-contract@v0.23.0
     with:
       packages: [packages/*]
       guides: docs/packages

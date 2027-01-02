@@ -10,7 +10,7 @@ Who checks the scorecards? The `meta-scoring` package creates catalog entries fr
 
 ## Review your first standard
 
-In Seikika 0.22.0, `seikika init --yes` includes the matching package
+In Seikika 0.23.0, `seikika init --yes` includes the matching package
 and opts in to its author reviews. Inspect the pinned package and its `reviews.json` before
 using them. For a manual include, set `reviews: true` alongside `package` only when your
 CLI and package support this option. Omit it to rely on local reviews alone.
@@ -32,7 +32,7 @@ assessment files, including shared directories and stale overrides. To satisfy
 
 You need the [published Seikika CLI](/start/install/) with the Runner connector and the
 `seikika-meta-signals` binary from the same release. Set `SEIKIKA` to a clone of the Seikika source at
-`v0.22.0`. From a repository that has a `.seikika/seikika.yaml` manifest, copy the package into your portal.
+`v0.23.0`. From a repository that has a `.seikika/seikika.yaml` manifest, copy the package into your portal.
 
 ```sh
 seikika vendor "$SEIKIKA/packages/meta-scoring" --portal .seikika

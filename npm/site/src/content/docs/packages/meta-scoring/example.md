@@ -10,7 +10,7 @@ A standards steward wants to know which saved verdicts can still inform adoption
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
+[Install Seikika 0.23.0](/start/versions/#build-a-tagged-example) and check out the [v0.23.0 source](https://github.com/seikika/seikika/tree/v0.23.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/meta-scoring/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `scorecard:meta-package-test/sta
 
 Compare the assessment and scorecard records. The subject hashes match, but the recorded rubric hash differs from the current one. Repeat the review against the current rubric before relying on its verdict.
 
-[Package overview](/packages/meta-scoring/) · [Parameter reference](/packages/meta-scoring/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.22.0/packages/meta-scoring/tests)
+[Package overview](/packages/meta-scoring/) · [Parameter reference](/packages/meta-scoring/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.23.0/packages/meta-scoring/tests)

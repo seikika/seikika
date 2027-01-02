@@ -10,7 +10,7 @@ A maintainer can edit a file after running Open Code Review. To check what they 
 
 ## Review staged changes
 
-Install Open Code Review and stage the intended changes with Git. Set `SEIKIKA` to a clone of the Seikika source at the release you pin in your portal, such as `v0.22.0`. From the repository root, run the following commands with a configured OCR provider.
+Install Open Code Review and stage the intended changes with Git. Set `SEIKIKA` to a clone of the Seikika source at the release you pin in your portal, such as `v0.23.0`. From the repository root, run the following commands with a configured OCR provider.
 
 ```sh
 review="$SEIKIKA/packages/local-code-review/review.py"
@@ -33,7 +33,7 @@ Add this include to your repository's portal manifest at `.seikika/seikika.yaml`
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/local-code-review@v0.22.0
+  - package: github:seikika/seikika/packages/local-code-review@v0.23.0
 ```
 
 Seikika runs the package's own helper, which needs `python3` and `git` on PATH. It scores `HEAD`. Set the `revision` parameter to score another commit.
