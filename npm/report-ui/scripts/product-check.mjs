@@ -96,6 +96,36 @@ async function emptyFilters(width) {
   });
 }
 
+async function explorerColumnMenu(width) {
+  await observe(browser, html, "#catalog/Doc?view=cards", width, async page => {
+    const explore = page.getByRole("button", { name: "Explore catalog", exact: true }).first();
+    await explore.press("Enter");
+    const sheet = page.getByRole("dialog", { name: "Explore catalog" });
+    await sheet.getByRole("button", { name: "Browse entities" }).click();
+    const trigger = sheet.getByRole("button", { name: "Column options for Name" });
+    const header = sheet.getByRole("columnheader", { name: /^Name\b/ });
+
+    // A menu behind the drawer can be visible to Playwright but cannot receive a click.
+    await trigger.click();
+    await page.getByRole("menuitem", { name: "Sort ascending" }).click();
+    await header.and(page.locator('[aria-sort="ascending"]')).waitFor();
+
+    await trigger.press("Enter");
+    await sheet.getByRole("menu").and(page.locator(":focus")).waitFor();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await header.and(page.locator('[aria-sort="descending"]')).waitFor();
+
+    await trigger.press("Enter");
+    await sheet.getByRole("menu").and(page.locator(":focus")).waitFor();
+    await page.keyboard.press("Escape");
+    await trigger.and(page.locator(":focus")).waitFor();
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "hidden" });
+    await explore.and(page.locator(":focus")).waitFor();
+  });
+}
+
 async function privateExplorerSearch() {
   await observe(browser, html, "#catalog/Doc?view=cards", 1280, async page => {
     const open = async () => {
@@ -127,6 +157,7 @@ try {
   await privateExplorerSearch();
   await docTitlesAndCounts();
   for (const width of [390, 1280]) {
+    await explorerColumnMenu(width);
     await qualification(width);
     await emptyFilters(width);
     const facts = await observe(browser, html, "#catalog/Doc?view=cards&level=none", width, search);

@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { provide, useTemplateRef } from "vue";
 import { DialogBackdrop, DialogCloseTrigger, DialogContent, DialogDescription, DialogPositioner, DialogRoot, DialogTitle } from "@ark-ui/vue/dialog";
 
+// Keep floating controls in the dialog's focus scope, outside the scrolling body.
+provide("seikika-sheet-overlays", useTemplateRef<HTMLDivElement>("overlays"));
 const open = defineModel<boolean>("open", { default: false });
 /**
  * A panel that slides in from the edge for secondary work: exploring, filtering, previewing.
@@ -36,6 +39,7 @@ withDefaults(defineProps<Props>(), { side: "end", size: "wide" });
             </DialogCloseTrigger>
           </header>
           <div class="sk-sheet-body"><slot /></div>
+          <div ref="overlays"></div>
         </DialogContent>
       </DialogPositioner>
     </Teleport>
