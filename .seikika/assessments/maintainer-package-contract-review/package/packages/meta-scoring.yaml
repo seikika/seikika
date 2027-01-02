@@ -1,35 +1,36 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/meta-scoring
 rubric: maintainer-package-contract-review
-subjectHash: 3244d0e943a3
+subjectHash: a3e8362de48b
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2027-01-01T06:24:22Z
+assessor:
+  kind: agent
+  name: Claude Code 0.23.0 release assessor
+  model: claude-opus-5-6
+contributors: [Codex]
+at: 2027-01-01T17:49:24Z
 verdicts:
   - criterion: names-intent
     revision: 1
     verdict: pass
     reason: >-
-      criteriaBudget selects the maximum rubric size. The criterion count
-      belongs to the review policy and survives a different inventory reader.
+      The parameters are limits that a reader of a standard feels: rules at
+      one level, criteria in one rubric, days of a campaign. Each says which
+      rule uses it.
     quotes:
     - path: packages/meta-scoring/seikika-package.yaml
-      line: 42
-      text: 'criteriaBudget:'
-    - path: packages/meta-scoring/seikika-package.yaml
       line: 45
-      text: 'description: Most criteria in one rubric (meta-rubric short).'
+      text: Most criteria in one rubric (meta-rubric short).
+    - path: packages/meta-scoring/seikika-package.yaml
+      line: 67
+      text: Longest campaign, start to end, in days (meta-campaign bounded).
   - criterion: survives-a-rewrite
     revision: 2
     verdict: pass
     reason: >-
-      The example binds criteriaBudget to the maximum rubric size. Compare
-      that observable across implementations. The two CLIs each evaluated 118
-      assertions with no failures.
+      The limits count rules, criteria and days as the portal defines them,
+      and another reader of the definitions would count the same.
     quotes:
-    - path: packages/meta-scoring/README.md
-      line: 22
-      text: '- package: packages/meta-scoring'
     - path: packages/meta-scoring/README.md
       line: 230
       text: >-
@@ -39,24 +40,27 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      The default budgets cap rubric size and rule density. Several numeric
-      budgets have no tightening direction. The manifest permits a consumer to
-      weaken this policy without a tightening guard.
+      The defaults are useful and not loose. The numbers are all upper limits,
+      and none has a direction for tightening, so an include can raise any of
+      them without notice.
+    suggestion: >-
+      Declare `tighten: lower` for each upper limit, and test a portal that
+      tries to raise one.
+    since: 2027-01-01
     quotes:
     - path: packages/meta-scoring/seikika-package.yaml
       line: 44
       text: 'default: 6'
-    suggestion: >-
-      Give each upper bound a tightening direction and test a consumer
-      attempting to raise it.
-    since: 2027-01-01
+    - path: packages/meta-scoring/seikika-package.yaml
+      line: 41
+      text: Most rules at one scorecard level (meta-scorecard short-levels).
   - criterion: compatibility-stated
     revision: 2
     verdict: pass
     reason: >-
-      The upgrade guide names 0.22.0 and scopes the comparison to Seikika rule
-      and assessment records. Compare defaults and results before moving the
-      pin. The two CLIs each evaluated 118 assertions with no failures.
+      The guide on upgrades names Seikika 0.22.0 as the version to compare
+      with, and says that a change of a value, a default or a meaning is a
+      migration. All 118 fixture checks passed with the program of eb9fee75.
     quotes:
     - path: packages/meta-scoring/README.md
       line: 229
@@ -66,22 +70,18 @@ verdicts:
       text: >-
         Treat a change in accepted values, defaults or result meaning as a
         migration.
-    - path: packages/meta-scoring/README.md
-      line: 222
-      text: This check covers a single direct field and a nonnegative integer
   - criterion: limits-stated
     revision: 1
     verdict: pass
     reason: >-
-      The upgrade check identifies a blind spot for the maximum rubric size. A
-      documented rule with passing fixtures can still measure the wrong
-      behavior. Challenge it on a separate case.
+      The README says that a rule with an explanation and passing fixtures can
+      still measure the wrong thing, and asks for a separate case.
     quotes:
     - path: packages/meta-scoring/README.md
       line: 236
       text: >-
         A documented rule with passing fixtures can still measure the wrong
-        behavior. Challenge it on a separate case.
+        behavior.
 summary: >-
-  Checked meta-scoring against both CLIs. The two CLIs each evaluated 118
-  assertions with no failures.
+  Standards get limits that a reader feels. A portal can raise each of
+  them without notice.

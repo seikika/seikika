@@ -1,44 +1,60 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:docs-connector-sandbox
 rubric: testing-contract-quality
-subjectHash: fb37fe1e1a76
+subjectHash: d6b98c819ea4
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2027-01-01T06:49:17Z
+assessor:
+  kind: agent
+  name: Claude Code 0.23.0 release assessor
+  model: claude-opus-5-6
+contributors: [Codex]
+at: 2027-01-01T17:49:24Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      The workbench sends commands and checks conformance by card. Keyboard
-      focus, fault replay and quarantine exercise more than initial rendering.
+      The tests run a card and resync it, compare the conformance verdicts,
+      use the workbench with the keyboard alone, replay the tour and open a
+      fault profile from a link. Together they cover what the page promises to
+      a reader.
     quotes:
-    - &id002
-      path: npm/report-ui/scripts/docs-simulators.mjs
+    - path: npm/report-ui/scripts/docs-simulators.mjs
       line: 240
       text: >-
         await check(`workbench conformance matches the build for ${key}`,
         `connector-sandbox/?card=${key}`, async page => {
-    - &id001
-      path: npm/report-ui/scripts/docs-simulators.mjs
-      line: 250
-      text: assert.deepEqual(verdicts, kit.map(c => [c.name, c.passed]));
+    - path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 254
+      text: '"workbench is operable from the keyboard"'
+    - path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 310
+      text: '"fault lab replays the pinned hashes"'
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      A missing or inverted verdict changes the ordered pairs against the
-      build receipt. This establishes agreement with the native run, not
-      correctness of shared protocol logic.
-    quotes: [*id001]
+      The verdicts in the browser must be the ones that the build computed
+      outside it, by name and in order. One of the two cards is a connector
+      that lies, so a page that always shows success fails.
+    quotes:
+    - path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 250
+      text: assert.deepEqual(verdicts, kit.map(c => [c.name, c.passed]));
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      The page loads the compiled engine and sends real browser input. The
-      fixture replaces an external connector only at the documented simulator
-      boundary.
-    quotes: [*id002]
+      The built page loads the compiled connector engine and gets real key
+      presses. All seven checks of the sandbox passed here. Both sides use one
+      implementation of the protocol, so a mistake in it would show on
+      neither.
+    quotes:
+    - path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 240
+      text: >-
+        await check(`workbench conformance matches the build for ${key}`,
+        `connector-sandbox/?card=${key}`, async page => {
 summary: >-
-  The workbench sends commands and checks conformance by card. Keyboard
-  focus, fault replay and quarantine exercise more than initial rendering.
+  The sandbox shows the same verdicts as the native run, for an honest
+  connector and for one that lies.

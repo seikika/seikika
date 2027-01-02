@@ -1,78 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: ae71ececff99
+subjectHash: c548739f913f
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2027-01-01T06:59:35Z
-verdicts:
-  - criterion: audience-fit
-    revision: 1
-    verdict: pass
-    reason: >-
-      The page separates the package author from the local operator. Each can
-      find the instructions for their own part of the binding.
-    quotes:
-    - path: npm/site/src/content/docs/operators/compiled-skills.md
-      line: 63
-      text: '## Package authors supply the procedure'
-    - path: npm/site/src/content/docs/operators/compiled-skills.md
-      line: 67
-      text: '## Operators bind the local standard'
-  - criterion: task-completion
-    revision: 1
-    verdict: pass
-    reason: >-
-      The sequence starts with preflight, covers publication and generation
-      and finishes with a drift check. I replayed the consumer walkthrough
-      using the standard candidate and the file-size package.
-    quotes:
-    - path: npm/site/src/content/docs/operators/compiled-skills.md
-      line: 25
-      text: >-
-        seikika skills preflight
-        npm/site/src/content/docs/operators/assessments.md --portal .seikika
-    - path: npm/site/src/content/docs/operators/compiled-skills.md
-      line: 110
-      text: >-
-        seikika skills compile recipe.json --check
-        .agents/skills/edit-receipt-modules/SKILL.md
-  - criterion: example-accuracy
-    revision: 1
-    verdict: pass
-    reason: >-
-      The example keeps the local receipt-size identity across publish and
-      check. The verifier reproduced a size regression, a behavior regression,
-      exemptions, missing files and drift after a local limit or guide change.
-    quotes:
-    - path: npm/site/src/content/docs/operators/compiled-skills.md
-      line: 54
-      text: >-
-        seikika skills publish receipt-size --portal seikika.yaml --format
-        reference
-    - path: examples/standard-skill-consumer/verify.py
-      line: 123
-      text: command(consumer, [*compile_args, "--check", installed], 1)
-  - criterion: accessibility
-    revision: 1
-    verdict: pass
-    reason: >-
-      The task headings distinguish choosing a skill, publishing and checking
-      drift. The command examples are text and the expected failure is stated
-      in words.
-    quotes:
-    - path: npm/site/src/content/docs/operators/compiled-skills.md
-      line: 38
-      text: '## Decide whether a skill will help'
-    - path: npm/site/src/content/docs/operators/compiled-skills.md
-      line: 105
-      text: >-
-        1. Save an edit that exceeds the example's two-line limit. The check
-        should exit 1 and print the file-size rule, the measured excess and the
-        fix. Restore the file.
-summary: >-
-  The file-size consumer walkthrough passed and detected the negative
-  controls. This is a source review and a CLI replay.
+assessor:
+  kind: agent
+  name: Claude Code 0.23.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Codex release readiness assessor
   - Codex v0.6 release evidence reviewer
@@ -86,3 +20,89 @@ contributors:
   - Codex v0.13.0 writing assessor
   - Codex 0.17 release assessor
   - Codex 0.19 release assessor
+  - Codex
+at: 2027-01-01T17:49:24Z
+verdicts:
+  - criterion: audience-fit
+    revision: 1
+    verdict: pass
+    reason: >-
+      The page now opens with the moment in which a reader needs it: a
+      standard changed, and the copies did not. It keeps apart what the
+      package author supplies and what the operator chooses, and the table
+      helps to decide whether a skill is worth it.
+    quotes:
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 6
+      text: >-
+        You've changed a coding standard and updated the documentation. Your
+        agent instructions and review checklist are now stale.
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 18
+      text: The package author supplies guidance and examples.
+  - criterion: task-completion
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed the operator steps in an empty folder with the files that the
+      page lists. Vendoring, validation, compiling and the check worked, and
+      the module computed five. A file over the limit made the check exit 1
+      with the rule, the excess and the fix. After a change of the limit, the
+      comparison exited 1. This time I also gave the checklist to Open Code
+      Review, and its resolved rules contained the size rule. The guide of the
+      package then gained a section on upgrades, and the rehearsal passed
+      again with it. The trial with fresh agents was not repeated.
+    quotes:
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 76
+      text: assert total(2, 3) == 5
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 105
+      text: >-
+        The check should exit 1 and print the file-size rule, the measured
+        excess and the fix.
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 138
+      text: The resolved checklist should include the receipt-size rule.
+  - criterion: example-accuracy
+    revision: 1
+    verdict: pass
+    reason: >-
+      On the commit before the SQL change of release 0.23 the three publish
+      formats, both compile formats and their comparisons gave the exit codes
+      on the page. A mistyped entity and an unknown scorecard exited 2.
+      Subtraction in place of addition passed the size rule and failed the
+      assertion. The preflight example answered once the tools of this
+      repository were installed. The rehearsal script passed again on
+      eb9fee75.
+    quotes:
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 56
+      text: >-
+        seikika skills publish receipt-size --portal seikika.yaml --format json
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 83
+      text: A typo in the entity ID returns exit 2 with a lookup error.
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 106
+      text: >-
+        Change addition to subtraction without adding lines. The scorecard still
+        passes.
+  - criterion: accessibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      On the built page at 375 and 1280 pixels nothing scrolled sideways. Tab
+      reached all 12 links, each with a visible outline, and Enter on each of
+      the 8 copy buttons copied its block. The long paragraphs are shorter
+      now. I did not use a screen reader.
+    quotes:
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 25
+      text: >-
+        seikika skills preflight
+        npm/site/src/content/docs/operators/assessments.md
+summary: >-
+  The steps of the operator work from an empty folder, and the checklist
+  works in Open Code Review too. Fresh agents and a screen reader were not
+  tried.

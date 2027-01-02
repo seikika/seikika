@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: e3920a4fee9c
+subjectHash: 6a133ea9f319
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
-assessor: {kind: agent, name: Codex package contract reviewer, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.23.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
@@ -25,22 +28,19 @@ contributors:
   - Claude Code 0.20.0 release assessor
   - Claude Code 0.21.0 release assessor
   - Codex 0.22 release assessor
-at: 2027-01-01T04:53:00Z
+at: 2027-01-01T15:10:52Z
 verdicts:
   - criterion: names-intent
     revision: 1
     verdict: pass
     reason: >-
-      Consumers name their checkout, portal identities and required stages.
-      The fragment supplies the listing program and turns the stage list into
-      an argument. A team can add a stage without editing a command.
+      The caller names a checkout and the stages that must have a task. The
+      fragment passes them on, and the caller needs to know nothing about how
+      tasks are listed.
     quotes:
     - path: packages/task-runner/seikika-package.yaml
       line: 38
       text: The checkout whose task runners, workflows and agent docs are read,
-    - path: packages/task-runner/seikika-package.yaml
-      line: 44
-      text: SDLC stages, as LAYER:STAGE, that must each have a task tagged
     - path: packages/task-runner/fragments/task-runner.yaml
       line: 15
       text: '- --stages=${param:stages}'
@@ -48,105 +48,45 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The fixture adds operator:plan to the requested stages. The primary mise
-      record reports that exact missing stage and fails stage-tasks. The
-      secondary just record passes. A new implementation can preserve these
-      public stage names and the primary runner rule.
+      A test asks for a stage that no task has and expects the name of that
+      stage as evidence, whichever way the tasks were listed. All 19 fixture
+      tests passed here.
     quotes:
-    - path: packages/task-runner/fragments/task-runner.yaml
-      line: 459
-      text: 'check: size(entity.stagesWithoutTask) == 0'
-    - path: packages/task-runner/fragments/task-runner.yaml
-      line: 460
-      text: 'evidence: entity.stagesWithoutTask'
     - path: packages/task-runner/tests/standards.test.yaml
       line: 137
       text: '- name: a required stage with no tagged task fails stage-tasks'
-    - path: packages/task-runner/tests/standards.test.yaml
-      line: 143
-      text: "'task-runner:just:justfile').rules['stage-tasks'] == 'pass'"
-    - path: packages/task-runner/README.md
-      line: 35
-      text: 'stages: [maintainer:test, operator:validate]'
-    - path: packages/task-runner/README.md
-      line: 72
-      text: >-
-        `python3 packages/task-runner/list-tasks.py
-        packages/task-runner/tests/repository --stage
-    - path: packages/task-runner/README.md
-      line: 73
-      text: >-
-        maintainer:test --stage operator:validate --stage operator:monitor
-        --stage operator:plan` and review
-    - path: packages/task-runner/tests/standards.test.yaml
-      line: 141
-      text: "'task-runner:mise:mise.toml').evidence['stage-tasks'] =="
-    - path: packages/task-runner/tests/standards.test.yaml
-      line: 142
-      text: "['operator:plan'] && score('task-runner',"
-    - path: packages/task-runner/list-tasks.py
-      line: 848
-      text: '"stagesWithoutTask": sorted(set(stages) - covered) if primary else [],'
+    - path: packages/task-runner/fragments/task-runner.yaml
+      line: 459
+      text: 'check: size(entity.stagesWithoutTask) == 0'
   - criterion: safe-defaults
     revision: 1
     verdict: pass
     reason: >-
-      The current checkout is a useful default. A task without a description
-      still fails even when the team specifies no stages. With an empty list,
-      stage-tasks cannot establish lifecycle coverage. The include exposes no
-      adjustable pass threshold.
+      By default the package reads the current checkout and requires no stage.
+      It still scores descriptions and the settings of the runner. An empty
+      list of stages claims nothing about them.
     quotes:
-    - path: packages/task-runner/seikika-package.yaml
-      line: 36
-      text: 'default: .'
     - path: packages/task-runner/seikika-package.yaml
       line: 42
       text: 'default: []'
     - path: packages/task-runner/tests/standards.test.yaml
       line: 9
-      text: score('task-runner-tasks', 'task:mise:check:docs').rules['described'] ==
-    - path: packages/task-runner/tests/standards.test.yaml
-      line: 11
-      text: "'task:mise:lint').rules['described'] == 'fail' &&"
+      text: >-
+        score('task-runner-tasks', 'task:mise:check:docs').rules['described'] ==
   - criterion: compatibility-stated
     revision: 2
     verdict: pass
     reason: >-
-      The guide pins 0.22.0 and lists the runner versions behind its fixture.
-      The package matches the tag. Its README covers both record kinds, the
-      Python floor and the migration window for renamed inputs. The published
-      0.22.0 CLI and the standard candidate each passed all 19 fixture
-      assertions. All 27 listing tests passed.
+      No parameter, scorecard or rule changed; the README has a new opening
+      and links to its decisions. It names the public surface, how long a
+      renamed parameter keeps working and the versions tested. The 50 Python
+      tests passed.
     quotes:
-    - path: npm/site/src/content/docs/packages/task-runner.md
-      line: 45
-      text: '- package: github:seikika/seikika/packages/task-runner@v0.22.0'
-    - path: npm/site/src/content/docs/packages/task-runner/example.md
-      line: 14
-      text: >-
-        mise, just, Task and npm scripts, recorded with mise 2026.11.14, just
-        1.59.0 and
-    - path: npm/site/src/content/docs/packages/task-runner/example.md
-      line: 15
-      text: Task 3.55.0. [Install Seikika 0.22.0]
-    - path: npm/site/src/content/docs/packages/task-runner/example.md
-      line: 24
-      text: The first command ends with `19 passed, 0 failed`.
     - path: packages/task-runner/README.md
       line: 54
       text: >-
         - The public surface is the parameters above, the two scorecards and
         their rule names, the `Task`
-    - path: packages/task-runner/README.md
-      line: 56
-      text: >-
-        `deprecated:` with its replacement, until the next major version. It
-        needs a Seikika that
-    - path: packages/task-runner/README.md
-      line: 62
-      text: >-
-        We tested this package with Python 3.11.18, PyYAML 6.0.4 and the Seikika
-        0.18.0 candidate.
     - path: packages/task-runner/README.md
       line: 63
       text: The adapter imports `tomllib`, which Python added in 3.11.
@@ -154,27 +94,19 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The README explains that a missing runner stops collection. It
-      identifies two limits of textual workflow inspection. A script or remote
-      action can hide a check, and a path filter can skip a job that received
-      routing credit.
+      The README says that a missing runner never reads as a pass. I ran its
+      listing command without just installed, and it stopped with that reason.
+      It also says which calls from a workflow it cannot see, and that a path
+      filter can keep a credited job from running.
     quotes:
     - path: packages/task-runner/README.md
       line: 49
-      text: >-
-        until the runner is installed: a missing runner never reads as a pass.
-        `seikika doctor` runs
-    - path: packages/task-runner/README.md
-      line: 53
-      text: >-
-        action from another repository, is not seen; local composite actions are
-        read.
+      text: 'until the runner is installed: a missing runner never reads as a pass.'
     - path: packages/task-runner/README.md
       line: 156
       text: >-
         A pull request job with a path filter can earn routing credit even if it
         skips
 summary: >-
-  The updated guide and the recorded runner fixture agree on 0.22.0. I
-  replayed the saved records. Verifying that a job ran for a given change
-  still requires its CI history.
+  The new opening says what the listing shows and that it runs no task. A
+  team must still name the stages it needs.

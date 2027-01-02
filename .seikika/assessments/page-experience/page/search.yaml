@@ -1,116 +1,84 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:search
 rubric: page-experience
-subjectHash: f3f5a74fc874
+subjectHash: 0839777d0d04
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
-contributors: [search-reviewer-7, Claude Code 0.21.0 release assessor]
-at: 2027-01-01T07:06:13Z
+assessor:
+  kind: agent
+  name: Claude Code 0.23.0 release assessor
+  model: claude-opus-5-6
+contributors:
+  - search-reviewer-7
+  - Claude Code 0.21.0 release assessor
+  - Codex independent portal reviewer
+at: 2027-01-01T17:49:24Z
 verdicts:
-  - criterion: answers-first
-    revision: 1
-    verdict: pass
-    reason: >-
-      I searched for seikika-api at 390 and 1280. The first results showed the
-      crate by name beside its kind and description. I could choose it without
-      knowing its type in advance.
-    quotes:
-      - path: npm/ui/src/components/PortalLiveView.vue
-        line: 315
-        text: |-
-          <PageHeader heading="h2" :title="search ? (query ? 'Search · ' + query : 'Search') : 'Operations'">
-      - path: npm/ui/src/components/PortalLiveView.vue
-        line: 326
-        text: '<p v-else class="sub" role="status">{{ matches.length > items.length ? `The best
-          ${items.length} of ${matches.length.toLocaleString()} matches. Add a word to narrow
-          them` : `${items.length} ${items.length === 1 ? "result" : "results"}${items.length
-          === LIMIT && (reading || !projected) ? ". There may be more matches, so refine your
-          search" : ""}` }}.<template v-if="showSource"> {{ searchHint }}</template></p>'
-      - path: npm/ui/src/components/PortalLiveView.vue
-        line: 338
-        text: <td><a :href="row.href">{{ row.label }}</a><span v-if="row.description" class="sub">{{
-          row.description }}</span><code v-if="repeated.has(row.label)" class="sub">{{ row.id
-          }}</code></td>
-  - criterion: honest-gaps
-    revision: 1
-    verdict: pass
-    reason: >-
-      I checked the partial read banner against the search totals. On the
-      phone the page showed the best 50 of 103 matches and named the six
-      represented kinds. The single Crate match agreed with the filtered kind
-      list.
-    quotes:
-      - path: npm/ui/src/components/PortalLiveView.vue
-        line: 324
-        text: '<p v-if="!items.length && reading" class="sub" role="status">Nothing that has been read
-          so far matches{{ query ? ` “${query}”` : "" }}.</p>'
-      - path: npm/ui/src/components/PortalLiveView.vue
-        line: 326
-        text: '<p v-else class="sub" role="status">{{ matches.length > items.length ? `The best
-          ${items.length} of ${matches.length.toLocaleString()} matches. Add a word to narrow
-          them` : `${items.length} ${items.length === 1 ? "result" : "results"}${items.length
-          === LIMIT && (reading || !projected) ? ". There may be more matches, so refine your
-          search" : ""}` }}.<template v-if="showSource"> {{ searchHint }}</template></p>'
-      - path: npm/ui/src/components/PortalApp.vue
-        line: 236
-        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
-          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
-          lists and counts are incomplete. The page fills in by itself.</p>'
-  - criterion: leads-somewhere
-    revision: 1
-    verdict: pass
-    reason: >-
-      I followed the seikika-api result with Enter to its crate record. On a
-      repeated rate limit the Retry button was available alongside the
-      explanation.
-    quotes:
-      - path: npm/ui/src/components/PortalLiveView.vue
-        line: 338
-        text: <td><a :href="row.href">{{ row.label }}</a><span v-if="row.description" class="sub">{{
-          row.description }}</span><code v-if="repeated.has(row.label)" class="sub">{{ row.id
-          }}</code></td>
-      - path: npm/ui/src/components/PortalStatus.vue
-        line: 45
-        text: >-
-          <button v-if="result.status !== 401 && result.status !== 403 &&
-          !(missing && result.status === 404)" ref="again" type="button"
-          class="sk-button" @click="retry">Retry</button>
-  - criterion: plain-words
-    revision: 1
-    verdict: pass
-    reason: >-
-      I replayed the local HTTP 429 response title too-many-filters for the
-      original query vzxq00000709721. Both the entity and documentation panels
-      said “Too many requests” and “Wait a few seconds, then try again.”
-    quotes:
-    - path: npm/ui/src/components/PortalStatus.vue
-      line: 34
-      text: <strong v-else-if="result.status === 429">Too many requests</strong>
-    - path: npm/ui/src/components/PortalStatus.vue
-      line: 36
-      text: <p v-if="result.status === 429">Wait a few seconds, then try again.</p>
-  - criterion: keeps-place
-    revision: 1
-    verdict: pass
-    reason: >-
-      With a source still loading I used Back from the crate. Focus returned
-      to seikika-api. I also retried the rate-limited search with Enter. The
-      query remained and Retry had focus when the same response returned.
-    quotes:
-    - path: npm/ui/src/components/PortalApp.vue
-      line: 174
-      text: >-
-        query.value = route === "search" ? new URLSearchParams(params).get("q")
-        ?? "" : "";
-    - path: npm/ui/src/components/PortalStatus.vue
-      line: 45
-      text: >-
-        <button v-if="result.status !== 401 && result.status !== 403 &&
-        !(missing && result.status === 404)" ref="again" type="button"
-        class="sk-button" @click="retry">Retry</button>
-    - path: npm/report-ui/src/ReportApp.vue
-      line: 558
-      text: "link.focus({ preventScroll: true });"
+- criterion: answers-first
+  revision: 1
+  verdict: pass
+  reason: >-
+    A search for seikika-api put the crate first at 1280 and 390 pixels. The
+    kind and a description tell it from the module and the unit with the
+    same title. Neither width scrolled sideways.
+  quotes:
+  - path: npm/ui/src/components/PortalLiveView.vue
+    line: 338
+    text: <a :href="row.href">{{ row.label }}</a>
+- criterion: honest-gaps
+  revision: 1
+  verdict: pass
+  reason: >-
+    The page said that it shows the best 50 of 102 matches and how to narrow
+    them, with the number for each kind. The code has another sentence for
+    the time while sources are still being read.
+  quotes:
+  - path: npm/ui/src/components/PortalLiveView.vue
+    line: 326
+    text: matches. Add a word to narrow them
+  - path: npm/ui/src/components/PortalLiveView.vue
+    line: 324
+    text: Nothing that has been read so far matches
+- criterion: leads-somewhere
+  revision: 1
+  verdict: pass
+  reason: >-
+    The first result opened the page of the crate, with Enter and with the
+    pointer. A search without a match offers other words or the catalog.
+  quotes:
+  - path: npm/ui/src/components/PortalLiveView.vue
+    line: 325
+    text: >-
+      Try fewer or other words, or <a href="#catalog">browse the catalog</a>.
+- criterion: plain-words
+  revision: 1
+  verdict: pass
+  reason: >-
+    The results use names and kinds that a contributor knows. I gave the
+    page the answer that the server sends when somebody has too many
+    searches waiting. Both sections said Too many requests, asked me to wait
+    a few seconds and offered Retry. The internal code no longer shows.
+  quotes:
+  - path: npm/ui/src/components/PortalStatus.vue
+    line: 34
+    text: <strong v-else-if="result.status === 429">Too many requests</strong>
+  - path: npm/ui/src/components/PortalStatus.vue
+    line: 36
+    text: >-
+      <p v-if="result.status === 429">Wait a few seconds, then try again.</p>
+- criterion: keeps-place
+  revision: 1
+  verdict: pass
+  reason: >-
+    After I opened the first result and went back, the query was still there
+    and the focus was on the same link, for Enter and the pointer at both
+    widths. I read in the code that the chosen kind is kept too.
+  quotes:
+  - path: npm/ui/src/components/PortalLiveView.vue
+    line: 289
+    text: onlyKind.value = history.state?.kept?.["search kind"] ?? "";
+  - path: npm/report-ui/src/ReportApp.vue
+    line: 558
+    text: 'link.focus({ preventScroll: true });'
 summary: >-
-  The crate appears by name with its kind. The repeated request limit now
-  gives a wait instruction and a usable retry.
+  A name leads to the right entity at both widths, and a busy search says
+  to wait.

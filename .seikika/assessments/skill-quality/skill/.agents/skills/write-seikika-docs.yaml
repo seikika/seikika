@@ -1,10 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: skill:.agents/skills/write-seikika-docs
 rubric: skill-quality
-subjectHash: 9667daab180c
+subjectHash: a496860701c1
 rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
 assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2027-01-01T06:37:57Z
+contributors: [Claude Code 0.23.0 release assessor/claude-opus-5-6]
+at: 2027-01-01
 verdicts:
   - criterion: routes-precisely
     revision: 1

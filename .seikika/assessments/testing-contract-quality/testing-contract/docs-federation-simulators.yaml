@@ -1,46 +1,60 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:docs-federation-simulators
 rubric: testing-contract-quality
-subjectHash: 610f24ebb280
+subjectHash: 704c1e5a37af
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2027-01-01T06:49:17Z
+assessor:
+  kind: agent
+  name: Claude Code 0.23.0 release assessor
+  model: claude-opus-5-6
+contributors: [Codex]
+at: 2027-01-01T17:49:24Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      Every published scenario is selected. A broken draft must show a parse
-      marker and Reset must restore the selected result. Each step also
-      requires a nonempty invariant list.
+      Since the last change every published organization is loaded, where two
+      were before. Broken YAML must show its place, and Reset must bring the
+      organization back. The evolution simulator is checked at every step and
+      not only at the last.
     quotes:
-    - &id002
-      path: npm/report-ui/scripts/docs-simulators.mjs
+    - path: npm/report-ui/scripts/docs-simulators.mjs
       line: 341
       text: for (const s of federation.scenarios) {
-    - &id001
-      path: npm/report-ui/scripts/docs-simulators.mjs
-      line: 392
-      text: >-
-        assert.equal(await protocol.locator('li[data-ok="true"]').count(),
-        expected, `all invariants hold at step ${i}`);
+    - path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 388
+      text: for (let i = 0; i <= last; i++) {
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      The expected assertion count comes from the native scenario. A stale
-      scenario name blocks the wait and a missing or false invariant fails the
-      count. The test establishes presentation fidelity only.
-    quotes: [*id001]
+      The number of passed tests in the browser must be the one that the
+      native run gave for that organization. At each step the number of rules
+      must stay the same and all must hold, so an empty list cannot pass.
+    quotes:
+    - path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 387
+      text: assert(expected > 0 && last > 0);
+    - path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 392
+      text: >-
+        assert.equal(await protocol.locator('li[data-ok="true"]').count(),
+        expected, `all invariants hold at step ${i}`);
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      Browser selection drives the editor and compiled evaluator. Waiting for
-      the evaluated scenario prevents an earlier result with the same count
-      from satisfying the check.
-    quotes: [*id002]
+      The test waits until the page names the organization that it has
+      evaluated, so a result of the one before cannot satisfy it. It passed on
+      the built pages here.
+    quotes:
+    - path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 343
+      text: >-
+        await page.waitForFunction(name =>
+        document.querySelector(".fed-banner")?.dataset.scenario === name,
+        s.name);
 summary: >-
-  Every published scenario is selected. A broken draft must show a parse
-  marker and Reset must restore the selected result. Each step also
-  requires a nonempty invariant list.
+  Every organization and every step of a change is now checked in the
+  browser.

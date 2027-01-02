@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-dependency-impact
 rubric: testing-contract-quality
-subjectHash: f0b282182440
+subjectHash: c79dcc6ffc74
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.22 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.23.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -22,16 +25,17 @@ contributors:
   - Codex 0.19 release assessor
   - Claude Code 0.20.0 release assessor
   - Claude Code 0.21.0 release assessor
-at: 2026-12-31T16:38:34Z
+  - Codex 0.22 release assessor
+at: 2027-01-01T15:10:52Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      The cases exercise propagation over three-node graphs and show that an
-      ordering edge alone leaves an unrelated producer out. An unknown
-      endpoint, a cycle and a stale lock each have rejection tests. Those
-      cases cover both missing dependencies and publication of extra packages.
+      The tests try every graph of three packages, and separately an unknown
+      name, a cycle and an outdated lock file. They cover a release that
+      leaves something out and one that publishes too much. Only one sentence
+      in the release guide changed since the last review.
     quotes:
     - path: scripts/release/impact.test.ts
       line: 66
@@ -54,11 +58,9 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The graph test builds its own transitive closure. The changeset tests
-      compare file snapshots after preview and refusal. The selection test
-      plants a UI tarball and checks that a report-only install still requests
-      the pinned registry version, so a successful install from the wrong
-      source cannot satisfy it.
+      The expected result for each graph is worked out by a second method.
+      After a preview or a refusal, all files must be as before. For the npm
+      selection, a local archive is planted that must not be taken.
     quotes:
     - path: scripts/release/impact.test.ts
       line: 66
@@ -66,14 +68,8 @@ verdicts:
         test("exhaustive three-node topologies agree with independent transitive
         closure", () => {
     - path: scripts/test-npm-changesets.py
-      line: 94
-      text: self.assertEqual(snapshot(self.root), before)
-    - path: scripts/test-npm-changesets.py
       line: 105
       text: self.assertEqual(snapshot(self.root), before)
-    - path: scripts/test-npm-release-selection.mjs
-      line: 29
-      text: assert.match(reportOnly, /\n@seikika\/ui@0\.4\.0\n/);
     - path: scripts/test-npm-release-selection.mjs
       line: 31
       text: assert.ok(!reportOnly.includes("\n" + ui + "\n"));
@@ -81,53 +77,24 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      CI invokes all three tasks. The selection test replaces npm with an
-      argument recorder that exits 17. It proves the requested source only.
-      The changeset fixture checks real planner output and propagation on
-      disk, installs packed archives with npm and checks the installed CLI
-      version. Omitted dependencies in the actual configuration still need
-      review.
+      CI runs the three tasks. I ran them on this code and they passed. The
+      fixture installs the packed archives with npm and asks the installed
+      program for its version. A dependency that is missing from the real
+      configuration still needs a person to see it.
     quotes:
     - path: .github/workflows/ci.yml
-      line: 248
+      line: 254
       text: mise run test:release:planning
     - path: .github/workflows/ci.yml
-      line: 249
+      line: 255
       text: mise run test:release:workflows
     - path: .github/workflows/ci.yml
-      line: 250
+      line: 256
       text: mise run test:release:npm-selection
-    - path: scripts/test-npm-release-selection.mjs
-      line: 33
-      text: assert.ok(both.includes("\n" + ui + "\n"));
-    - path: scripts/test-npm-release-selection.mjs
-      line: 21
-      text: |-
-        writeFileSync(join(root, "bin", "npm"), '#!/bin/sh\nprintf "%s\\n" "$@" >&2\nexit 17\n', { mode: 0o755 });
-    - path: scripts/test-npm-changesets.py
-      line: 95
-      text: self.assertEqual(self.cli().stdout, preview)
-    - path: scripts/test-npm-changesets.py
-      line: 116
-      text: 'def test_native_and_cross_ecosystem_cascade(self):'
-    - path: scripts/test-npm-changesets.py
-      line: 130
-      text: self.assertIn("actions/demo", plan["waves"][0])
-    - path: scripts/test-npm-changesets.py
-      line: 131
-      text: self.assertIn("@fixture/core", plan["waves"][1])
-    - path: scripts/test-npm-changesets.py
-      line: 210
-      text: self.npm(consumer, "install", *sorted(packs.glob("*.tgz")))
-    - path: scripts/test-npm-changesets.py
-      line: 211
-      text: >-
-        version = subprocess.check_output([consumer /
-        "node_modules/.bin/fixture-cli", "--version"], text=True)
     - path: scripts/test-npm-changesets.py
       line: 212
       text: self.assertEqual(version.strip(), binary_version)
 summary: >-
-  The rehearsal checks the computed plan and the files it changes. An
-  omitted dependency in the configuration still requires a maintainer to
-  catch it.
+  The plan of a release is checked against a second calculation and on
+  real files. A dependency that nobody declared is still for a maintainer
+  to find.
