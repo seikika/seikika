@@ -1,5 +1,6 @@
 ---
 date: 2027-01-02
+pr: 1102
 ---
 
 # What I missed while simplifying Seikika and GSBS
