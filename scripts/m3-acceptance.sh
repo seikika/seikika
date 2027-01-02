@@ -51,6 +51,7 @@ cleanup() {
   [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true
   $RUNAS "$PGBIN/pg_ctl" -D "$PGDIR/data" -m fast stop >/dev/null 2>&1 || true
   rm -rf "$WORK"
+  ((status == 0)) || echo "M3 acceptance: FAILED (exit $status). The failed step is above the logs." >&2
   return "$status"
 }
 trap cleanup EXIT
@@ -292,8 +293,14 @@ contract history seikika-api snapshot_checks history_counts_only_what_the_caller
 contract lagging seikika-api snapshot_checks an_instance_that_lags_answers_from_no_permissions_that_were_replaced
 echo "12. SIGTERM stops the server and its OpenFGA co-process"
 FGA_PID=$(pgrep -P "$SERVER_PID" -f "openfga run" | head -1 || true)
-[ -n "$FGA_PID" ]
-kill -TERM "$SERVER_PID"
+if [ -z "$FGA_PID" ]; then
+  echo "server $SERVER_PID has no running OpenFGA co-process"
+  exit 1
+fi
+if ! kill -TERM "$SERVER_PID"; then
+  echo "server $SERVER_PID had already exited"
+  exit 1
+fi
 for _ in $(seq 50); do
   kill -0 "$SERVER_PID" 2>/dev/null || break
   sleep 0.1

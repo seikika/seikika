@@ -17,6 +17,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from urllib.parse import unquote
 
 
@@ -85,7 +86,10 @@ def main(portal, connectors, require_tracked=None):
             if not cmd or "via" not in data:
                 continue
             if cmd not in outputs:
-                outputs[cmd] = subprocess.run(cmd, shell=True, capture_output=True, text=True).stdout
+                # Scorecard's command reads a copy of the repository, and leaves it behind.
+                with tempfile.TemporaryDirectory() as tmp:
+                    env = os.environ | {"TMPDIR": tmp}
+                    outputs[cmd] = subprocess.run(cmd, shell=True, capture_output=True, text=True, env=env).stdout
             if data["via"] == "scorecard":  # one record per check, scored 0-10, not per file
                 got, said = score(outputs[cmd], data["check"]), data["score"]
             else:

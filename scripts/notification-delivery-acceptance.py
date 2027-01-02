@@ -261,6 +261,13 @@ def main(binary, database):
         return sql("SELECT d.state FROM seikika.notification_deliveries d JOIN seikika.notifications n "
                    f"USING (id) WHERE n.message->>'title' = 'title {key}' AND channel = '{channel}'")
 
+    def tried(key, channel, count):
+        """Whether `count` deliveries of this notification have ended an attempt."""
+        ended = sql("SELECT d.id FROM seikika.notification_deliveries d JOIN seikika.notifications n "
+                    f"USING (id) WHERE n.message->>'title' = 'title {key}' AND channel = '{channel}' "
+                    "AND d.attempts > 0 AND d.state <> 'sending'")
+        return len(ended) == count
+
     def mailed(key):
         return sorted(to for recipients, raw in Mail.seen for to in recipients
                       if f"title {key}\r\n".encode() in raw)
@@ -352,8 +359,11 @@ def main(binary, database):
                 expect(202, call(url, "/v1/ingest",
                                  [notification("busy", ["user:alice", "user:dave"], entity=repo,
                                                severity="critical")], connector="github"))
-            wait(lambda: states("busy", "webhook:events") == ["pending"], "the refusal was not recorded")
-            wait(lambda: "pending" in states("busy", "email"), "the mail refusal was not recorded")
+            # A delivery is also pending before its first attempt, so count the attempts that ended.
+            wait(lambda: tried("busy", "webhook:events", 1), "the refusal was not recorded")
+            wait(lambda: tried("busy", "email", 2), "the mail refusal was not recorded")
+            assert states("busy", "webhook:events") == ["pending"], states("busy", "webhook:events")
+            assert sorted(states("busy", "email")) == ["pending", "sent"], states("busy", "email")
             # Each channel advances independently on either instance.
             for channel in ("webhook:chat", "webhook:inside"):
                 wait(lambda channel=channel: states("busy", channel) == ["failed"],

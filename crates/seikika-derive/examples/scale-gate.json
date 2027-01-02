@@ -1,8 +1,13 @@
 {
-  "format": "seikika-scale-gate/v1",
-  "parallel": 9931540546,
-  "serial": 739098794,
+  "allocator": 1896141681,
+  "format": "seikika-scale-gate/v2",
+  "parallel": 8172661322,
+  "serial": 733005893,
   "services": 10000,
   "threads": 2,
-  "tolerancePercent": 2
+  "tolerancePercent": {
+    "allocator": 10,
+    "parallel": 2,
+    "serial": 2
+  }
 }

@@ -438,21 +438,27 @@ it with OIDC and doesn't stop. The #553 release stopped for two first uploads.
 3. Yank `0.0.0` on the crates.io website so that no resolver picks it.
 
 The plan then lists the crate as pending rather than as a first upload. Before merging
-the version PR, check that every publishable member is in the index and has that publisher:
+the version PR, check that every publishable member is in the index and has that publisher.
+crates.io lists publishers only for a signed-in owner of the crate, so set `CRATES_IO_TOKEN`
+to an owner's token with the `trusted-publishing` scope first:
 
 ```bash
 cargo metadata --no-deps --format-version 1 --locked |
   jq -r '.packages[] | select(.publish != []) | .name' |
   while read -r crate; do
-    configs=$(curl -s -A seikika-release-check "https://crates.io/api/v1/trusted_publishing/github_configs?crate=$crate" |
+    : "${CRATES_IO_TOKEN:?set it to a token of an owner}"
+    configs=$(curl -fsS -A seikika-release-check \
+      -H "Authorization: $CRATES_IO_TOKEN" \
+      "https://crates.io/api/v1/trusted_publishing/github_configs?crate=$crate" |
       jq '[.github_configs[]? | select(.repository_owner == "seikika" and
         .repository_name == "seikika" and .workflow_filename == "publish-crates.yml" and
         .environment == "crates-io-publish")] | length')
-    echo "$crate ${configs:-0}"
+    echo "$crate ${configs:-unknown: crates.io refused the request}"
   done
 ```
 
-A crate that prints `0` still needs a first upload or a publisher.
+Without a token the command stops before the first crate. A crate that prints `0` still
+needs a first upload or a publisher.
 
 To recover a failed release after a workflow fix, dispatch **Publish Rust crates** on
 `main` with `resume_run` set to the original failed main-push run ID. The gate checks

@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -141,6 +142,68 @@ class Jobs(unittest.TestCase):
             got, round_ = self.run_job([{"name": "x", "run": "true"}, {"name": "y", "run": "true"}])
         self.assertEqual(got, {"free disk": "failed"})
         self.assertIn("1.0 GB left", round_.results[0]["note"])
+
+    def test_only_a_job_that_passed_drops_its_files(self):
+        for run, allowed, kept in (("true", False, False), ("false", True, False), ("false", False, True)):
+            self.run_job([{"name": "x", "run": f'touch "$RUNNER_TEMP/big"; {run}', "continue-on-error": allowed}])
+            self.assertEqual((ci.HOME / "jobs/j/temp/big").exists(), kept, (run, allowed))
+
+    @unittest.skipUnless(Path("/proc/self/environ").exists(), "reads /proc")
+    def test_what_escaped_its_step_is_stopped_later(self):
+        self.run_job([{"name": "serve", "run": 'setsid sleep 300 & echo $! > "$GITHUB_WORKSPACE/pid"; sleep 0.3'}])
+        other = subprocess.Popen(["sleep", "300"])
+        self.addCleanup(other.wait)
+        self.addCleanup(other.kill)
+        pid = (ci.TREE / "pid").read_text().strip()
+        self.assertEqual(ci.end_leftovers(), [pid])
+        self.assertIsNone(other.poll())
+
+    def test_an_old_build_is_deleted_only_when_a_round_then_fits(self):
+        built = ci.TREE / "target/debug/libserde.rlib"
+        for size, free, kept, needed in ((30e9, 20e9, True, 20), (5e9, 10e9, True, 20), (30e9, 10e9, False, 32)):
+            built.parent.mkdir(parents=True, exist_ok=True)
+            with built.open("w") as out:
+                out.truncate(int(size))  # Sparse, so it takes no disk.
+            with mock.patch.object(ci.shutil, "disk_usage", return_value=mock.Mock(free=free)), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(ci.room()[1], needed)
+            self.assertEqual(built.exists(), kept, (size, free))
+
+    def test_old_programs_are_deleted_only_when_disk_is_short(self):
+        deps = ci.TREE / "target/debug/deps"
+        deps.mkdir(parents=True)
+        for name in ("serve-0123456789abcdef", "libserde-0123456789abcdef.so"):
+            (deps / name).touch(mode=0o755)
+        for free, left in ((40e9, 2), (25e9, 1)):
+            with mock.patch.object(ci.shutil, "disk_usage", return_value=mock.Mock(free=free)):
+                ci.room()
+            self.assertEqual(len(list(deps.iterdir())), left)
+
+    def test_a_low_disk_is_cleaned_once_and_between_steps(self):
+        script = ci.TREE / "scripts/clean-target.py"
+        script.parent.mkdir(exist_ok=True)
+        script.write_text("print('x', file=open('cleaned', 'a'))")
+        _, round_ = self.run_job([])
+        began, end = threading.Event(), threading.Event()
+
+        def other_lane():
+            with round_.step():
+                began.set()
+                end.wait(10)
+
+        lane = threading.Thread(target=other_lane)
+        lane.start()
+        began.wait(10)
+        with mock.patch.object(ci.shutil, "disk_usage", return_value=mock.Mock(free=5e9)):
+            cleaner = threading.Thread(target=round_.make_room)
+            cleaner.start()
+            time.sleep(0.2)
+            self.assertFalse((ci.TREE / "cleaned").exists())
+            end.set()
+            for thread in (lane, cleaner):
+                thread.join(10)
+            round_.make_room()
+        self.assertEqual((ci.TREE / "cleaned").read_text(), "x\n")
 
     def test_wait_shows_each_result_once(self):
         _, round_ = self.run_job([{"name": "x", "run": "true"}])
@@ -299,7 +362,8 @@ class Jobs(unittest.TestCase):
     def test_a_round_that_filled_the_disk_goes_on_with_all_that_did_not_run(self):
         (ci.TREE / "fixed").touch()
         jobs = {"j": self.FIXTURE, "k": [{"name": "alone", "run": "true"}]}
-        sizes = itertools.chain([mock.Mock(free=1e11)] * 3, itertools.repeat(mock.Mock(free=1e9)))
+        # Each step reads it twice.
+        sizes = itertools.chain([mock.Mock(free=1e11)] * 6, itertools.repeat(mock.Mock(free=1e9)))
         with mock.patch.object(ci.shutil, "disk_usage", side_effect=lambda _: next(sizes)):
             got, code = self.round(jobs)
         self.assertEqual((got[-1], code), (("free disk", "failed"), 1))
@@ -599,6 +663,13 @@ class Merge(unittest.TestCase):
 
 
 class Environment(unittest.TestCase):
+    def test_a_round_does_not_run_the_callers_build_output(self):
+        path = "/work/seikika/target/debug:/usr/bin:/work/target/release:/home/me/target-tools/bin"
+        with mock.patch.dict(os.environ, {"PATH": path}):
+            found = ci.environment()["PATH"].split(":")
+        self.assertEqual(found[-2:], ["/usr/bin", "/home/me/target-tools/bin"])
+        self.assertEqual(found[:-2], [str(ci.TOOLS / "python/bin"), str(ci.TOOLS / "node/bin"), str(ci.TOOLS)])
+
     def test_env_prints_what_exec_sets_and_a_shell_can_read_it(self):
         with tempfile.TemporaryDirectory() as tmp:
             tools = Path(tmp) / "it's here"
