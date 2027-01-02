@@ -25,6 +25,38 @@ adapter_spec.loader.exec_module(codex)
 
 
 class AssessmentTests(unittest.TestCase):
+    def test_grouping_preserves_consequences_and_distinct_causes(self):
+        leaf = dict(scorecard="schema", entity="lock", message="missing id", detail=["fix %\n::notice::"])
+        parents = [dict(scorecard="repo", entity="root", message=level, causes=[leaf])
+                   for level in ("bronze", "silver", "gold")]
+        data = dict(regressions=[leaf, *parents, dict(leaf, entity="manifest")])
+        path = SCRIPT.parents[1] / "actions/report/annotations.jq"
+        lines = subprocess.check_output(["jq", "-r", "-f", path], input=json.dumps(data), text=True).splitlines()
+        self.assertEqual(len(lines), 2)
+        self.assertTrue(all("%25%0A" in line for line in lines))
+        self.assertEqual(sum(line.count("Affects ") for line in lines), 3)
+
+    def test_staged_edit_stays_visible_after_unstaged_revert(self):
+        path = self.repo / "new.md"
+        original = path.read_bytes()
+        path.write_text("staged")
+        self.git("add", "new.md")
+        path.write_bytes(original)
+        plan, _ = pilot.build_plan(self.repo, self.head, "HEAD", working=True)
+        self.assertEqual(plan["selected"][0]["paths"], ["new.md"])
+
+    def test_focus_reads_uncommitted_paths_but_keeps_base_policy(self):
+        (self.repo / "new.md").unlink()
+        (self.repo / "next.md").write_text("local")
+        (self.repo / pilot.POLICY).write_text("{}")
+        (self.repo / "unknown.rs").write_text("")
+        plan, _ = pilot.build_plan(self.repo, self.head, "HEAD", working=True)
+        self.assertIsNone(plan["head"])
+        self.assertEqual(plan["format"], "seikika-worktree-plan/v1")
+        self.assertEqual(plan["selected"][0]["paths"], ["new.md", "next.md"])
+        self.assertIn("unknown.rs", plan["unmappedPaths"])
+        self.assertEqual(pilot.build_plan(self.repo, self.head, "HEAD")[0]["changes"], [])
+
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)

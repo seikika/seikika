@@ -493,7 +493,7 @@ Applies when `entity.path.startsWith('docs/decisions/') && entity.path.matches('
 
 ## Maintained language checks
 
-Dockerfiles pin external base images by digest. Go files are formatted with gofmt. OpenFGA models pass the native validator. The raw Perl connector passes the protocol suite and the jq filters pass the fleet replay.
+Dockerfiles pin external base images by digest. Go files are formatted with gofmt. OpenFGA models pass the native validator. The raw Perl connector passes the protocol suite. The jq filters reproduce the fleet replay and group identical diagnostics while retaining all affected parents.
 
 **Why:** Released images need reproducible bases, source and example changes need feedback from the tools that consume them, and the check inventory must reach every eligible file in its assigned languages.
 

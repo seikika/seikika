@@ -163,14 +163,16 @@ jobs:
             phase=release
             BASE=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$BASE")
           fi
-          mise run assessments:inspect -- --phase "$phase" --base "$BASE" > "$RUNNER_TEMP/inspection.json"
-          jq '{phase, revision, counts, outside, holds, demandMinutes, remaining, unmapped: (.unmapped | length)}' "$RUNNER_TEMP/inspection.json" >> "$GITHUB_STEP_SUMMARY"
+          mise run assessments:inspect -- --phase "$phase" --base "$BASE" --summary "$RUNNER_TEMP/inspection.md" > "$RUNNER_TEMP/inspection.json"
+          cat "$RUNNER_TEMP/inspection.md" >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve inspection demand and deferred work
         if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: inspection
-          path: ${{ runner.temp }}/inspection.json
+          path: |
+            ${{ runner.temp }}/inspection.json
+            ${{ runner.temp }}/inspection.md
           if-no-files-found: error
       - name: Verify product behavior and review evidence
         run: |
@@ -306,6 +308,21 @@ jobs:
         run: |
           mise run rehearse:benchmark-authoring
           mise run rehearse:benchmark-transfer
+      - name: Check the study on relevant changes and integration builds
+        if: >-
+          github.event_name == 'pull_request' || github.event_name ==
+          'merge_group' || github.event_name == 'push'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request && "$GITHUB_HEAD_REF" != changeset-release/version-packages ]]; then
+            base=$(git merge-base "$BASE_SHA" HEAD)
+            if git diff --quiet "$base" HEAD -- experiments/benchmark-authoring .seikika/author-benchmark \
+                .seikika/benchmarks benchmark scripts crates verification Cargo.lock Cargo.toml mise.toml .github; then
+              echo "No study or tooling changes. The authoring and transfer smoke checks ran above."
+              exit 0
+            fi
+          fi
           mise run rehearse:benchmark-calibration "$RUNNER_TEMP/benchmark-calibration.json"
           mise run report:benchmark-study > "$RUNNER_TEMP/authoring-summary.json"
           cmp experiments/benchmark-authoring/study/summary.json "$RUNNER_TEMP/authoring-summary.json"
@@ -587,8 +604,18 @@ jobs:
           evidence="$RUNNER_TEMP/assessment-rust"
           mkdir -p "$evidence"
           mise run assessments:plan -- --base "$ASSESSMENT_BASE" --out "$evidence/plan.json"
+          if mise run evidence:review -- --plan "$evidence/plan.json" --out "$evidence/focus"; then
+            cat "$evidence/focus/report.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::Review summary unavailable. Inspect the archived plan and run broader checks."
+          fi
           mise run assessments:check -- --base "$ASSESSMENT_BASE" --evidence-dir "$evidence" \
             --only onboarding --only acceptance-diagnostics --only sdk-docs
+      - name: Exercise evidence grouping and negative controls
+        run: |
+          cargo test --locked --manifest-path verification/Cargo.toml --example maintainer
+          mise run focus
+          jq -e '.type == "plan" and .advisory and .plan.head == null' target/focus/report.json
       - name: Archive PR plan and repository probe evidence
         if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

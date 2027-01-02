@@ -110,11 +110,17 @@ def matches(path, pattern):
     return fnmatch.fnmatchcase(path, pattern)
 
 
-def build_plan(repo, base, head):
+def build_plan(repo, base, head, *, working=False):
     base, head = commit(repo, base), commit(repo, head)
     merge_base = git(repo, "merge-base", base, head).decode().strip()
     policy, policy_hash = policy_at(repo, base)
-    raw = git(repo, "diff", "--no-ext-diff", "--find-renames", "--name-status", "-z", merge_base, head, "--")
+    targets = ["--cached", merge_base] if working else [merge_base, head]
+    raw = git(repo, "diff", "--no-ext-diff", "--find-renames", "--name-status", "-z", *targets, "--")
+    if working:
+        # An unstaged revert can hide a staged change in the net diff.
+        raw += git(repo, "diff", "--no-ext-diff", "--find-renames", "--name-status", "-z", "--")
+        names = git(repo, "ls-files", "--others", "--exclude-standard", "-z")
+        raw += b"".join(b"?\0" + path + b"\0" for path in names.split(b"\0") if path)
     entries = iter(raw.decode(errors="surrogateescape").split("\0")[:-1])
     changes = []
     for status in entries:
@@ -146,6 +152,9 @@ def build_plan(repo, base, head):
         "scope": "scope_unknown" if policy_hash is None or all_paths - known else "scoped",
         "checks": sorted({check for route in selected for check in route["checks"]}),
     }
+    if working:
+        # The digest describes paths, not worktree contents. Never accept it as a committed plan.
+        plan.update(format="seikika-worktree-plan/v1", head=None, checkout=head)
     return plan | {"digest": digest(canonical(plan))}, policy["checks"]
 
 
@@ -504,6 +513,8 @@ def main():
         if action != "status":
             cmd.add_argument("--base", required=True)
             cmd.add_argument("--head", default="HEAD")
+        if action == "plan":
+            cmd.add_argument("--working", action="store_true", help="include local edits and untracked files")
         if action in ("plan", "check"):
             cmd.add_argument("--out", type=Path)
         if action == "check":
@@ -531,7 +542,10 @@ def main():
                 write_json(history(conn, (args.repository, args.pr)))
             return 0
         repo = Path(git(args.repo.resolve(), "rev-parse", "--show-toplevel").decode().strip())
-        plan, checks = build_plan(repo, args.base, args.head)
+        working = args.action == "plan" and args.working
+        if working and args.head != "HEAD":
+            raise ValueError("--working requires the current checkout")
+        plan, checks = build_plan(repo, args.base, args.head, working=working)
         if args.action == "plan":
             write_json(plan, args.out)
         elif args.action == "check":

@@ -41,8 +41,9 @@ scorecards:
     description: >-
       Dockerfiles pin external base images by digest. Go files are formatted
       with gofmt. OpenFGA models pass the native validator. The raw Perl
-      connector passes the protocol suite and the jq filters pass the fleet
-      replay.
+      connector passes the protocol suite. The jq filters reproduce the fleet
+      replay and group identical diagnostics while retaining all affected
+      parents.
     rationale: >-
       Released images need reproducible bases, source and example changes need
       feedback from the tools that consume them, and the check inventory must
