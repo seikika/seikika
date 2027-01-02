@@ -2,4 +2,4 @@
 "seikika": minor
 ---
 
-Choose a single Seikika executable for remote clients, local evaluation, package preparation or portal hosting. Standard keeps all commands. Complete adds DataFusion. Run `seikika --help` to see the commands in your installation.
+Keep your existing Seikika installation for the quickstart, local checks and hosting. Agents that only need remote commands, SQL and the stdio MCP bridge can build a smaller client with `--no-default-features --features client`. Use `seikika --version` to identify the client and `seikika sql --engines` to check for DataFusion.

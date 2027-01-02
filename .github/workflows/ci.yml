@@ -1138,7 +1138,7 @@ jobs:
     # Optimized code can fail to compile where the debug build passes (#933). This covers the CLI and
     # the crates it uses, on Linux. The connectors' own code is first optimized for a release.
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 100
     env: {CARGO_INCREMENTAL: "0"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -160,8 +160,9 @@ opt-level = 3
 opt-level = 3
 [profile.dist.package.serde_json]
 opt-level = 3
+# Keep the shared command parser small across CLI builds.
 [profile.dist.package.clap_builder]
-opt-level = 3
+opt-level = "s"
 
 # The federation playground's wasm build (crates/seikika-org-wasm): small over fast.
 [profile.wasm]

@@ -1,37 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: proposal:cli-distributions
 rubric: benchmark-claim-fit
-subjectHash: 549dcf9d57da
+subjectHash: c72dfeb02894
 rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
 assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
-at: 2027-01-02T03:44:44Z
+at: 2027-01-02T06:51:30Z
 verdicts:
   - criterion: claim-task-alignment
     revision: 1
     verdict: pass
     reason: >-
-      The seven Linux profiles expose the stated commands. The review matched
-      Standard's inventory to e086ee859 and verified the Lite, Standard and
-      Complete byte caps against that revision. Template import, validation,
-      served reads and the bridge exercise the boundaries outside timing.
+      The inventory requires thirteen calls, SQL, MCP and describe. Client
+      must reject six onboarding commands and both local portal paths. The
+      default binary prepares, validates, hosts and reports. The loopback test
+      exercises get and tools/list.
   - criterion: grader-validity
     revision: 1
     verdict: pass
     reason: >-
-      The reviewer replayed the controls and checked all four combinations of
-      comparison mode and host. Only hosted verification selects the GitHub
-      caps. One extra executable byte fails even when documentation shrinks by
-      17 bytes. The previous query and import checks remain.
+      The reviewer replayed the controls and challenged historical inventory
+      samples. The check rejected an added install, missing refresh, dropped
+      get argument, local campaign option and incorrect refresh tool. A
+      one-byte executable increase failed despite the smaller documentation.
   - criterion: fairness-and-replay
     revision: 1
     verdict: pass
     reason: >-
-      The reviewer verified identical source trees and recomputed all 62
-      timing comparisons from the retained samples. Hosted limits come from
-      job 164821531750. The reviewer did not repeat that build.
+      The reviewer checked all four combinations of host and verification
+      mode. The paired comparison pins 0.22 and main, rotates the order over
+      48 rounds and uses the same environment for each process.
 summary: >-
-  Independent review of 74dfb8e3c76b after the hosted verification change.
-  Local samples retain their original grader 36fb219a42e2. The measurement
-  covers warm local processes and selected payloads. It cannot establish
-  remote service latency, operator preference or final tagged sizes.
-  Recheck artifacts after the version change.
+  Independent pre-trial review of 31408ab7227c. The benchmark checks
+  command contracts and representative execution. It cannot establish
+  operator preference or every remote operation's behavior.

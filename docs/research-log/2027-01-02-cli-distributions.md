@@ -2,54 +2,46 @@
 date: 2027-01-02
 ---
 
-# Choosing a Seikika installation for 0.23
+# One default CLI for 0.23
 
-Keep **Standard** on a machine that prepares packages, scores a repository and
-serves the result. Keep **Complete** when a job requires DataFusion. Choosing
-one executable avoids a second copy of the runtime and keeps scripts that
-invoke `seikika` working. The default Cargo features, binary name and package
-manager installation paths remain the same.
+Keep your existing installation. The default CLI handles the whole
+[quickstart](../../npm/site/src/content/docs/start/quickstart.md), from
+`init` and `install` through `doctor`, `validate` and `report`. It also
+serves the portal. Existing scripts, manifests and lockfiles need no changes
+to use these commands.
 
-## Choose the job first
+If a 0.22 job needs its original SQL planner, keep DataFusion enabled at
+build time and select `--engine datafusion`. Replay a representative
+capture before changing engines. Retain the previous executable and its
+original inputs for rollback. A binary rollback cannot undo a database
+migration.
 
-| Job | Build | Check before switching |
-| --- | --- | --- |
-| Query files, providers, child portals or saved evidence | Lite | Run `seikika sql --engines` and replay a capture. |
-| Work against a portal from an agent or laptop | Client | Set `SEIKIKA_URL` and a scoped `SEIKIKA_TOKEN`. Try `seikika get ID -o json`. |
-| Prepare inputs in the build stage of an image | Packages | Run `seikika install --frozen PATH` against reviewed pins. Check the exit status and warnings. |
-| Validate, test or score a prepared checkout | Local | Run `seikika validate PATH` and `seikika report PATH --fixtures -o json`. |
-| Host a prepared portal and administer its store | Server | Check `seikika serve --help` and the service's existing readiness probe. |
+## When an agent needs a smaller installation
 
-Client includes Lite, the thirteen remote tool calls and the stdio MCP
-bridge. Local includes Client, local portal SQL, previews and self-contained
-reports. Neither includes the MCP trace exporter. Explicit production, CI
-or OTLP endpoint settings on the bridge require Standard or Complete.
-Use the full build when a workflow requests that exporter. The server keeps
-telemetry, the hosted UI, push, token, migration and database verification.
-Local can check a contract or generate its guard without connecting.
+Use the [remote client](../../crates/seikika-cli/README.md#optional-remote-client)
+only on a machine that queries data or talks to an existing portal. It
+supports the thirteen remote calls, SQL, federation, replay and the stdio
+MCP bridge. It cannot evaluate a local portal. Use the default CLI for
+local campaign reports, local previews and MCP trace export. Explicit
+production, CI or OTLP endpoint settings fail on the client's bridge.
 
-Roles use the same flags, manifest and lock formats as the corresponding
-commands in Standard. Run `seikika --help` on the selected binary.
-`describe` lists installed commands and, on a host, the server's tools.
-Lite only has `sql`. Client's `campaign` always targets a remote portal.
-A missing command fails in argument parsing. There is no helper lookup on
-PATH, implicit installation or forwarding of credentials to another CLI.
+Every build writes one executable named `seikika`. Keep one per installation.
+Use `seikika --version` to identify the client, `seikika --help` to list
+commands and `seikika sql --engines` to inspect engine support. The short
+`-V` form prints the plain version. No helper is downloaded to run an
+unavailable command.
 
-Separate build and run stages must explicitly transfer their inputs.
-Review and copy the lock, package cache or vendored tree and required
-connector executables for the target platform. Do not copy Docker credentials
-or an entire home directory. Provision OpenFGA separately when required.
-If an image must run both `install` and `report`, use Standard, or compile
-one binary with `--no-default-features --features local,packages`.
-Check real connector availability with `doctor` in Local or Standard.
-The release measurements cover CLI files. Connector binaries, input caches,
-state and operator-selected tools remain additional costs.
+The earlier seven-build trial split package preparation from local checks.
+That required two installations to follow the quickstart, and local setup
+could suggest an unavailable command. The three dedicated package, local
+and server builds were removed before release. Users testing those trial
+archives should replace them with the default CLI. The SQL-only Cargo
+configuration stays under test for existing source consumers.
 
-## Build and replace safely
+## Release checks
 
-Use a clean checkout, the pinned Rust toolchain and Node 24. Build the
-embedded UI once with the lockfile. Keep the default embedded diagram library
-for an offline install. From the repository root on Linux x86-64 GNU, run
+Build the embedded UI from a clean checkout with the pinned toolchain,
+Node 24 and the locked frontend dependencies. On Linux x86-64 GNU run
 
 ```sh
 pnpm install --frozen-lockfile
@@ -60,41 +52,29 @@ bash scripts/check-cli-size.sh build
 (cd "$SEIKIKA_DISTRIBUTIONS_DIR" && sha256sum -c SHA256SUMS)
 ```
 
-Choose an unused output directory. Each tarball contains one executable,
-README, license and changelog. For a single build see the
-[feature table](../../crates/seikika-cli/README.md). The build stages verified
-Linux archives as CI artifacts. The normal release workflow still publishes
-the default CLI. Do not infer a tagged release from a successful CI run.
+Choose a new output directory. The release job stages three test archives.
+`standard` is the default CLI. `client` is the remote client. `complete`
+is the default CLI with DataFusion enabled. The normal release publisher
+ships the default CLI. The optional builds are available from source.
 Checksums detect corruption. Obtain them and the archives from a trusted
-build before extraction.
+build and test the selected binary in a private directory before replacing
+an existing installation.
 
-Test the selected archive in a private directory with the production
-configuration and fixture data before updating a job. Stop writers before
-replacing an executable, keep the prior version for rollback and use an
-atomic rename on the same filesystem. A binary rollback cannot reverse a
-database migration. Check the contract and follow the store's rollback plan
-separately. For a 0.22 SQL job, retain its original captures, choose Complete
-and specify `--engine datafusion` until replay on SQLite matches the job's
-required semantics.
-
-## Release evidence
-
-The [proposal](../../benchmark/proposals.json) defines the thresholds.
-The [grader](../../benchmark/cli-distributions.mts) uses the existing Node
-release harness conventions so it can inspect optimized Rust processes and
-time their startup independently. No new Rust crate or runtime dependency
-is required. Run the public controls with
+The [benchmark proposal](../../benchmark/proposals.json) covers command
+contracts, startup, results and bytes per installation. The [grader](../../benchmark/cli-distributions.mts)
+uses the existing Node harness conventions to time optimized Rust processes.
+Replay its public controls with
 
 ```sh
 node benchmark/cli-distributions.mts --controls | cmp - benchmark/cli-distributions.json
 ```
 
-To repeat the measurements, place each trusted executable at
-`$bins/ROLE/seikika`, using the lowercase role names. Build the references
-from the UI merge `e086ee8590eedf6f6541de932b4c90b77fb310ac`, with the
-same locked UI inputs and distribution profile. Use the published 0.22.0
-Linux GNU executable. Set the paths to the two reference executables, then
-run these commands from the candidate checkout with an idle host.
+Build the references from the merged UI revision
+`e086ee8590eedf6f6541de932b4c90b77fb310ac` with the same UI inputs
+and dist profile. Use the published Linux GNU binary for 0.22.0. The
+paired check verifies both reference digests. Place trusted candidate
+binaries at `$bins/{lite,client,standard,complete}/seikika` with `lite`
+built using `--no-default-features`. Set the two reference paths and run
 
 ```sh
 export SEIKIKA_BASELINE_022="$v022" SEIKIKA_BASELINE_MAIN="$main"
@@ -104,91 +84,78 @@ node benchmark/sql-packaging.mts "$v022" "$bins/lite/seikika" \
   "$bins/standard/seikika" "$bins/complete/seikika" >"$SEIKIKA_TRIALS_DIR/sql.json"
 ```
 
-The grader checks pinned executable digests before launching either reference.
-A different compiler, frontend build or target may produce another digest.
-Review those inputs before establishing a new reference. The 48 rounds rotate
-the first executable and retain the unrounded process timings. The SQL gate
-also uses concurrent fixture batches, negative cases and both engines. The
-loopback bridge and template handoff check correctness outside the timed
-workloads. These tests do not measure production traffic, remote API latency,
-cold disk startup or operator preference.
+The 48 rounds rotate the starting process. Both timing references are full
+CLIs. The size comparison uses each existing configuration's own baseline.
+On GitHub these are the [UI build's measurements](https://github.com/seikika/seikika/actions/runs/53224097484/job/164821531750).
+The paired comparison uses the local builds. The executable and unpacked
+total must both fit. CI holds release notes constant across the comparison
+so Version Packages can add its changelog entry. The paired test charges
+the candidate for any new release notes. A separate cap covers each staged
+tar.xz download. The Linux staging step applies xz's x86 filter before LZMA2.
+The default publisher's archive rehearsal still uses cargo-dist settings.
 
-The comparison counts the executable, README, license and changelog as
-unpacked bytes in each arm. For ongoing CI verification the same release's
-changelog contributes to both sides so generating release notes can proceed.
-The paired benchmark uses the original changelog length for the reference.
-Neither mode lets a smaller README compensate for a larger executable.
-
-GitHub Actions built the same source tree in the
-[UI release check](https://github.com/seikika/seikika/actions/runs/53224097484/job/164821531750).
-The hosted executables measured 7,565,040 bytes for Lite, 44,379,672 for
-Standard and 71,255,168 for Complete. Hosted verification uses those exact
-limits. Local verification and the paired comparison use the local builds
-below. Run both sides in the same environment when refreshing a reference.
-The recorded timings use grader `36fb219a42e2`. Revision `74dfb8e3c76b`
-added hosted limits and boundary controls. The paired test is unchanged.
+Installed bytes count the executable, README, license and changelog. Add
+connector binaries, caches and other operator-supplied tools separately.
+The smoke test imports and validates a template, serves a fixture portal
+with development authentication and checks a remote read and tool discovery.
+It does not establish production capacity, network latency or user preference.
 
 ## Results on 2 January 2027
 
-The [raw samples and digests](../../benchmark/cli-distributions-release.json)
-come from Linux x86-64 GNU with a four-CPU quota, Rust 1.97.0, Node 24.22.3
-and the default embedded UI. We built the reference from the tree merged in
-UI PR #1094 and checked the embedded source fingerprints in both checkouts.
-These are pre-version builds. Both say 0.22.0 until Version Packages applies
-the changeset. Verify the generated 0.23 build again before publishing.
+The [samples and digests](../../benchmark/cli-distributions-release.json)
+use the default embedded UI, Node 24.22.3 and Rust 1.97.0 on Linux x86-64
+GNU with a four-CPU quota. These pre-version binaries have the workspace
+version 0.22.0. Repeat the checks after Version Packages updates the version.
 
-| Selected install | Executable bytes | All unpacked bytes | tar.xz bytes |
+| Build | Executable bytes | Unpacked bytes | Staged tar.xz bytes |
 | --- | ---: | ---: | ---: |
-| Lite | 7,526,632 | 7,685,410 | 2,707,124 |
-| Client | 7,805,568 | 7,964,346 | 2,799,260 |
-| Packages | 16,019,240 | 16,178,018 | 4,376,836 |
-| Local | 28,868,232 | 29,027,010 | 8,251,020 |
-| Server | 32,742,728 | 32,901,506 | 10,277,692 |
-| Standard | 44,323,472 | 44,482,250 | 13,938,548 |
-| Complete | 71,204,344 | 71,363,122 | 20,231,828 |
+| Default | 44,245,768 | 44,404,101 | 13,043,176 |
+| Remote client | 7,608,552 | 7,766,885 | 2,581,088 |
+| Default with DataFusion | 71,126,256 | 71,284,589 | 18,893,856 |
+| SQL-only compatibility check | 7,453,928 | 7,612,261 | No archive |
 
-The three existing executables matched their individual sizes on main.
-Their accompanying files shrank by 17 bytes. The published 0.22.0
-executable was 163,511,304 bytes. Installing Local and Packages together
-would cost 45,205,028 unpacked bytes, so choose Standard on a shared host.
-Cargo still compiles SQLx and telemetry through shared API dependencies for
-Local and Packages. They do not expose the server's database administration
-commands. Client builds without those crates.
+The first build after sharing the remote parser exceeded main's 44,323,472
+bytes by 2,040. Compiling the argument parser for size brought the final
+default executable below main by 77,704 bytes. The DataFusion build saved
+78,088 bytes against its own reference and the SQL-only build saved 72,704.
+The accompanying files shrank by 462 bytes per installation.
 
-| Median warm invocation, ms | Published 0.22 | Main | Standard | Local |
-| --- | ---: | ---: | ---: | ---: |
-| Version | 15.02 | 11.69 | 10.73 | 9.68 |
-| Simple SQL | 13.35 | 10.84 | 9.61 | 8.98 |
-| Catalog count | 37.71 | 40.29 | 38.76 | 39.65 |
-| Validate | 45.31 | 43.16 | 38.52 | 38.43 |
-| Fixture report | 44.76 | 49.40 | 43.50 | 43.12 |
+The previous trial's DataFusion archive grew by 1,096 bytes against a
+20,230,732-byte rehearsal. Applying the same x86 filter to the reference
+gave 18,894,788 bytes. The candidate saved another 932 bytes. Most of the
+download improvement therefore comes from compression. These figures
+describe CI archives. Test the actual release publisher separately.
 
-The catalog count took 1.05 ms longer on Standard than on 0.22. Complete's
-fixture report took 49.10 ms. These differences stayed inside the registered
-limits. Standard preserved the 72 command records, 438 arguments and 28 MCP
-schemas. The Local offline report matched the reference byte for byte.
+| Warm median, ms | 0.22 | Main | Default | Remote client | With DataFusion |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Version | 11.98 | 12.08 | 9.57 | 5.34 | 13.34 |
+| Get help | 13.32 | 12.67 | 10.38 | 5.57 | 10.98 |
+| Simple SQL | 14.25 | 12.99 | 10.96 | 6.72 | 11.10 |
+| Catalog count | 45.68 | 52.36 | 42.25 | Unavailable locally | 46.51 |
+| Validate | 32.92 | 35.80 | 31.49 | Unavailable | 34.66 |
+| Fixture report | 47.60 | 51.77 | 45.18 | Unavailable | 47.27 |
 
-The separate SQL comparison ran 19 decision probes on Standard, Complete
-with SQLite and Complete with DataFusion. All four arms completed 800
-concurrent batch calls apiece. The CLI's p95 query times were 82.22 ms on
-0.22, 75.35 ms on Standard, 72.84 ms on Complete with SQLite and 82.28 ms
-on Complete with DataFusion. The DataFusion arm lost four of eight paired
-windows. No arm triggered the sustained load gate.
+All 42 paired comparisons passed. The default inventory retained 72 commands,
+438 arguments and 28 MCP schemas. The offline HTML matched main byte for
+byte. The SQL gate exercised 19 decision probes on each full engine
+configuration. All 3,200 concurrent calls succeeded. The p95 values were
+56.98 ms on 0.22, 58.72 ms on the default CLI and 54.06 ms and 58.46 ms
+respectively with SQLite and DataFusion in the dual-engine build. No arm
+crossed the sustained-loss threshold.
 
-### Starter checks on tracked files
+### Starter checks on real files
 
-We also ran `python3 scripts/local_perf.py --baseline BASE_DIR CANDIDATE_DIR`
-with the same helper executables in each directory to isolate the CLI change.
-The raw file's `starterSamplesMs` records all attempts, including every
-advisory over 10 percent. Standard has five runs against each reference,
-each with five measured samples per workload. Local has one run against
-each reference. Both report sizes returned the expected grades on real data.
+We ran `taskset -c 1,2 python3 scripts/local_perf.py --baseline BASE_DIR CANDIDATE_DIR`
+five times per reference with the same helper binaries. Each run scored
+nine documents in 10-file and 10,000-file Git repositories, checked grades
+and recorded five timings after warmup. The default CLI's pooled report
+medians were 249 and 304 ms against 266 and 289 ms on main.
 
-The 10,000-file report varied most. Standard's pooled median was 318 ms
-against 326 ms on main and 398 ms against 355 ms on 0.22. The latter
-crossed the advisory threshold. Across those five runs the median paired
-change was a 2.3 percent improvement. Repeating the 0.22 comparison five
-times with `taskset -c 1,2` gave pooled medians of 323 ms on Standard and
-313 ms on 0.22. One pinned run still flagged that report. These results
-show variability and leave a small slowdown possible. Repeat the starter
-check on the versioned bundles before changing the pinned local release.
+Against 0.22, the initial 10-file comparison flagged a slowdown at 273 ms
+versus 237 ms. Five more runs reversing the two directories gave 271 ms
+versus 272 ms. The raw file records those runs under `reverse`, with the
+new CLI as the baseline. Across all 50 samples per arm, the 10-file median
+was 271 ms versus 251 ms, an 8 percent loss. The 10,000-file medians both
+rounded to 320 ms. The smaller report remains worth watching on versioned
+builds. The starter check is advisory. These results do not establish
+a speedup on every workload.

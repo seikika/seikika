@@ -15,7 +15,7 @@ mod process;
 mod session;
 mod sources;
 mod sqlite;
-#[cfg(all(test, feature = "local"))]
+#[cfg(all(test, feature = "portal"))]
 mod tests;
 
 use serde::{Deserialize, Serialize};
@@ -255,12 +255,12 @@ fn preview(o: &Options, action: &str, rows: &[Value], reads: &live::Reads) -> Re
     if o.portal.is_none() {
         return Err("specify --portal or --child for previews".into());
     }
-    #[cfg(not(feature = "local"))]
+    #[cfg(not(feature = "portal"))]
     return Err("local previews require the standard CLI".into());
-    #[cfg(feature = "local")]
+    #[cfg(feature = "portal")]
     local_preview(o, action, subject)
 }
-#[cfg(feature = "local")]
+#[cfg(feature = "portal")]
 fn local_preview(o: &Options, action: &str, subject: &str) -> Result<ExitCode> {
     use clap::Parser;
     let mut args =
@@ -399,12 +399,12 @@ fn execute(o: Options, event: &mut metrics::Event) -> Result<ExitCode> {
     if o.engines {
         println!(
             "{}",
-            json!({"sqlite":true,"datafusion":cfg!(feature="datafusion-engine"),"process_protocol":1,"portal":cfg!(feature="local")})
+            json!({"sqlite":true,"datafusion":cfg!(feature="datafusion-engine"),"process_protocol":1,"portal":cfg!(feature="portal")})
         );
         return Ok(ExitCode::SUCCESS);
     }
     o.check_engine()?;
-    #[cfg(not(feature = "local"))]
+    #[cfg(not(feature = "portal"))]
     if o.portal.is_some() {
         return Err("--portal requires the standard CLI".into());
     }

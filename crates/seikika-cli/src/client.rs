@@ -26,7 +26,7 @@ impl Target {
     }
 
     /// The JSON answer to a request, or the portal's reason for refusing it.
-    #[cfg(feature = "local")]
+    #[cfg(feature = "portal")]
     pub(crate) async fn answer(&self, request: reqwest::RequestBuilder) -> Result<Value, String> {
         let response = self.request(request).send().await;
         let response = response.map_err(|e| format!("{}: {e}", self.url))?;
@@ -105,7 +105,7 @@ async fn result(target: &Target, name: &str, args: &Value) -> Result<Value, Exit
 pub fn bridge(target: &Target) -> ExitCode {
     use std::io::{BufRead, Write};
     // An operator who explicitly requests an exporter must not silently lose traces.
-    #[cfg(not(feature = "server"))]
+    #[cfg(not(feature = "portal"))]
     if std::env::var_os("OTEL_EXPORTER_OTLP_ENDPOINT").is_some()
         || std::env::var("SEIKIKA_TELEMETRY").is_ok_and(|mode| {
             matches!(
@@ -115,11 +115,11 @@ pub fn bridge(target: &Target) -> ExitCode {
         })
     {
         return crate::fail(
-            "MCP telemetry requires Standard. Install Standard or remove the explicit telemetry settings.",
+            "MCP telemetry requires the default Seikika CLI. Install it or remove the explicit telemetry settings.",
         );
     }
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
-    #[cfg(feature = "server")]
+    #[cfg(feature = "portal")]
     let _telemetry = match seikika_telemetry::init(seikika_telemetry::TelemetryOptions {
         mode: None,
         service_name: None,

@@ -74,11 +74,11 @@ pub(super) fn collect(
     Ok(())
 }
 
-#[cfg(not(feature = "local"))]
+#[cfg(not(feature = "portal"))]
 fn local(_: &Options, _: &mut Tables, _: &mut Reads) -> Result<()> {
     Err("local portal reads require the standard CLI".into())
 }
-#[cfg(feature = "local")]
+#[cfg(feature = "portal")]
 fn local(o: &Options, tables: &mut Tables, client: &mut Reads) -> Result<()> {
     let path = o.portal.as_ref().ok_or("set --portal to a local portal")?;
     let (root, manifest, inputs) =
@@ -132,7 +132,7 @@ fn local(o: &Options, tables: &mut Tables, client: &mut Reads) -> Result<()> {
     Ok(())
 }
 
-#[cfg(feature = "local")]
+#[cfg(feature = "portal")]
 fn local_assessments(derived: &seikika_derive::Derived, rows: &mut Vec<Vec<Value>>) {
     for (card, scores) in &derived.scores {
         for (id, score) in scores {

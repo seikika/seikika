@@ -7,8 +7,8 @@
 # even on a failed gate. Each run creates a new seikika-trials.*.json.
 # controls checks the boundary fixtures. archive FILE checks a shipped tar.xz.
 # package STANDARD NEW.tar.xz creates and checks a local rehearsal archive.
-# Set SEIKIKA_DISTRIBUTIONS_DIR to a new directory for the seven Linux archives.
-# stage SOURCE OUTPUT runs trusted SOURCE/{lite,client,packages,server,local,standard,complete}/seikika
+# Set SEIKIKA_DISTRIBUTIONS_DIR to a new directory for the default, client and DataFusion Linux archives.
+# stage SOURCE OUTPUT runs trusted SOURCE/{lite,client,standard,complete}/seikika
 # through the same release checks and packages them into a new directory.
 # Set SEIKIKA_BASELINE_MAIN and SEIKIKA_BASELINE_022 to compare the pinned binaries.
 # check LITE STANDARD COMPLETE ARCHIVE checks existing outputs.
@@ -45,9 +45,9 @@ check_bytes() {
   case "$1" in
     lite) limit=30000000 ;;
     client) limit=9000000 ;;
-    packages) limit=18000000 ;;
-    server) limit=36000000 ;;
-    local) limit=34000000 ;;
+    client-xz) limit=3000000 ;;
+    standard-xz) limit=13937480 ;;
+    complete-xz) limit=20230732 ;;
     standard) limit=52000000 ;;
     complete) limit=100000000 ;;
     download) limit=15000000 ;;
@@ -104,7 +104,7 @@ build_variant() {
 stage_distributions() {
   local source=$1 output=$2 role filename
   local payload="$work/payload" archives="$work/archives"
-  local roles=(lite client packages server local standard complete)
+  local roles=(lite client standard complete)
   if [[ -e $output || -L $output ]]; then
     echo "Choose a new output directory" >&2
     return 1
@@ -126,9 +126,12 @@ stage_distributions() {
     jq '{dx,input,failures}' "$trials"
   fi
   for role in "${roles[@]}"; do
+    # Keep SQL-only source compatibility under test without distributing another archive.
+    [[ $role != lite ]] || continue
     filename="seikika-cli-$role-x86_64-unknown-linux-gnu"
     tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --mode='u+rwX,go+rX,go-w' \
-      -C "$payload" --transform="s,^$role,$filename," -cf - "$role" | xz -T1 -9 -c >"$archives/$filename.tar.xz"
+      -C "$payload" --transform="s,^$role,$filename," -cf - "$role" | xz -T1 --x86 --lzma2=preset=9 -c >"$archives/$filename.tar.xz"
+    check_file "$role-xz" "$archives/$filename.tar.xz"
     tar -xOJf "$archives/$filename.tar.xz" "$filename/seikika" | cmp - "$payload/$role/seikika"
     tar -xOJf "$archives/$filename.tar.xz" "$filename/LICENSE" | cmp - crates/seikika-cli/LICENSE
   done
@@ -145,14 +148,9 @@ stage_distributions() {
 build_distributions() {
   local role
   local source="$work/binaries"
-  for role in lite standard complete client packages server local; do
+  for role in lite standard complete client; do
     mkdir -p "$source/$role"
-    if [[ -f $work/$role ]]; then
-      cp "$work/$role" "$source/$role/seikika"
-    else
-      cargo build --profile dist --locked -p seikika-cli --bin seikika --no-default-features --features "$role"
-      cp "${CARGO_TARGET_DIR:-target}/dist/seikika" "$source/$role/seikika"
-    fi
+    cp "$work/$role" "$source/$role/seikika"
   done
   stage_distributions "$source" "$1"
 }
@@ -166,9 +164,9 @@ controls() {
   done <<'LIMITS'
 lite 30000000
 client 9000000
-packages 18000000
-server 36000000
-local 34000000
+client-xz 3000000
+standard-xz 13937480
+complete-xz 20230732
 standard 52000000
 complete 100000000
 download 15000000
@@ -208,6 +206,8 @@ case "$1" in
     controls
     build_variant lite --no-default-features
     cargo test --locked --profile dist -p seikika-cli --no-default-features --tests
+    build_variant client --no-default-features --features client
+    cargo test --locked --profile dist -p seikika-cli --no-default-features --features client --tests
     build_variant standard
     build_variant complete --features datafusion-engine
     tests=(test --locked --profile dist -p seikika-cli --features datafusion-engine)

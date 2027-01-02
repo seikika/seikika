@@ -17,6 +17,9 @@ setup() {
   [ "$status" -eq 0 ]
   [[ "$output" == *"limit 100000000"* ]]
   [[ "$output" == *"limit 15000000"* ]]
+  [[ "$output" == *"limit 20230732"* ]]
+  [[ "$output" == *"limit 13937480"* ]]
+  [[ "$output" == *"limit 3000000"* ]]
 }
 
 @test "the package rehearsal checks the actual member and cannot replace a file" {
@@ -71,6 +74,8 @@ STUB
     diff -u - "$CALLS" <<'EXPECTED'
 default build --profile dist --locked -p seikika-cli --bin seikika --no-default-features
 default test --locked --profile dist -p seikika-cli --no-default-features --tests
+default build --profile dist --locked -p seikika-cli --bin seikika --no-default-features --features client
+default test --locked --profile dist -p seikika-cli --no-default-features --features client --tests
 default build --profile dist --locked -p seikika-cli --bin seikika
 default build --profile dist --locked -p seikika-cli --bin seikika --features datafusion-engine
 default test --locked --profile dist -p seikika-cli --features datafusion-engine --test sql_core --test sql
@@ -120,7 +125,7 @@ STUB
   export SENTINEL="$BATS_TEST_TMPDIR/executed"
   local source="$BATS_TEST_TMPDIR/inputs" dest="$BATS_TEST_TMPDIR/new release"
   printf '#!/bin/bash\ntouch %q\n' "$SENTINEL" >"$PROGRAM"
-  for role in lite client packages server local standard complete; do
+  for role in lite client standard complete; do
     mkdir -p "$source/$role"
     cp "$PROGRAM" "$source/$role/seikika"
   done

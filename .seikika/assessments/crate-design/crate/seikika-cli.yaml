@@ -1,21 +1,21 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 98f53a49b096
+subjectHash: 6cda0911a704
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2027-01-01T15:13:37Z
+at: 2027-01-02T07:14:11Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
-      After merging cd474854 into 6c815d37 the CLI owns the SQL command, its
-      private session and adapters. Its role matches the binary and standards
-      tooling in the spec. The query engine is substantial but has no consumer
-      outside this command. Revisit the boundary if the server adopts SQL.
+      In the CLI tree b41edaf82f4e on 4df96b2fe the binary still owns the
+      command interface described in section 4. The default CLI runs the whole
+      setup sequence. Both parsers share one set of remote commands and one
+      private SQL module. No service imports the client parser.
     quotes:
-    - {path: crates/seikika-cli/src/main.rs, line: 30, text: mod sql;}
+    - {path: crates/seikika-cli/src/entry.rs, line: 6, text: mod sql;}
     - path: crates/seikika-cli/src/main.rs
       line: 1
       text: // The `seikika` binary (docs/v1-spec.md §7.7).
@@ -28,10 +28,11 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The brief lists one binary and no downstream Rust consumers. The command
-      exposes CLI options, rows, metrics and snapshots. The site reference and
-      CLI guide describe this interface. I found no other crate importing CLI
-      internals.
+      The brief lists no downstream Rust consumers. I checked imports across
+      crates and compared the default command and tool records with main. The
+      command exposes CLI options, rows, metrics and snapshots. The site
+      reference and CLI guide describe this interface. I found no other crate
+      importing CLI internals.
     quotes:
     - path: crates/seikika-cli/Cargo.toml
       line: 16
@@ -40,7 +41,7 @@ verdicts:
       line: 29
       text: pub(crate) mod portable;
     - path: crates/seikika-cli/src/main.rs
-      line: 55
+      line: 54
       text: >-
         For machine-readable command and MCP tool descriptions, run seikika
         describe.
@@ -53,7 +54,8 @@ verdicts:
       same portable results and reject a changed Unicode result. Process
       adapters have a versioned contract restricted to physical inputs. The
       CLI uses Seikika's store, server and authorization APIs. It embeds the
-      report bundle without exposing UI types to a downstream crate.
+      Astro and Vue report bundle without exposing UI types to a downstream
+      crate. The report code uses Seikika's derived state and store types.
     quotes:
     - path: crates/seikika-cli/src/sql/backend.rs
       line: 70
@@ -65,69 +67,47 @@ verdicts:
       line: 237
       text: fn replay_never_masks_dialect_differences() {
     - path: crates/seikika-cli/src/main.rs
-      line: 41
+      line: 40
       text: use seikika_serve::server;
     - path: crates/seikika-cli/src/verify.rs
       line: 101
       text: let model = seikika_authz::fga_dsl::to_json(&dsl)?;
     - path: crates/seikika-cli/src/report.rs
-      line: 1529
+      line: 1543
       text: seikika_store::oldest_observation(&inputs)
     - path: crates/seikika-cli/src/report.rs
-      line: 2158
+      line: 2155
       text: include_str!("../report-dist/seikika-report.js")
   - criterion: tests-match-risk
     revision: 1
     verdict: pass
     reason: >-
-      The main risks are unauthorized reads, incorrect checks after type
-      coercion, incomplete replay and unsafe package migration. The integrated
-      Standard binary passed all 44 SQL tests. I ran all nine package pin
-      tests with default features and all eight optimized Lite tests. Cargo
-      reports 41 integration targets. Only sql_core can run without the
-      portal. The new package_pins target requires install and the model
-      crate, which Lite omits.
+      The distribution tests check command availability, hidden tokens,
+      explicit exporter requests and local campaign refusal. The shared parser
+      test matches all thirteen calls to the advertised tools. The CLI and MCP
+      consumer suite covers the live protocol. SQL tests cover adapter
+      isolation and replay across engines.
     quotes:
-    - path: crates/seikika-cli/Cargo.toml
-      line: 220
-      text: name = "package_pins"
-    - path: crates/seikika-cli/tests/package_pins.rs
-      line: 145
-      text: fn install_renews_an_old_pin_and_frozen_only_warns() {
-    - path: crates/seikika-cli/tests/sql.rs
-      line: 1100
-      text: fn count_and_exists_on_ctes_preserve_physical_read_grants() {
+    - path: crates/seikika-cli/tests/distributions.rs
+      line: 21
+      text: fn help_and_parser_agree_on_the_installed_commands() {
+    - path: crates/seikika-cli/tests/distributions.rs
+      line: 86
+      text: fn remote_campaign_never_falls_through_to_a_local_run() {
+    - path: crates/seikika-cli/tests/distributions.rs
+      line: 94
+      text: fn explicit_exporter_requests_need_the_full_distribution() {
+    - path: crates/seikika-cli/src/remote.rs
+      line: 392
+      text: fn every_client_command_resolves_to_its_advertised_tool() {
     - path: crates/seikika-cli/tests/sql_core.rs
       line: 147
       text: fn operator_adapter_cannot_request_sources_or_change_the_projection() {
-    - path: crates/seikika-cli/tests/sql_core.rs
-      line: 255
-      text: fn sqlite_comparisons_preserve_precision_and_unknown_values() {
-    - path: crates/seikika-cli/tests/sql.rs
-      line: 1017
-      text: fn empty_aggregate_still_requires_subquery_evidence() {
-    - path: crates/seikika-cli/tests/sql.rs
-      line: 1041
-      text: fn comparisons_respect_view_and_registered_column_types() {
-    - path: crates/seikika-cli/tests/sql.rs
-      line: 1134
-      text: fn corrupted_counts_cannot_become_a_clean_check() {
-    - path: crates/seikika-cli/tests/sql.rs
-      line: 1153
-      text: fn checks_capture_exposes_every_standard_to_downstream_queries() {
-    - path: benchmark/sql-packaging.mts
-      line: 275
-      text: >-
-        const negativeControls = Object.fromEntries([2, 3, 4].map(i =>
-        [variants[i], decisions(i)]));
-    - path: scripts/check-cli-size.sh
-      line: 141
-      text: >-
-        cargo test --locked --profile dist -p seikika-cli --no-default-features
-        --tests
 summary: >-
-  Engine types stay private. The new package installation suite runs with
-  portal support and the portable SQL suite still runs on Lite.
+  The default CLI and optional client share the remote command contract. I
+  reviewed source and direct test evidence. The assessment brief omitted
+  runner and rust-coverage. No workspace coverage claim follows from this
+  review.
 contributors:
   - Codex SQL launch reviewer
   - Claude Code 0.20.0 release assessor

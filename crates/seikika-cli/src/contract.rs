@@ -6,7 +6,7 @@
 //! that does not admit this client), 2 when it could not tell (bad input, an unreachable database).
 
 use clap::{Subcommand, ValueEnum};
-use seikika_store::schema_contract::{Contract, Role, pg};
+use seikika_store::schema_contract::{Contract, Role, pg, redact};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -25,7 +25,6 @@ pub enum Command {
     },
     /// Apply the contract's missing migrations to a Postgres database, with their ledger rows, in
     /// one transaction under the contract's lock; then verify it as a writer.
-    #[cfg(feature = "server")]
     Migrate {
         file: PathBuf,
         /// The environment variable holding the database URL. A URL holds a password, so it is
@@ -35,7 +34,6 @@ pub enum Command {
     },
     /// Check that a client at this contract's level may write or read the database: the ledger
     /// matches the file, admits the level, and every declared relation has its columns and types.
-    #[cfg(feature = "server")]
     Verify {
         file: PathBuf,
         #[arg(long = "as", value_enum, default_value = "writer")]
@@ -286,7 +284,6 @@ fn check(file: &Path, against: Option<&str>) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-#[cfg(feature = "server")]
 fn url(var: &str) -> Result<String, ExitCode> {
     std::env::var(var)
         .ok()
@@ -294,7 +291,6 @@ fn url(var: &str) -> Result<String, ExitCode> {
         .ok_or_else(|| failed(format!("set {var} to the database URL")))
 }
 
-#[cfg(feature = "server")]
 fn database(file: &Path, var: &str, role: Role, migrate: bool) -> ExitCode {
     let contract = match load(file) {
         Ok(c) => c,
@@ -347,7 +343,7 @@ fn database(file: &Path, var: &str, role: Role, migrate: bool) -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(pg::Error::Refused(p)) => refuse([format!("{}: {p}", contract.name)]),
-        Err(pg::Error::Failed(e)) => failed(seikika_store::schema_contract::redact(&e, &url)),
+        Err(pg::Error::Failed(e)) => failed(redact(&e, &url)),
     }
 }
 
@@ -355,12 +351,10 @@ fn database(file: &Path, var: &str, role: Role, migrate: bool) -> ExitCode {
 pub fn run(command: Command) -> ExitCode {
     match command {
         Command::Check { file, against } => check(&file, against.as_deref()),
-        #[cfg(feature = "server")]
         Command::Migrate {
             file,
             database_url_env,
         } => database(&file, &database_url_env, Role::Writer, true),
-        #[cfg(feature = "server")]
         Command::Verify {
             file,
             role,

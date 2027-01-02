@@ -22,25 +22,19 @@ fn help_and_parser_agree_on_the_installed_commands() {
     let help = cli().arg("--help").output().unwrap();
     assert!(help.status.success());
     let text = String::from_utf8(help.stdout).unwrap();
-    let local = cfg!(feature = "local");
-    let server = cfg!(feature = "server");
-    let packages = cfg!(feature = "packages");
-    let client = cfg!(feature = "client");
-    let lite = !client && !server && !packages;
+    let portal = cfg!(feature = "portal");
+    let client = portal || cfg!(feature = "client");
     for (name, present) in [
-        ("sql", lite || client),
-        ("serve", server),
-        ("push", server),
-        ("token", server),
-        ("install", packages),
-        ("template", packages),
-        ("vendor", packages),
-        ("report", local),
-        ("validate", local),
-        ("doctor", local),
+        ("sql", true),
+        ("init", portal),
+        ("serve", portal),
+        ("install", portal),
+        ("validate", portal),
+        ("doctor", portal),
+        ("report", portal),
         ("campaign", client),
         ("mcp", client),
-        ("describe", !lite),
+        ("describe", client),
     ] {
         assert_eq!(
             text.lines()
@@ -57,30 +51,37 @@ fn help_and_parser_agree_on_the_installed_commands() {
         for stream in [&output.stderr, &output.stdout] {
             assert!(!String::from_utf8_lossy(stream).contains("hidden-distribution-test"));
         }
-        if !present && !lite {
-            assert!(String::from_utf8_lossy(&output.stderr).contains("Standard"));
+        if !present && client {
+            assert!(String::from_utf8_lossy(&output.stderr).contains("default Seikika CLI"));
         }
     }
 }
 
 #[test]
-fn only_server_exposes_database_connections() {
-    for subcommand in ["migrate", "verify", "check", "guard"] {
-        let present = cfg!(feature = "server")
-            || (cfg!(feature = "local") && matches!(subcommand, "check" | "guard"));
-        let output = cli()
-            .args(["contract", subcommand, "--help"])
-            .output()
-            .unwrap();
-        assert_eq!(
-            output.status.code(),
-            Some(if present { 0 } else { 2 }),
-            "{subcommand}"
-        );
-    }
+fn version_distinguishes_the_client_and_keeps_the_default_pin() {
+    let output = cli().arg("--version").output().unwrap();
+    assert!(output.status.success());
+    let version = format!("seikika {}", env!("CARGO_PKG_VERSION"));
+    let label = if cfg!(feature = "portal") {
+        if cfg!(feature = "datafusion-engine") {
+            " (+datafusion)"
+        } else {
+            ""
+        }
+    } else if cfg!(feature = "client") {
+        " (remote client)"
+    } else {
+        " (SQL only)"
+    };
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap().trim(),
+        format!("{version}{label}")
+    );
+    let short = cli().arg("-V").output().unwrap();
+    assert_eq!(String::from_utf8(short.stdout).unwrap().trim(), version);
 }
 
-#[cfg(all(feature = "client", not(feature = "local")))]
+#[cfg(all(feature = "client", not(feature = "portal")))]
 #[test]
 fn remote_campaign_never_falls_through_to_a_local_run() {
     let result = cli().args(["campaign", "--portal", "."]).output().unwrap();
@@ -88,7 +89,7 @@ fn remote_campaign_never_falls_through_to_a_local_run() {
     assert!(String::from_utf8_lossy(&result.stderr).contains("--portal"));
 }
 
-#[cfg(all(feature = "client", not(feature = "server")))]
+#[cfg(all(feature = "client", not(feature = "portal")))]
 #[test]
 fn explicit_exporter_requests_need_the_full_distribution() {
     let result = cli()
@@ -98,5 +99,5 @@ fn explicit_exporter_requests_need_the_full_distribution() {
         .unwrap();
     assert_eq!(result.status.code(), Some(2));
     assert!(result.stdout.is_empty());
-    assert!(String::from_utf8_lossy(&result.stderr).contains("Standard"));
+    assert!(String::from_utf8_lossy(&result.stderr).contains("default Seikika CLI"));
 }

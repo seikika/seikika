@@ -1,41 +1,34 @@
 # seikika-cli
 
 [Install Seikika](https://seikika.com/start/install/) and run `seikika --version`.
-[Score a practice repository](https://seikika.com/start/quickstart/) or
-[explore a local portal](https://seikika.com/start/portal/).
+The default CLI includes local checks, packages, hosting, SQL, remote commands
+and MCP. [Score a practice repository](https://seikika.com/start/quickstart/).
 See the [CLI reference](https://seikika.com/start/cli/).
 
-## Choose one executable
+### Optional remote client
 
-Use Standard for mixed workflows. Each build installs as `seikika`.
-After building the UI, add these flags to
-`cargo build --locked --profile dist -p seikika-cli --bin seikika`.
-For the last four rows add `--no-default-features`.
+For an agent that only needs SQL, portal calls and the stdio MCP bridge,
+build from a checkout with
 
-| Build | Flags | Commands |
-| --- | --- | --- |
-| Standard | None | All |
-| Complete | `--features datafusion-engine` | All plus DataFusion |
-| Lite | `--no-default-features` | SQL, federation and replay |
-| Client | `--features client` | Lite plus remote commands and MCP bridge |
-| Packages | `--features packages` | Install, vendor and template import |
-| Local | `--features local` | Client plus local evaluation and reports |
-| Server | `--features server` | Serve, push, token and contract |
+```sh
+cargo build --locked --profile dist -p seikika-cli --bin seikika --no-default-features --features client
+```
 
-Copy `target/dist/seikika` before rebuilding. Check `--help` before swapping.
-Use Standard for MCP telemetry, or to install packages and score them
-in one job. Lite and Client skip local portal loading and local previews.
-Use `--child` for served portals or `--from` for captures.
+Set `SEIKIKA_URL` and a scoped `SEIKIKA_TOKEN`. Run `target/dist/seikika get ID -o json`.
+`--version` identifies the remote client. Use the default CLI for local
+portals, previews and MCP telemetry. Both builds write `target/dist/seikika`.
 
 ## Choose a query engine
 
-Inspect `seikika sql --engines`. SQLite is the default. Complete accepts
-`--engine datafusion` too. The flag overrides `SEIKIKA_SQL_ENGINE`.
-A missing engine exits 2 before opening sources. No engine is fetched.
+SQLite is the default. Inspect `seikika sql --engines`. For DataFusion,
+[build from source](https://seikika.com/start/install/#build-from-source)
+with `--features datafusion-engine` and pass `--engine datafusion`.
+The flag overrides `SEIKIKA_SQL_ENGINE`. A missing engine exits 2 before
+opening sources. No engine is fetched.
 
 **Upgrading from 0.22**. Keep the old binary and capture. To retain the
-0.22 planner, install the complete build and select DataFusion. Try a
-representative capture on both engines before changing a scheduled job.
+0.22 planner, use DataFusion. Replay a representative capture on both
+engines before changing a scheduled job.
 
 ```sh
 seikika sql --engine datafusion --replay "$capture"
@@ -334,7 +327,7 @@ Check `incomplete` even when a result array is empty.
 ### Migrate a SQLite capture
 
 Keep a private copy of your old binary, query and evidence. Run
-`seikika sql --engine datafusion --replay FILE` in the complete build first. An exact match means no
+`seikika sql --engine datafusion --replay FILE` in a DataFusion build first. An exact match means no
 migration is necessary. If your query uses a SQLite function, translate it
 and validate the replacement offline. The following example uses an actual
 SQLite capture from the test suite.

@@ -29,6 +29,7 @@ function passes(base: Sample[], candidate: Sample[], bytes: number, limit: numbe
 function controls() {
   for (const hosted of [false, true]) {
     const caps = previousInstall(true, hosted);
+    assert.equal(caps, hosted ? hostedPrior : prior);
     for (const limit of Object.values(caps)) {
       assert.ok(fits(limit, limit, 10, 10));
       assert.ok(!fits(limit + 1, limit, 9, 10));
@@ -50,7 +51,7 @@ function controls() {
   };
 }
 
-const roles = ["lite", "client", "packages", "server", "local", "standard", "complete"];
+const roles = ["lite", "client", "standard", "complete"];
 const binaries: Record<string, string> = {};
 const env = { PATH: process.env.PATH, HOME: process.env.HOME, LANG: "C", NO_PROXY: "*" };
 function invoke(role: string, args: string[], status = 0) {
@@ -70,8 +71,6 @@ function inventory(role: string): Entry[] {
   return rows;
 }
 
-const packages = ["install", "vendor", "template import"];
-const hosting = ["serve", "push", "token create", "token revoke", "token list", "contract migrate", "contract verify"];
 function contracts() {
   const all = inventory("standard");
   const commands = all.filter(e => e.kind === "command");
@@ -95,34 +94,17 @@ function contracts() {
   }
   const client = commands.filter(c => c.data.mcpTool || ["mcp", "sql"].includes(c.data.name));
   assert.equal(client.length, 15);
-  const subsets = {
-    client, packages: commands.filter(c => packages.includes(c.data.name)),
-    server: commands.filter(c => [...hosting, "contract guard", "contract check"].includes(c.data.name)),
-    local: commands.filter(c => ![...packages, ...hosting].includes(c.data.name)),
-  };
-  const counts: Record<string, number> = {};
-  for (const [role, expected] of Object.entries(subsets)) {
-    const entries = inventory(role);
-    const got = entries.filter(e => e.kind === "command");
-    const names = expected.map(e => e.data.name);
-    if (role !== "local") names.push("describe");
-    assert.deepEqual(got.map(e => e.data.name).sort(), names.sort(), role);
-    for (const entry of expected) {
-      const wanted = structuredClone(entry);
-      if (role === "client" && entry.data.name === "campaign") {
-        wanted.data.args = wanted.data.args.filter(a => !["portal", "skip", "baseline"].includes(a.name));
-      }
-      assert.deepEqual(got.find(c => c.externalId === entry.externalId), wanted, role);
+  const got = inventory("client");
+  assert.ok(got.every(e => e.kind === "command"));
+  assert.deepEqual(got.map(e => e.data.name).sort(), [...client.map(e => e.data.name), "describe"].sort());
+  for (const entry of client) {
+    const wanted = structuredClone(entry);
+    if (entry.data.name === "campaign") {
+      wanted.data.args = wanted.data.args.filter(a => !["portal", "skip", "baseline"].includes(a.name));
     }
-    const schemas = (list: Entry[]) => list.filter(e => e.kind === "mcp-tool")
-      .map(e => [e.externalId, e.data.inputSchema]);
-    assert.deepEqual(schemas(entries), role === "server" ? schemas(tools) : []);
-    if (role === "server") {
-      for (const e of entries.filter(e => e.kind === "mcp-tool")) assert.deepEqual(e.data.cliCommands, []);
-    }
-    counts[role] = got.length;
+    assert.deepEqual(got.find(c => c.externalId === entry.externalId), wanted, entry.externalId);
   }
-  return { commands: commands.length, tools: tools.length, ...counts };
+  return { commands: commands.length, tools: tools.length, client: got.length };
 }
 
 const portal = "examples/reference-portal";
@@ -151,7 +133,7 @@ function sample(role: string, args: string[]): Sample {
   return { us, result: doc };
 }
 
-// Use a real cross-profile handoff. Neither command may silently invoke another CLI.
+// The same default installation must prepare and validate the manifest.
 function packageSmoke(dir: string) {
   execFileSync("git", ["init", "-q", dir]);
   execFileSync("git", ["-C", dir, "remote", "add", "origin", "git@github.com:acme/templates.git"]);
@@ -165,10 +147,10 @@ spec:
   steps:
     - {id: log, action: 'debug:log', input: {message: hello}}
 `);
-  const manifest = invoke("packages", ["template", "import", dir]).output;
+  const manifest = invoke("standard", ["template", "import", dir]).output;
   assert.match(manifest, /cron-job/);
   writeFileSync(join(dir, "seikika.yaml"), manifest);
-  assert.equal(JSON.parse(invoke("local", ["validate", "--format", "json", dir]).output).ok, true);
+  assert.equal(JSON.parse(invoke("standard", ["validate", "--format", "json", dir]).output).ok, true);
 }
 
 async function hostSmoke(dir: string) {
@@ -180,7 +162,7 @@ async function hostSmoke(dir: string) {
   const host = "127.0.0.1:" + addr.port;
   listener.close();
   await once(listener, "close");
-  const server = spawn(binaries.server, ["serve", portal, "--fixtures", "--listen", host], {
+  const server = spawn(binaries.standard, ["serve", portal, "--fixtures", "--listen", host], {
     env: { ...env, SEIKIKA_STATE_DIR: dir, SEIKIKA_TELEMETRY: "local",
       SEIKIKA_CONNECTORS: "off", SEIKIKA_OPENFGA_BIN: "/nonexistent" },
     stdio: ["ignore", "ignore", "inherit"],
@@ -205,7 +187,7 @@ async function hostSmoke(dir: string) {
     const msg = JSON.parse(response);
     assert.equal(msg.id, 42);
     assert.deepEqual(msg.result.tools.map((t: {name: string}) => t.name).sort(),
-      inventory("server").filter(e => e.kind === "mcp-tool").map(e => e.data.name).sort());
+      inventory("standard").filter(e => e.kind === "mcp-tool").map(e => e.data.name).sort());
   } finally {
     server.kill("SIGKILL");
     await stopped;
@@ -215,26 +197,36 @@ async function hostSmoke(dir: string) {
 async function smoke() {
   const version = readFileSync("Cargo.toml", "utf8").match(/^\[workspace\.package\]\s+version\s*=\s*"([^"]+)"/m);
   assert.ok(version, "missing workspace version");
-  for (const role of roles) assert.equal(invoke(role, ["--version"]).output.trim(), "seikika " + version[1], role);
+  const labels: Record<string, string> = {
+    standard: "", client: " (remote client)", complete: " (+datafusion)", lite: " (SQL only)",
+  };
+  for (const role of roles) {
+    assert.equal(invoke(role, ["--version"]).output.trim(), "seikika " + version[1] + labels[role], role);
+    assert.equal(invoke(role, ["-V"]).output.trim(), "seikika " + version[1], role);
+  }
+  for (const cmd of ["init", "install", "doctor", "validate", "report", "serve"]) {
+    sample("standard", [cmd, "--help"]);
+    sample("complete", [cmd, "--help"]);
+    assert.equal(invoke("client", [cmd, "--help"], 2).output, "");
+  }
   const df = JSON.parse(invoke("complete", ["sql", "--engine", "datafusion", "--budget", "0", "SELECT 1 AS n"]).output);
   assert.equal(df.engine, "datafusion");
   assert.deepEqual(df.rows, [{ n: 1 }]);
   assert.equal(df.ok, true);
-  for (const role of ["client", "lite", "local", "standard", "complete"]) {
+  for (const role of roles) {
     const engines = JSON.parse(invoke(role, ["sql", "--engines"]).output);
     assert.deepEqual(engines, { sqlite: true, datafusion: role === "complete", process_protocol: 1,
       portal: !["lite", "client"].includes(role) }, role);
     sample(role, ["sql", "--budget", "0", "SELECT 1 AS n"]);
   }
   for (const [role, ...args] of [
-    ["lite", "describe"], ["client", "campaign", "--portal", "."], ["server", "sql", "--engines"],
-    ["packages", "serve", "--help"], ["local", "serve", "--help"], ["local", "install", "--help"],
-    ["local", "contract", "migrate", "--help"], ["client", "sql", "--portal", portal, "SELECT 1"],
+    ["lite", "describe"], ["client", "campaign", "--portal", "."],
+    ["client", "sql", "--portal", portal, "SELECT 1"],
   ]) assert.equal(invoke(role, args, 2).output, "");
   const dir = mkdtempSync(join(tmpdir(), "cli-distributions-"));
   try {
     packageSmoke(join(dir, "templates"));
-    const html = invoke("local", ["report", "--fixtures", portal, "-o", "html"]).output;
+    const html = invoke("standard", ["report", "--fixtures", portal, "-o", "html"]).output;
     assert.ok(/<html/i.test(html) && html.includes("payments-api") && !html.includes("/*REPORT_BODY*/"));
     await hostSmoke(join(dir, "state"));
   } finally {
@@ -322,15 +314,14 @@ function measure(input: ReturnType<typeof inspect>["input"]) {
     }));
   }
   const full = ["standard", "complete"];
-  const local = ["local", ...full];
   trial("version", ["--version"], roles);
-  trial("get", ["get", "--help"], ["client", ...local]);
-  trial("serve", ["serve", "--help"], ["server", ...full]);
-  trial("import", ["template", "import", "--help"], ["packages", ...full]);
-  trial("sql", ["sql", "--budget", "0", "SELECT 1 AS n"], ["lite", "client", ...local]);
-  trial("catalog", ["sql", "--portal", portal, "--budget", "0", "SELECT count(*) AS n FROM catalog.entities"], local);
-  trial("validate", ["validate", "--format", "json", portal], local);
-  trial("report", ["report", "--fixtures", portal, "-o", "json"], local);
+  trial("get", ["get", "--help"], ["client", ...full]);
+  trial("serve", ["serve", "--help"], full);
+  trial("import", ["template", "import", "--help"], full);
+  trial("sql", ["sql", "--budget", "0", "SELECT 1 AS n"], ["lite", "client", ...full]);
+  trial("catalog", ["sql", "--portal", portal, "--budget", "0", "SELECT count(*) AS n FROM catalog.entities"], full);
+  trial("validate", ["validate", "--format", "json", portal], full);
+  trial("report", ["report", "--fixtures", portal, "-o", "json"], full);
   return { input, results, failures };
 }
 

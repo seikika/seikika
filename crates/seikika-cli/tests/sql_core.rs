@@ -1,4 +1,3 @@
-#![cfg(any(feature = "client", not(any(feature = "server", feature = "packages"))))]
 //! Every distribution executes locally. Captures cannot name an executable.
 use serde_json::{Value, json};
 use std::process::Command;
@@ -104,7 +103,7 @@ fn missing_engine_explains_how_to_install_it() {
     assert!(String::from_utf8_lossy(&out.stderr).contains("--features datafusion-engine"));
 }
 
-#[cfg(not(feature = "local"))]
+#[cfg(not(feature = "portal"))]
 #[test]
 fn lightweight_reports_portal_requirement() {
     let out = cli()
@@ -228,7 +227,7 @@ fn capabilities_match_the_build_and_need_no_source() {
         run(&["--engines"]),
         json!({
             "sqlite":true,"datafusion":cfg!(feature="datafusion-engine"),
-            "portal":cfg!(feature="local"),"process_protocol":1
+            "portal":cfg!(feature="portal"),"process_protocol":1
         })
     );
 }
