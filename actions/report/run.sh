@@ -3,7 +3,8 @@
 # and the step outputs, and never fails itself: the action's last step fails on the exit code, so
 # the report is uploaded first. Runnable locally with the same environment variables.
 set -uo pipefail
-source "$(dirname "${BASH_SOURCE[0]}")/../lib/portal.sh"
+action_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P) || exit 2
+source "$action_dir/../lib/portal.sh"
 
 portal=${INPUT_PORTAL:-.seikika}
 baseline=${INPUT_BASELINE:-}
@@ -64,12 +65,11 @@ cat "$out/ratchet.txt" >&2
 # The verdict file is the contract (D96): result, exit code, and each change as data.
 result=$(sed -n 's/^ *"result": "\([a-z-]*\)".*/\1/p' "$verdict" 2>/dev/null | head -1)
 [[ -z "$result" ]] && result=error
-# One annotation per regression, on the run and the pull request (needs jq, as GitHub's runners have),
+# Group identical root causes on the run and PR. Keep the complete verdict artifact,
 # with its root cause: the evidence, how to reproduce it, and for a repository level the scorecard
 # that fell and the change below it (docs/design/root-causes.md).
 if [[ "$result" == regressed || "$result" == incomplete ]] && command -v jq >/dev/null; then
-  jq -r 'def lines: "\(.scorecard) · \(.entity): \(.message)", ((.detail // [])[] | "  " + .), ((.causes // [])[] | lines | "  " + .);
-    .regressions[] | "::error title=Ratchet: \(.scorecard)::" + ([lines] | join("\n") | gsub("%"; "%25") | gsub("\n"; "%0A"))' "$verdict"
+  jq -r -f "$action_dir/annotations.jq" "$verdict" || echo "::warning::See the full ratchet verdict for details."
 fi
 
 {

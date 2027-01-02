@@ -23,6 +23,7 @@ def options(sub):
     p.add_argument('--phase', choices=['change', 'sample', 'audit', 'release', 'incident'], required=True)
     p.add_argument('--base', help='previous revision, e.g. last shipped tag for release')
     p.add_argument('--history', type=Path)
+    p.add_argument('--summary', type=Path, help='write an advisory tracker handoff in Markdown')
     p.add_argument('--day', type=date.fromisoformat, default=datetime.now(timezone.utc).date())
     p.add_argument('--carry', type=Path, help='previous sample plan, for outstanding work only')
     p.add_argument('--agent-minutes', type=int, default=30)
@@ -179,6 +180,43 @@ def plan(pages, revision, changed, phase, day, minutes, incidents, case=None, *,
                 unmapped=sorted(unmapped), inspections=rows)
 
 
+def handoff(result):
+    """A copyable view of outstanding judgments. Keep the JSON as the complete record."""
+    rows = result['inspections']
+    work = [r for r in rows if r['work'] != 'verified' and
+            (r['role'] != 'sensor' or r['status'] == 'fail' or r['required'])]
+    counts = Counter(r['work'] for r in rows)
+    lines = [
+        '## Inspection handoff', '',
+        f"Revision `{result['revision']}` · {result['phase']} · {result['day']}", '',
+        f"{len(rows)} in scope · {result['outside']} outside · {len(result['unmapped'])} unmapped paths",
+        f"{counts['verified']} verified · {counts['measure']} to measure · {counts['deferred']} deferred",
+        f"{len(result['holds'])} holds · {len(work) - counts['deferred']} active owner actions", '',
+        'Estimated effort and remaining budget in minutes', '',
+        *[f"- {role} · {demand} needed · {result['remaining'][role]} remaining"
+          for role, demand in result['demandMinutes'].items()], '',
+        'Unknown evidence needs investigation. This plan grants no approval.',
+        'Keep assignments in the tracker. Record the reviewer, evidence, disposition and superseded decision there.',
+        'See the accompanying JSON for all subjects, holds, excluded evidence and estimated effort.', '',
+    ]
+    if 'unmapped-scope' in result['holds']:
+        lines.extend(['**Release hold · unmapped-scope**. Maintainers must assign the unclassified paths '
+                      'in the JSON report to a scope owner before release.', ''])
+    # Code spans prevent owner names, incident IDs and titles from becoming markup.
+    def inert(value):
+        return '`' + ' '.join(value.replace('`', "'").split()) + '`'
+    for r in work:
+        case = r['slug'] + ('/' + result['case'] if result['case'] else '')
+        lines.extend([
+            f"- {inert(r['owner'])} · {inert(case)} · {r['work']} ({r['status']})"
+            + (' · required' if r['required'] else ''),
+            f"  - {inert(r['title'])} · due since {r['dueSince']}",
+            f"  - {inert(r['clause'])} · edition {inert(r['edition'])}",
+            f"  - Evidence {inert(r['evidence'])} · {len(r['paths'])} affected paths",
+        ])
+    return '\n'.join(lines) + '\n'
+
+
 def run(root, pages, args):
     def git(*arguments):
         return subprocess.check_output(['git', *arguments], cwd=root)
@@ -193,5 +231,7 @@ def run(root, pages, args):
                   previous=REF['read_json'](args.carry.read_bytes()) if args.carry else None)
     if args.base:
         result['base'] = base
+    if args.summary:
+        args.summary.write_text(handoff(result), encoding='utf-8')
     print(json.dumps(result, indent=2))
     return int(args.enforce and bool(result['holds']))

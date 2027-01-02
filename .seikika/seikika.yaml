@@ -505,6 +505,15 @@ languages:
           review: {checklists: [.opencodereview/rules/maintained-languages.md]}
     jq:
       dialects:
+        report-annotations:
+          paths: [actions/report/annotations.jq]
+          tools:
+            - tool: report-annotation-test
+              role: tests
+              mode: repository
+              source: standards:language-checks
+          standards: {viaLanguage: [maintainer-language-checks]}
+          review: {checklists: [.opencodereview/rules/maintained-languages.md]}
         fleet-coverage:
           paths:
             - experiments/gitlab-fleet-ci/coverage/native.jq

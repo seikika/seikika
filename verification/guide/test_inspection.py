@@ -5,7 +5,7 @@ from hashlib import sha256
 import unittest
 
 from catalog import HERE, catalog
-from inspection import CRITICAL, lane, plan, rotation
+from inspection import CRITICAL, handoff, lane, plan, rotation
 
 TODAY = date(2026, 12, 14)
 REV = 'd' * 40
@@ -19,6 +19,19 @@ class Inspection(unittest.TestCase):
     def schedule(self, phase='release', paths=('verification/core/src/lib.rs',), **kwargs):
         return plan(self.pages, REV, paths, phase, TODAY,
                     kwargs.get('minutes', {'agent': 0, 'human': 0}), kwargs.get('incidents', []), kwargs.get('case'))
+
+    def test_handoff_keeps_deferred_judgments_and_holds(self):
+        result = self.schedule(paths=('verification/core/src/lib.rs', 'unmapped-file'))
+        text = handoff(result)
+        self.assertIn(f"{len(result['holds'])} holds", text)
+        self.assertIn('deferred (unknown)', text)
+        for r in result['inspections']:
+            if r['required'] and r['status'] != 'pass':
+                self.assertIn(r['slug'], text)
+                self.assertIn(r['edition'], text)
+        self.assertIn('unmapped paths', text)
+        self.assertIn('unmapped-scope', text)
+        self.assertIn('remaining budget', text)
 
     def test_roles_and_rotation(self):
         first = self.schedule('sample', (), minutes={'agent': 5, 'human': 20})

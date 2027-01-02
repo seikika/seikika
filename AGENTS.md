@@ -101,7 +101,13 @@ MCP, CLI, data model, properties) and test against
 [examples/reference-portal](./examples/reference-portal/README.md): your pipeline must reproduce its
 `expected/` outputs byte for byte, and its acceptance scenarios define "done".
 
-**Everyday local work.** Run `mise run seikika:check` to validate the portal and run fixture
+**Everyday local work.** Start with `mise run focus` from the checkout root. It reads the
+committed policy, includes staged, unstaged and untracked paths, and writes a review plan to
+`target/focus/`. Run the affected native tests and keep the failing example. Use the
+[review guide](docs/design/pr-assessments.md) for fallback checks and evidence.
+Leave routine assignments to the team tracker. Record a cited decision when judgment is needed.
+
+**Portal work.** Run `mise run seikika:check` to validate the portal and run fixture
 tests. It installs the pinned release under `target/local` on first use. Without mise, run
 `python3 scripts/local.py setup` once per checkout, then use
 `python3 scripts/local.py` to validate the portal and run its fixture tests. Pass CLI arguments such as

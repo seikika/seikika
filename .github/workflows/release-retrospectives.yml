@@ -64,13 +64,16 @@ jobs:
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] same checkout
       - name: Plan weekly sampling and independent monthly audit
         run: |
-          mise run assessments:inspect -- --phase sample > "$RUNNER_TEMP/sample.json"
-          mise run assessments:inspect -- --phase audit > "$RUNNER_TEMP/audit.json"
-          jq '{phase, revision, day, counts, holds, demandMinutes, remaining, reviews: [.inspections[] | select(.role != "sensor") | {slug, owner, work}]}' "$RUNNER_TEMP/sample.json" "$RUNNER_TEMP/audit.json" >> "$GITHUB_STEP_SUMMARY"
+          for phase in sample audit; do
+            mise run assessments:inspect -- --phase "$phase" --summary "$RUNNER_TEMP/$phase.md" > "$RUNNER_TEMP/$phase.json"
+            cat "$RUNNER_TEMP/$phase.md" >> "$GITHUB_STEP_SUMMARY"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: surveillance
           path: |
             ${{ runner.temp }}/sample.json
             ${{ runner.temp }}/audit.json
+            ${{ runner.temp }}/sample.md
+            ${{ runner.temp }}/audit.md
           if-no-files-found: error

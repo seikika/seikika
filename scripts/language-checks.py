@@ -75,6 +75,18 @@ def perl(path):
     return [f"{path}: {diagnostic(result)}"] if result.returncode else []
 
 
+def jq_checks(paths):
+    annotation = "actions/report/annotations.jq"
+    findings = fleet(set(paths) - {annotation})
+    if annotation not in paths:
+        return findings + [f"{annotation}: report annotation filter missing"]
+    case = "AssessmentTests.test_grouping_preserves_consequences_and_distinct_causes"
+    result = run(sys.executable, "-B", "scripts/test-assessment-pr.py", case)
+    if result.returncode:
+        findings.append(f"{annotation}: {diagnostic(result)}")
+    return findings
+
+
 def fleet(paths):
     if set(paths) != FLEET_FILTERS:
         return ["Update the fleet replay and its two input filters together"]
@@ -135,7 +147,7 @@ def main():
     paths_by_language = inventory()
     clean = True
     for language, paths in sorted(paths_by_language.items()):
-        findings = fleet(paths) if language == "jq" else [
+        findings = jq_checks(paths) if language == "jq" else [
             finding for path in paths for finding in FILE_CHECKS[language](path)
         ]
         clean &= not findings

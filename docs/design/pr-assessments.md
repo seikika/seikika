@@ -4,6 +4,81 @@
 
 This is about the box. Seikika for Seikika determines which checks and review questions apply to a pull request, saves the evidence, and gives an optional judge a bounded packet. The ordinary CI ratchet remains the merge check. An advisory finding or a high-risk review obligation can be taken to the owner through the existing GitHub review process.
 
+## Start with the change
+
+Run `mise run focus` at the repository root. Read `target/focus/report.md` and keep
+`target/focus/report.json` with the plan. The local plan includes staged edits, unstaged edits
+and untracked files visible to Git. A staged edit still matters if the working copy reverses it.
+Generated and ignored files can escape this view. The plan identifies paths and reads the policy
+and decision guards from HEAD. It cannot attest to file contents or confer test credit.
+
+Run the suggested native checks on your edits. Keep the smallest example that fails before the
+repair and passes afterwards, plus an unchanged control. An unmapped path, shared policy change,
+changed dependency or uncertain downstream impact needs broader checks and owner review. The
+guard list covers exact files and directories. Inspect callers and remote consumers separately.
+A newly introduced guard becomes trusted when it reaches the base branch.
+
+### Give work to the right owner
+
+The existing inspection planner produces the same work list for people and machines.
+For a committed change, run the following commands from the repository root.
+
+```sh
+mkdir -p target/focus
+mise run assessments:inspect -- --phase change --base origin/main \
+  --summary target/focus/inspection.md > target/focus/inspection.json
+```
+
+CI saves both files. Scheduled sampling and auditing use this view too. A hold can be deferred
+and still block an explicit policy. Estimated minutes describe the budget, not time actually spent.
+Use the clause slug and subject as a tracker key. Carry the incident ID when present. Append each
+revision and receipt separately. Give assignment and reminders to the tracker. For each judgment
+copy the following fields into the review or existing decision record.
+
+| Field | What to retain |
+| --- | --- |
+| Scope | Case, owner, affected consumers, dependencies, revision and exclusions |
+| Requirement | Clause ID, edition, evidence contract, applicable profile and explicit exception |
+| Observation | Date, evaluator and version, actual and expected result, source or native log, control |
+| Disposition | Prior verdict, current applicability, invalidation reason, decision, reviewer, dissent and predecessor |
+| Follow-up | Next action, owner, due date and revisit condition |
+
+Link the existing assessment when acceptance or dispute affects a gate. Preserve rejections
+and withdrawals. Use the [assessment schema](../../crates/seikika-model/schema/assessment.schema.json)
+for formal judgments. Preserve the original test output, JUnit XML or SARIF where available.
+No new approval format is required. These records do not automatically update the portal.
+
+| Trigger | Evidence worth collecting |
+| --- | --- |
+| Public API or dependency boundary | Decision record with alternatives, consequences and affected users |
+| Changed user journey | Audience, task, completion, errors and confusion, distinguishing human sessions from agent walkthroughs |
+| Changed agent guidance | Same task with and without guidance, constraints, outcomes and tool traces |
+| Changed obligation or criterion | Failing example, passing repair, independent ratings and unresolved disagreements |
+| Study change | Protocol, comparator, sample, independence, measures, raw results and limits. Mark calibration separately from an independent run |
+| Release or incident | Link one release record with attempts, interventions, previous follow-up, next action and owner |
+
+Ordinary PRs keep the benchmark portal and transfer smoke checks. Calibration and study
+summary regeneration run on relevant changes, the release branch, the merge queue and main.
+Existing release freshness, high-risk and explicitly requested review checks still apply.
+
+### Compare evidence
+
+```sh
+mise run evidence:review -- --current current.json --previous previous.json --out target/change
+mise run evidence:review -- --current current.json --baseline .seikika/results.json --out target/reconcile
+```
+
+Use two native Seikika reports from comparable runs to see transitions. Keep input reports and the
+native CI verdict. Compare identical policies and inventories before attributing a change to code.
+A passing rule that now fails is separate from an already failing rule with new evidence.
+A missing, skipped, waived or unknown result cannot prove a fix. The report recognizes explicit
+stale-review messages for presentation only. Recheck the associated policy and any open finding.
+
+Scheduled and release Pages builds compare explicitly recorded subject levels with the web report
+and attach run context separately. A compact baseline omits some subjects. This comparison
+cannot establish full coverage or incremental equivalence. The native ratchet retains authority.
+Repository effects remain visible even when the action groups identical diagnostic leaves.
+
 ## Plan and check
 
 The planner reads [the policy](../../.seikika/assessment-pr.json) at the base ref and diffs the merge base against the requested head. Both paths of a rename, deleted paths, and shared dependency files can trigger a check. An unmapped path or a base without the policy gives `scope_unknown` and names who can triage it. Changes to the policy in a PR take effect on later PRs once the trusted base contains the new version.

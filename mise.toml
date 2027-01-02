@@ -1018,6 +1018,20 @@ description = "Inspect changed review inputs against a complete assessment queue
 run = "python3 -B scripts/retrospectives/freshness.py"
 tags = ["seikika:maintainer:test"]
 
+[tasks.focus]
+description = "Plan checks for local edits without a portal build or review assignment"
+run = """
+mkdir -p target/focus
+python3 -B scripts/assessment-pr.py plan --working --base HEAD --out target/focus/plan.json
+mise run evidence:review -- --plan target/focus/plan.json --out target/focus
+"""
+tags = ["seikika:maintainer:design-review"]
+
+[tasks."evidence:review"]
+description = "Summarize a plan or compare native reports in Markdown and JSON"
+run = "cargo run --quiet --locked --manifest-path verification/Cargo.toml --example maintainer --"
+tags = ["seikika:maintainer:design-review"]
+
 [tasks."assessments:plan"]
 description = "Plan the assessments a pull request needs (pass --base SHA --out FILE)"
 run = "python3 scripts/assessment-pr.py plan"
