@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+## 0.23.0
+
+[Install the CLI and matching connectors](https://seikika.com/start/install/).
+
+### Minor Changes
+
+- Keep your existing Seikika installation for the quickstart, local checks and hosting. Agents that only need remote commands, SQL and the stdio MCP bridge can build a smaller client with `--no-default-features --features client`. Use `seikika --version` to identify the client and `seikika sql --engines` to check for DataFusion.
+- `seikika.lock` pins packages in a new format
+  
+  - A package pin now starts with `v2:sha256:` and covers each file's name and content separately. The old format let someone who serves a package, such as a mirror, rearrange its files without changing the pin.
+  - **Renew your pins:** upgrade the CLI everywhere, run `seikika install` once without `--frozen`, and commit `seikika.lock`. Old pins still work and print a warning. A later release will refuse them with `--frozen`.
+  - `seikika doctor` lists packages that still have an old pin.
+  - A package that holds symbolic links, or file names that some systems cannot store, can no longer be pinned.
+  - Git no longer converts line endings in a package. If you pinned one on Windows and `install` now reports a mismatch, delete its entry from `seikika.lock` and its cache directory, and install again.
+  - A `seikika.lock` in a format that this version does not know is an error.
+- The portal and offline reports share one compiled client in standard builds. The Astro report loads its theme once. Mermaid remains embedded by default. Portal builders can set `SEIKIKA_MERMAID` to `mirror` or `jsdelivr` during `pnpm build` to serve the pinned diagram library separately.
+- The standard CLI now runs SQL with bundled SQLite. For 0.22 DataFusion behavior, build with `--features datafusion-engine` and select `--engine datafusion`. Run `seikika sql --engines` to inspect the installation. The lightweight build runs queries and replay without the portal. Trusted executable adapters can evaluate physical tables with `--engine process`.
+  
+  Run a SQL standard from a YAML file with `seikika sql --checks FILE`. Declare the expected subjects separately from the rules, inspect their source requirements with `--explain` and replay all decisions from a single private capture. External sources now reject more explicit failure and pagination signals.
+  
+  The DX fitting now verifies the database certificate and hostname by default. If your connection URL omits `sslmode`, use the hostname on the certificate and set `sslrootcert` to your private CA file when needed. Explicit TLS modes still take precedence.
+
+### Patch Changes
+
+- Coding agents such as Claude Code can connect to a portal that sets no title or no agent instructions, which includes one that `seikika init` just created.
+- On the Backstage surface, entities whose IDs lead to the same Backstage reference, such as `component:acme/pay+api` and `component:acme/pay-api`, each get a reference with their own ending. The reference without an ending then answers `404`. So adding an entity with a similar ID can end a reference that a client has stored, and nothing reports it yet. Before, the first ID in alphabetical order had it. With `deployment`, a reference that several entities claim as theirs in that Backstage names none of them either. If you store references to such entities, look them up once after the upgrade. Every other reference stays the same.
+- A kind follows the permission model's type of the same name, such as `component` for `Component`. When an item of that kind gets an ID with another prefix, such as `cmp:web`, the portal hides the item. Administrators read which IDs to correct under **Operations**, and may still see such an ID in a field of another item. A mapping can choose another type that the model restricts by writing its prefix, such as `'api:' + record.name`. A prefix that comes from a record or an alias table doesn't count as chosen.
+- The server runs a federated child's actions in its own clone, fetched from the URL in `federation.children`. A child without a Git URL runs in place only inside the portal's directory or a directory that the manifest gives the federation connector. Any other connector that asks for a directory under `federation` or `run-clones` in the state directory does not start, and its status says why. If you keep local child portals elsewhere, add their directory to the federation connector's configuration or list them by Git URL.
+
 ## 0.22.0
 
 [Install the CLI and matching connectors](https://seikika.com/start/install/).
