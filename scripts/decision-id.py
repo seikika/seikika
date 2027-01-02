@@ -54,18 +54,6 @@ def new_id(timestamp_ms: int | None = None) -> str:
     return "D" + encode(ms, secrets.token_bytes(10))
 
 
-def backfill_id(unix_seconds: int, offset: int) -> str:
-    """A reproducible id for a decision introduced at ``unix_seconds``.
-
-    ``offset`` is the decision's place among those introduced in that same
-    second (0 keeps it inside the second; 999 still does). The random part is
-    zero, so the id is a pure function of that millisecond.
-    """
-    if not 0 <= offset < 1000:
-        raise ValueError(f"offset must be 0..999, got {offset}")
-    return "D" + encode(unix_seconds * 1000 + offset, bytes(10))
-
-
 def self_test() -> None:
     got = encode(VECTOR_MS, bytes(10))
     if got != VECTOR:
@@ -73,10 +61,9 @@ def self_test() -> None:
     ms, rand = decode(VECTOR)
     if ms != VECTOR_MS or rand != bytes(10):
         raise SystemExit(f"decode mismatch: {ms} {rand.hex()}")
-    earlier = backfill_id(1_700_000_000, 0)
-    later = backfill_id(1_700_000_000, 1)
-    if not (earlier < later and earlier.endswith("0" * 16)):
-        raise SystemExit(f"backfill order failed: {earlier} {later}")
+    # D1 was backfilled with the original commit timestamp and zero entropy.
+    if decode("01M7TCJ31R0000000000000000") != (1_795_108_179_000, bytes(10)):
+        raise SystemExit("legacy decision id mismatch")
     minted = new_id()
     body = minted[1:]
     if not (

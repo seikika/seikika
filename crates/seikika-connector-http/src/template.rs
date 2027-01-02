@@ -7,6 +7,7 @@
 
 use crate::config::cel;
 use crate::scope::Scope;
+use seikika_connect::encode_component as encode;
 use seikika_expr::Expr;
 use serde_json::Value;
 
@@ -105,18 +106,6 @@ fn plain(value: &Value) -> Result<Option<String>, String> {
         Value::Number(_) | Value::Bool(_) => Ok(Some(value.to_string())),
         _ => Err("a request can hold text, numbers and booleans only".into()),
     }
-}
-
-fn encode(value: &str) -> String {
-    let mut out = String::new();
-    for b in value.bytes() {
-        if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
-            out.push(b as char);
-        } else {
-            out.push_str(&format!("%{b:02X}"));
-        }
-    }
-    out
 }
 
 #[cfg(test)]

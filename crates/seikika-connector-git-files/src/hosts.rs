@@ -27,6 +27,7 @@ use cache::{Cache, Kept};
 use futures_util::{StreamExt as _, TryStreamExt as _};
 use globset::GlobMatcher;
 use http::Http;
+pub use seikika_connect::encode_git_segment as encode;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -161,16 +162,6 @@ fn server(url: &str) -> Result<String, String> {
         return Err("`url` must be the address of the server alone".into());
     }
     Ok(url.trim_end_matches('/').to_owned())
-}
-
-/// A name or path as one URL segment, and in ids: `payments/api` is `payments%2Fapi`.
-pub fn encode(name: &str) -> String {
-    name.bytes()
-        .map(|b| match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' => (b as char).to_string(),
-            _ => format!("%{b:02X}"),
-        })
-        .collect()
 }
 
 /// A path whose slashes stay.

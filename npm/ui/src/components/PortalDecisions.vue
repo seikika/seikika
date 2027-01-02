@@ -6,7 +6,7 @@
  * @task resolve-exception
  * @alternative rule - The rule explains the requirement and its evidence.
  */
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { usePortalApi, usePortalRequest } from "../requests";
 import PortalStatus from "./PortalStatus.vue";
 
@@ -14,6 +14,7 @@ interface Binding {
   id: string;
   scope: string;
   standard: string;
+  scorecard: string;
   rule: string;
   issuer: string;
   revision: string;
@@ -39,11 +40,14 @@ interface Case {
 
 const formatTime = (seconds: number) => new Date(seconds * 1000).toLocaleString();
 
-const props = defineProps<{ scope?: string; rule?: string }>();
+const props = defineProps<{ decisions: ReturnType<typeof usePortalRequest>; scope?: string; scorecard?: string; rule?: string }>();
 const api = usePortalApi();
-const { result, reload } = usePortalRequest(() => "/v1/rebellion");
+const { result, reload } = props.decisions;
+onMounted(() => { if (result.value && !props.decisions.loading.value) reload(); });
 const assignments = computed(() => (result.value?.body?.assignments as Assignment[] ?? [])
-  .filter(a => (!props.scope || props.scope === a.binding.scope) && (!props.rule || props.rule === a.binding.rule)));
+  .filter(a => (!props.scope || props.scope === a.binding.scope)
+    && (!props.rule || props.rule === a.binding.rule)
+    && (!props.scorecard || (props.scorecard === a.binding.scorecard && a.actions.includes("challenge")))));
 const selectedId = ref("");
 watch(assignments, values => {
   if (!values.some(a => a.binding.id === selectedId.value)) selectedId.value = values[0]?.binding.id ?? "";

@@ -599,6 +599,20 @@ class Merge(unittest.TestCase):
 
 
 class Environment(unittest.TestCase):
+    def test_only_a_round_overrides_the_callers_build_settings(self):
+        settings = {"CI": "false", "CARGO_INCREMENTAL": "1", "CARGO_PROFILE_DEV_DEBUG": "2",
+                    "CARGO_TARGET_DIR": "custom-target"}
+        with mock.patch.dict(os.environ, settings):
+            local = ci.environment(interactive=True)
+            job = ci.environment()
+        self.assertEqual({key: local[key] for key in settings}, settings)
+        self.assertEqual(local["MISE_TRUSTED_CONFIG_PATHS"], str(ci.ROOT))
+        self.assertEqual(job["MISE_TRUSTED_CONFIG_PATHS"], str(ci.TREE))
+        self.assertEqual(job["CI"], "true")
+        self.assertEqual(job["CARGO_INCREMENTAL"], "0")
+        self.assertEqual(job["CARGO_PROFILE_DEV_DEBUG"], "0")
+        self.assertNotIn("CARGO_TARGET_DIR", job)
+
     def test_env_prints_what_exec_sets_and_a_shell_can_read_it(self):
         with tempfile.TemporaryDirectory() as tmp:
             tools = Path(tmp) / "it's here"

@@ -1418,6 +1418,18 @@ impl Checker {
         );
 
         for (ci, c) in m.connectors.iter().enumerate() {
+            for (record, interval) in &c.freshness {
+                if crate::manifest::parse_duration(interval).is_none() {
+                    self.push(
+                        "connector.freshness",
+                        format!("/connectors/{ci}/freshness/{}", pointer_key(record)),
+                        format!(
+                            "connector {}: invalid or overflowing freshness interval {interval}",
+                            c.name
+                        ),
+                    );
+                }
+            }
             for rec in c.refresh.keys().chain(c.freshness.keys()) {
                 if !c.records.contains(rec) {
                     self.push(

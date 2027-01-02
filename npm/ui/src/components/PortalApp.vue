@@ -88,6 +88,16 @@ watch(() => Boolean(report.value) && !guest.value, (signedIn) => { if (signedIn)
 /** Only administrators may open operations, so nobody else is offered it. */
 const operates = ref(false);
 const rated = computed(() => Object.keys(report.value?.scorecards ?? {}).length > 0);
+const decisions = usePortalRequest(() => report.value && !guest.value ? "/v1/rebellion" : null, {
+  scope: () => report.value?.viewer,
+});
+const assignments = computed(() => decisions.result.value?.status === 200
+  ? decisions.result.value.body.assignments ?? [] : []);
+function challengeLink(scorecard?: string, rule?: string) {
+  if (!scorecard || !rule || !assignments.value.some(({ binding, actions }) =>
+    binding.scorecard === scorecard && binding.rule === rule && actions.includes("challenge"))) return;
+  return "#standard-decisions?" + new URLSearchParams({ card: scorecard, rule });
+}
 /** Nobody is signed out or a guest until the first answer says so: the frame does not wait for it. */
 const working = computed(() => report.value ? !guest.value : result.value === null);
 const tabs = computed<HostTab[] | undefined>(() => {
@@ -101,7 +111,7 @@ const tabs = computed<HostTab[] | undefined>(() => {
   if (!data) return out;
   if (hasRadar(data)) out.push({ id: "tech-radar", label: "Tech radar", group: "portal" });
   if (hasGitHubActions(data)) out.push({ id: "github-actions", label: "GitHub Actions", group: "standards" });
-  if (rated.value) out.push({ id: "standard-decisions", label: "Standard decisions", group: "standards" });
+  if (assignments.value.length) out.push({ id: "standard-decisions", label: "Standard decisions", group: "standards" });
   if (operates.value) out.push({ id: "operations", label: "Operations", group: "admin" });
   return out;
 });
@@ -125,6 +135,7 @@ function update() {
   if (updating.value) return;
   giveBack = holdFocus();
   updating.value = true;
+  decisions.reload();
   reload();
 }
 /** Whether the server has a newer catalog, and how much of it is still to come. */
@@ -221,7 +232,7 @@ onUnmounted(() => {
     <template #tools="{ route, data }">
       <nav class="portal-tools" :class="{ 'portal-tools-pending': !result }" aria-label="Live portal">
         <PortalSearch v-if="report || !result" v-model="query" :data="data" :guest="guest" />
-        <a v-if="!guest && route.mode === 'rule'" :href="'#standard-decisions?rule=' + encodeURIComponent(route.rule ?? '')">Challenge standard</a>
+        <a v-if="route.mode === 'rule' && challengeLink(route.scorecard, route.rule)" :href="challengeLink(route.scorecard, route.rule)">Challenge standard</a>
         <a v-if="guest && hasGitHubActions(data)" href="#github-actions?scope=" :aria-current="route.mode === 'github-actions' ? 'page' : undefined">GitHub Actions</a>
         <a v-if="hasPublicScorecards" href="#scorecards">Public scorecards</a>
         <a v-if="guest" href="/ops">Operations</a>
@@ -246,7 +257,8 @@ onUnmounted(() => {
       <PortalStatus v-else :result="result" loading="" @retry="reload" />
     </template>
     <template #extra-view="{ route, data, scope }">
-      <PortalDecisions v-if="route.mode === 'standard-decisions' && !guest" :scope="route.query?.entity" :rule="route.query?.rule" />
+      <PortalDecisions v-if="route.mode === 'standard-decisions' && !guest" :decisions="decisions"
+        :scope="route.query?.entity" :scorecard="route.query?.card" :rule="route.query?.rule" />
       <PortalDocs v-else-if="route.mode === 'docs' && !guest" :entity="route.query?.entity ?? ''" :data="data" :page="route.query?.page ?? ''"
         :focus="route.query?.focus ?? ''" :reading="reading" :snapshot="data.snapshot" />
       <PortalRadar v-else-if="route.mode === 'tech-radar' && !guest" :snapshot="data.snapshot" />

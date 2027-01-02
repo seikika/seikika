@@ -13,6 +13,7 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use seikika_connect::Request;
 use seikika_connect::stdio::FrameReader;
+use seikika_model::manifest::parse_duration;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::io;
@@ -487,18 +488,6 @@ fn join_reads(c: &seikika_model::manifest::Connector, due: Vec<Request>) -> Vec<
         }
     }
     joined.into_iter().map(|(_, request)| request).collect()
-}
-
-fn parse_duration(s: &str) -> Option<Duration> {
-    let (n, unit) = s.split_at(s.len().checked_sub(1)?);
-    let n: u64 = n.parse().ok()?;
-    Some(Duration::from_secs(match unit {
-        "s" => n,
-        "m" => n * 60,
-        "h" => n * 3600,
-        "d" => n * 86_400,
-        _ => return None,
-    }))
 }
 
 /// How old records of `kind` may get before they are read again, if `c` says so.

@@ -28,6 +28,7 @@
 //! Endpoints: `GET /groups/:id`, `/groups/:id/descendant_groups`, `/groups/:id/members`,
 //! `/groups/:id/projects?include_subgroups=true`, `/projects/:id` (`doc/api` of GitLab 19.6).
 
+use seikika_connect::encode_git_segment as encode;
 use seikika_connect::sdk::{Out, Source, run_stdio};
 use seikika_templates::{
     GENERATED, Host as _, Places, Runner, SoftwareTemplate, TEMPLATE, gitlab, template_id,
@@ -69,16 +70,6 @@ fn templates(config: &Value) -> Result<BTreeMap<String, SoftwareTemplate>, Strin
             .collect(),
         _ => Err("templates must map an action name to a template".into()),
     }
-}
-
-/// A path in one URL segment: `acme/platform` is `acme%2Fplatform`.
-fn encode(path: &str) -> String {
-    path.bytes()
-        .map(|b| match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' => (b as char).to_string(),
-            _ => format!("%{b:02X}"),
-        })
-        .collect()
 }
 
 fn is_commit_sha(value: &str) -> bool {

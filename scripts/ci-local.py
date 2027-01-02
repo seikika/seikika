@@ -700,21 +700,22 @@ def released_cli():
     return folder / name / "seikika"
 
 
-def environment():
+def environment(*, interactive=False):
     """The caller's environment plus what the setup actions give a job on GitHub."""
     env = dict(os.environ)
     tools = [TOOLS / "python/bin", TOOLS / "node/bin", TOOLS]
     env["PATH"] = ":".join([*map(str, tools), env["PATH"]])
     env |= {
-        "CI": "true", "MISE_OFFLINE": "1", "MISE_TASK_RUN_AUTO_INSTALL": "false",
-        "MISE_TRUSTED_CONFIG_PATHS": str(TREE), "MISE_CEILING_PATHS": str(HOME),
+        "MISE_OFFLINE": "1", "MISE_TASK_RUN_AUTO_INSTALL": "false",
         "ASTRO_TELEMETRY_DISABLED": "1", "SEIKIKA_ASSESSMENT_SECONDS": "900",
-        # Incremental sessions of a round are never used again, and they fill the disk.
-        "CARGO_INCREMENTAL": "0",
-        # Line tables take most of target/, and only the line numbers of a backtrace need them.
-        "CARGO_PROFILE_DEV_DEBUG": "0",
     }
-    env.pop("CARGO_TARGET_DIR", None)
+    checkout = ROOT if interactive else TREE
+    env["MISE_TRUSTED_CONFIG_PATHS"] = str(checkout)
+    env["MISE_CEILING_PATHS"] = str(checkout.parent)
+    if not interactive:
+        # A round uses a clean target and never reuses incremental build output.
+        env.update(CI="true", CARGO_INCREMENTAL="0", CARGO_PROFILE_DEV_DEBUG="0")
+        env.pop("CARGO_TARGET_DIR", None)
     if CHROMIUM.exists():
         # The service catalog's acceptance script reads the second name.
         for name in ("PLAYWRIGHT_CHROMIUM_EXECUTABLE", "SEIKIKA_CHROMIUM"):
@@ -1284,17 +1285,11 @@ def run_command(args):
     if free < FREE_GB / 2:
         print(f"ci-local: {free:.0f} GB free; python3 scripts/clean-target.py frees old build output",
               file=sys.stderr)
-    env = environment() | {
-        "MISE_TRUSTED_CONFIG_PATHS": str(ROOT), "MISE_CEILING_PATHS": str(ROOT.parent),
+    env = environment(interactive=True) | {
         "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY": str(TOOLS),
         "SEIKIKA_OPENFGA_BIN": str(TOOLS / "openfga"), "SEIKIKA_REQUIRE_OPENFGA": "1",
     }
     env["PATH"] = f"{ROOT / 'target/debug'}:{env['PATH']}"
-    # These belong to a round. Here the caller's own choice stands.
-    for name in ("CI", "CARGO_INCREMENTAL", "CARGO_PROFILE_DEV_DEBUG", "CARGO_TARGET_DIR"):
-        env.pop(name, None)
-        if name in os.environ:
-            env[name] = os.environ[name]
     if args.print_env:
         print("\n".join(f"export {name}={shlex.quote(value)}" for name, value in sorted(env.items())
                         if os.environ.get(name) != value))
