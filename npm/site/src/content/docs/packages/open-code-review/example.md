@@ -12,7 +12,7 @@ The test portal replays results from Open Code Review (OCR) and tokei for a repo
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
+[Install Seikika 0.23.0](/start/versions/#build-a-tagged-example) and check out the [v0.23.0 source](https://github.com/seikika/seikika/tree/v0.23.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/open-code-review/tests
@@ -40,4 +40,4 @@ Compare the other languages in the same fixture:
 
 Then open `review-rule:go`. It stops at **effective** because it replaces OCR's checklist, never says what not to comment on, has no CODEOWNERS entry and was written by hand. Set `merge_system_rule: true` on the entry, compile the checklist from your Go standards and add a CODEOWNERS line.
 
-[Package overview](/packages/open-code-review/) · [Parameter reference](/packages/open-code-review/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.22.0/packages/open-code-review/tests)
+[Package overview](/packages/open-code-review/) · [Parameter reference](/packages/open-code-review/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.23.0/packages/open-code-review/tests)

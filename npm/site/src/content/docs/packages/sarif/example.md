@@ -10,7 +10,7 @@ Ruff’s report includes a finding the team has already suppressed. Find the one
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
+[Install Seikika 0.23.0](/start/versions/#build-a-tagged-example) and check out the [v0.23.0 source](https://github.com/seikika/seikika/tree/v0.23.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/sarif/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `py-lint:app/messy.py` in the ca
 
 Remove the unused import and rerun Ruff with the same scope. Review the suppression policy separately if the team intends to count suppressed results.
 
-[Package overview](/packages/sarif/) · [Parameter reference](/packages/sarif/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.22.0/packages/sarif/tests)
+[Package overview](/packages/sarif/) · [Parameter reference](/packages/sarif/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.23.0/packages/sarif/tests)

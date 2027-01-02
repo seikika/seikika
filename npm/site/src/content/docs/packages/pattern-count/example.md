@@ -10,7 +10,7 @@ Your team introduced a helper for database access. Find the callers that still u
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
+[Install Seikika 0.23.0](/start/versions/#build-a-tagged-example) and check out the [v0.23.0 source](https://github.com/seikika/seikika/tree/v0.23.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/pattern-count/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `person-orm:app/api/team.py` in 
 
 Inspect those two calls, move them behind the routed helper, then rerun the check to see the count fall.
 
-[Package overview](/packages/pattern-count/) · [Parameter reference](/packages/pattern-count/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.22.0/packages/pattern-count/tests)
+[Package overview](/packages/pattern-count/) · [Parameter reference](/packages/pattern-count/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.23.0/packages/pattern-count/tests)

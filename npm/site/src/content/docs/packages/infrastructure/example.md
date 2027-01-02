@@ -10,7 +10,7 @@ Your team requires silver before it promotes a stack. Check the release controls
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
+[Install Seikika 0.23.0](/start/versions/#build-a-tagged-example) and check out the [v0.23.0 source](https://github.com/seikika/seikika/tree/v0.23.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/infrastructure/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `stack:partial` in the catalog. 
 
 Run the native preview for the enrolled target and revision, record the receipt, and review the promotion again.
 
-[Package overview](/packages/infrastructure/) · [Parameter reference](/packages/infrastructure/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.22.0/packages/infrastructure/tests)
+[Package overview](/packages/infrastructure/) · [Parameter reference](/packages/infrastructure/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.23.0/packages/infrastructure/tests)

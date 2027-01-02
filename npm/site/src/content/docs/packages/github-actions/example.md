@@ -10,7 +10,7 @@ A workflow on `main` failed. Before you hold the next merge, check how often the
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
+[Install Seikika 0.23.0](/start/versions/#build-a-tagged-example) and check out the [v0.23.0 source](https://github.com/seikika/seikika/tree/v0.23.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/github-actions/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `workflow:.github/workflows/ci.y
 
 Use the linked runs to investigate a shared failure before tuning the threshold. Check the branch and observation window before applying the conclusion elsewhere.
 
-[Package overview](/packages/github-actions/) · [Parameter reference](/packages/github-actions/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.22.0/packages/github-actions/tests)
+[Package overview](/packages/github-actions/) · [Parameter reference](/packages/github-actions/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.23.0/packages/github-actions/tests)

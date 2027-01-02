@@ -10,7 +10,7 @@ You want CI to block changes that introduce accessibility violations. First, che
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
+[Install Seikika 0.23.0](/start/versions/#build-a-tagged-example) and check out the [v0.23.0 source](https://github.com/seikika/seikika/tree/v0.23.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/storybook/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `storybook:apps/legacy` in the c
 
 Add the missing configuration and CI execution, then run the actual stories and inspect the accessibility results.
 
-[Package overview](/packages/storybook/) · [Parameter reference](/packages/storybook/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.22.0/packages/storybook/tests)
+[Package overview](/packages/storybook/) · [Parameter reference](/packages/storybook/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.23.0/packages/storybook/tests)

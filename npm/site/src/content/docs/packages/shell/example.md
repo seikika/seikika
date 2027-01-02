@@ -10,7 +10,7 @@ Two shell scripts failed CI. Running `shfmt` will fix one of them. How can you t
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
+[Install Seikika 0.23.0](/start/versions/#build-a-tagged-example) and check out the [v0.23.0 source](https://github.com/seikika/seikika/tree/v0.23.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/shell/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `shell:scripts/lint.sh` in the c
 
 Separate declaration and assignment in the first script. Run the recorded shfmt command on the second, then run the project’s behavior tests.
 
-[Package overview](/packages/shell/) · [Parameter reference](/packages/shell/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.22.0/packages/shell/tests)
+[Package overview](/packages/shell/) · [Parameter reference](/packages/shell/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.23.0/packages/shell/tests)
