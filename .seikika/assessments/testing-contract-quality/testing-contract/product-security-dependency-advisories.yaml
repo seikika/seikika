@@ -1,21 +1,20 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-dependency-advisories
 rubric: testing-contract-quality
-subjectHash: b3a788c855e1
+subjectHash: f47f9ab358cc
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2027-01-01T07:35:59Z
+assessor: {kind: agent, name: Codex 0.23 release reviewer, model: GPT-6}
+contributors: [Codex]
+at: 2027-01-02T09:02:57Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      I ran the workflow commands on the maintained locks. The live scan first
-      identified four affected packages in the Lighthouse lock. After the
-      upgrade both scans were clean under existing exclusions. Controls failed
-      on either scanner returning 1 or a tool error, and on a changed
-      Cargo.lock. A nonzero result explicitly blocks the release pending owner
-      disposition.
+      I scanned the 0.23.0 Cargo.lock against pinned RustSec and ran live OSV
+      against that lock and the maintained npm locks. Both exited zero under
+      the recorded exclusions. The version change affected 45 workspace
+      versions. The workflow also verifies that the input bytes stay fixed.
     quotes:
     - path: .github/workflows/security-monitoring.yml
       line: 34
@@ -39,10 +38,10 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      Both scanner steps must independently succeed. Both scans ran even after
-      a pinned failure. A known vulnerable action also fails an independent
-      check of the scanner output. A zero result does not prove an owner
-      investigated earlier findings.
+      I tried all four success and failure pairs for the final check. Only two
+      successes passed. Changing a scratch copy of Cargo.lock also failed the
+      recorded checksum. The action check separately rejects known vulnerable
+      references.
     quotes:
     - path: .github/workflows/security-monitoring.yml
       line: 71
@@ -56,11 +55,10 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The workflow runs against tracked lockfiles, the pinned RustSec export
-      and the live service. I ran that step from the checkout and confirmed
-      matching digests. Stubs only tested error propagation. The release owner
-      still needs to check the actual hosted run and record the disposition of
-      each outstanding finding.
+      The workflow enumerates the tracked locks and pins the scanner
+      installation. I ran OSV Scanner 2.7.1 and verified every checksum after
+      the scans. The live service can change, so the publishing decision needs
+      the candidate run.
     quotes:
     - path: .github/workflows/security-monitoring.yml
       line: 22
@@ -76,7 +74,6 @@ verdicts:
         Run Security monitoring on the candidate revision. Attach the job
         summary
 summary: >-
-  The workflow compares pinned and live results and refuses inconsistent
-  inputs. Local controls exercised both scanner failures and input drift.
-  This assessment covers test design. It cannot certify a hosted release
-  or supply an owner decision.
+  The candidate Cargo.lock SHA-256 starts with d7b8e9d4b77a. Pinned and
+  live scans passed with the existing exclusions. Repeat the checks on the
+  final candidate.

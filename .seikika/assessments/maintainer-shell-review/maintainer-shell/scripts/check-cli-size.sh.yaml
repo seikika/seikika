@@ -1,85 +1,99 @@
 apiVersion: seikika.com/assessment/v1
 entity: maintainer-shell:scripts/check-cli-size.sh
 rubric: maintainer-shell-review
-subjectHash: a350fc427a90
+subjectHash: 771d365315ce
 rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2027-01-01T13:24:32Z
+assessor: {kind: agent, name: Codex 0.23 release reviewer, model: GPT-6}
+contributors: [Codex]
+at: 2027-01-02T09:02:57Z
 verdicts:
   - criterion: failure-handling
     revision: 1
     verdict: pass
     reason: >-
-      The checker rejects links and directories before measuring. The same
-      52,000,000-byte ceiling applies to the executable inside the archive.
+      Every input passes the binary limit before staging runs the command
+      checks. The pipeline propagates compression failures and compares the
+      archived program with the tested file.
     quotes:
+    - {path: scripts/check-cli-size.sh, line: 19, text: set -euo pipefail}
     - path: scripts/check-cli-size.sh
-      line: 43
-      text: standard) limit=52000000 ;;
+      line: 114
+      text: check_file "$role" "$source/$role/seikika"
     - path: scripts/check-cli-size.sh
-      line: 63
-      text: check_bytes standard "$bytes"
-    - &id002
-      path: scripts/check-cli-size.sh
-      line: 34
-      text: regular "$2" || return 1
-    - &id001
-      path: tests/shell/check-cli-size.bats
-      line: 108
-      text: '@test "a directory or link cannot masquerade as a small executable" {'
+      line: 134
+      text: check_file "$role-xz" "$archives/$filename.tar.xz"
+    - path: scripts/check-cli-size.sh
+      line: 135
+      text: >-
+        tar -xOJf "$archives/$filename.tar.xz" "$filename/seikika" | cmp -
+        "$payload/$role/seikika"
   - criterion: guarded-side-effects
     revision: 1
     verdict: pass
     reason: >-
-      The checks use an isolated work directory and remove temporary artifacts
-      on exit. An explicit trials directory retains the measurements in a new
-      file even when a comparison fails.
+      The staging path rejects an existing destination, including a dangling
+      symlink. It checks the temporary archives before creating the requested
+      directory. A move failure could still leave a partial directory, so
+      consumers must verify the checksums.
     quotes:
     - path: scripts/check-cli-size.sh
-      line: 132
+      line: 108
+      text: if [[ -e $output || -L $output ]]; then
+    - path: scripts/check-cli-size.sh
+      line: 141
+      text: sha256sum -c SHA256SUMS
+    - {path: scripts/check-cli-size.sh, line: 143, text: 'mkdir -- "$output"'}
+    - path: scripts/check-cli-size.sh
+      line: 199
       text: trap 'rm -rf "$work"' EXIT
   - criterion: documented-contract
     revision: 1
     verdict: pass
     reason: >-
-      The header specifies invocation, tool expectations and the
-      caller-visible failure contract.
+      The header names the trusted executable inputs, new output directory and
+      exit statuses. Callers can tell which mode runs supplied binaries.
     quotes:
-    - &id003
-      path: scripts/check-cli-size.sh
-      line: 13
-      text: '# Supply regular files directly. Links and directories are rejected.'
     - path: scripts/check-cli-size.sh
-      line: 3
-      text: "# build (default) replaces Cargo's target/dist/seikika for each variant."
+      line: 11
+      text: >-
+        # stage SOURCE OUTPUT runs trusted
+        SOURCE/{lite,client,standard,complete}/seikika
+    - path: scripts/check-cli-size.sh
+      line: 12
+      text: >-
+        # through the same release checks and packages them into a new
+        directory.
+    - path: scripts/check-cli-size.sh
+      line: 18
+      text: "# Exit 0 on success, 2 for usage errors and nonzero on any failed check."
   - criterion: behaviour-tested
     revision: 1
     verdict: pass
     reason: >-
-      I verified the passing Bats regression for “a directory or link cannot
-      masquerade as a small executable”. It challenges the failure path as
-      well as the ordinary run. The release task also runs the lite test
-      targets before building the standard binary.
+      All seven Bats cases passed. I raised the client ceiling by one byte in
+      a scratch copy and the diagnostic assertion failed. The real archive
+      rehearsal independently exercises compression and extraction.
     quotes:
-    - *id001
-    - *id002
-    - path: scripts/check-cli-size.sh
-      line: 141
-      text: >-
-        cargo test --locked --profile dist -p seikika-cli --no-default-features
-        --tests
+    - path: tests/shell/check-cli-size.bats
+      line: 132
+      text: truncate -s 9000001 "$source/client/seikika"
+    - path: tests/shell/check-cli-size.bats
+      line: 135
+      text: '[[ "$output" == *"oversized client"* ]]'
+    - path: tests/shell/check-cli-size.bats
+      line: 140
+      text: '[ ! -e "$SENTINEL" ]'
   - criterion: justified-suppressions
     revision: 1
     verdict: pass
     reason: >-
-      No suppression directive occurs in this entry point. It passed the
-      maintained warning-level check.
+      I found no ShellCheck suppression. The script passed warning-level
+      ShellCheck and the repository shfmt settings.
     quotes:
-    - *id003
+    - {path: scripts/check-cli-size.sh, line: 19, text: set -euo pipefail}
     - path: scripts/check-shell.py
       line: 43
       text: '["shellcheck", "--severity=warning", "--", *listed],'
 summary: >-
-  The six Bats cases passed with a private executable for the control
-  archive. This removes the assumption that /bin/true is a regular file
-  and still rejects symbolic links. ShellCheck and shfmt passed.
+  The release gate validates four executable configurations and stages
+  three archives. Staging requires trusted inputs and a fresh destination.
