@@ -119,6 +119,15 @@ changelog contributes to both sides so generating release notes can proceed.
 The paired benchmark uses the original changelog length for the reference.
 Neither mode lets a smaller README compensate for a larger executable.
 
+GitHub Actions built the same source tree in the
+[UI release check](https://github.com/seikika/seikika/actions/runs/53224097484/job/164821531750).
+The hosted executables measured 7,565,040 bytes for Lite, 44,379,672 for
+Standard and 71,255,168 for Complete. Hosted verification uses those exact
+limits. Local verification and the paired comparison use the local builds
+below. Run both sides in the same environment when refreshing a reference.
+The recorded timings use grader `36fb219a42e2`. Revision `74dfb8e3c76b`
+added hosted limits and boundary controls. The paired test is unchanged.
+
 ## Results on 2 January 2027
 
 The [raw samples and digests](../../benchmark/cli-distributions-release.json)
@@ -165,3 +174,21 @@ concurrent batch calls apiece. The CLI's p95 query times were 82.22 ms on
 0.22, 75.35 ms on Standard, 72.84 ms on Complete with SQLite and 82.28 ms
 on Complete with DataFusion. The DataFusion arm lost four of eight paired
 windows. No arm triggered the sustained load gate.
+
+### Starter checks on tracked files
+
+We also ran `python3 scripts/local_perf.py --baseline BASE_DIR CANDIDATE_DIR`
+with the same helper executables in each directory to isolate the CLI change.
+The raw file's `starterSamplesMs` records all attempts, including every
+advisory over 10 percent. Standard has five runs against each reference,
+each with five measured samples per workload. Local has one run against
+each reference. Both report sizes returned the expected grades on real data.
+
+The 10,000-file report varied most. Standard's pooled median was 318 ms
+against 326 ms on main and 398 ms against 355 ms on 0.22. The latter
+crossed the advisory threshold. Across those five runs the median paired
+change was a 2.3 percent improvement. Repeating the 0.22 comparison five
+times with `taskset -c 1,2` gave pooled medians of 323 ms on Standard and
+313 ms on 0.22. One pinned run still flagged that report. These results
+show variability and leave a small slowdown possible. Repeat the starter
+check on the versioned bundles before changing the pinned local release.

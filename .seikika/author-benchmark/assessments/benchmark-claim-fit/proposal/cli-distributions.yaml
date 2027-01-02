@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: proposal:cli-distributions
 rubric: benchmark-claim-fit
-subjectHash: c56c9297a855
+subjectHash: 549dcf9d57da
 rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
 assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
-at: 2027-01-02T03:22:55Z
+at: 2027-01-02T03:44:44Z
 verdicts:
   - criterion: claim-task-alignment
     revision: 1
@@ -18,19 +18,20 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The reviewer reproduced the controls, checked the duplicate-executable
-      sentinel and ran a DataFusion query without HTTP reads. Staging checks
-      the workspace version. The earlier help-only probes could have passed an
-      implementation unable to run a query or import a template.
+      The reviewer replayed the controls and checked all four combinations of
+      comparison mode and host. Only hosted verification selects the GitHub
+      caps. One extra executable byte fails even when documentation shrinks by
+      17 bytes. The previous query and import checks remain.
   - criterion: fairness-and-replay
     revision: 1
     verdict: pass
     reason: >-
-      The reviewer matched the reference digests and confirmed the unpacked
-      totals count 158778 accompanying bytes against 158795 on main. Trials
-      rotate process order. Ongoing CI holds the release notes constant.
+      The reviewer verified identical source trees and recomputed all 62
+      timing comparisons from the retained samples. Hosted limits come from
+      job 164821531750. The reviewer did not repeat that build.
 summary: >-
-  Independent pre-trial review of grader 36fb219a42e2. The measurement
+  Independent review of 74dfb8e3c76b after the hosted verification change.
+  Local samples retain their original grader 36fb219a42e2. The measurement
   covers warm local processes and selected payloads. It cannot establish
   remote service latency, operator preference or final tagged sizes.
   Recheck artifacts after the version change.

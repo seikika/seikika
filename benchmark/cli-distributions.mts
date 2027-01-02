@@ -27,6 +27,15 @@ function passes(base: Sample[], candidate: Sample[], bytes: number, limit: numbe
 }
 
 function controls() {
+  for (const hosted of [false, true]) {
+    const caps = previousInstall(true, hosted);
+    for (const limit of Object.values(caps)) {
+      assert.ok(fits(limit, limit, 10, 10));
+      assert.ok(!fits(limit + 1, limit, 9, 10));
+      assert.ok(!fits(limit, limit, 11, 10));
+    }
+    assert.deepEqual(previousInstall(false, hosted), prior);
+  }
   const base = Array(48).fill({ us: 10000, result: [1] });
   const slow = { us: 13000, result: [1] };
   const slower = base.map((s, i) => i < 36 ? slow : s);
@@ -235,6 +244,15 @@ async function smoke() {
 
 // Linux GNU release inputs. Only the selected role is installed.
 const prior = { lite: 7526632, standard: 44323472, complete: 71204344 };
+// Same tree on ubuntu-latest in #1094, job 164821531750. The paired
+// comparison always uses the local reference whose digest we check below.
+const hostedPrior = { lite: 7565040, standard: 44379672, complete: 71255168 };
+function previousInstall(verify: boolean, hosted: boolean) {
+  return verify && hosted ? hostedPrior : prior;
+}
+function fits(bytes: number, limit: number, ancillary: number, previous: number) {
+  return bytes <= limit && bytes + ancillary <= limit + previous;
+}
 const companions = ["CHANGELOG.md", "LICENSE", "README.md"];
 const priorReadmeAndLicense = 30672 + 12068;
 const priorChangelog = 116055;
@@ -265,9 +283,11 @@ function inspect(root: string, verify: boolean) {
     assert.equal(input.main.bytes, prior.standard);
   }
   const total = Object.fromEntries(roles.map(role => [role, input[role].bytes + ancillary]));
+  const caps = previousInstall(verify, process.env.GITHUB_ACTIONS === "true");
   for (const role of roles) {
-    const max = role === "complete" ? prior.complete : role === "lite" ? prior.lite : prior.standard;
-    assert.ok(input[role].bytes <= max && total[role] <= max + priorAncillary, role + " exceeds previous installation size");
+    const max = role === "complete" ? caps.complete : role === "lite" ? caps.lite : caps.standard;
+    assert.ok(fits(input[role].bytes, max, ancillary, priorAncillary),
+      `${role}: executable ${input[role].bytes}/${max}, installed ${total[role]}/${max + priorAncillary} bytes`);
     if (role !== "complete" && role !== "standard") assert.ok(input[role].bytes < input.standard.bytes);
   }
   return { input, total };
