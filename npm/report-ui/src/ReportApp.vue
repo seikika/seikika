@@ -784,7 +784,7 @@ onUnmounted(() => {
           {{ plural(flagged.length,'publication') }} affected by stale data or refresh issues.
           <a :href="link('overview',{view:'sources',scope})">Inspect sources →</a>
         </p>
-        <slot name="tools" :route="route" :data="data" />
+        <slot name="tools" :route="route" :detail="directoryRoute" :data="data" />
         <div v-if="route.mode === 'assessments'" class="fd">
           <h2>No assessments published</h2>
           <p>This snapshot reports check results. It includes no separate assessment runs.</p>
@@ -897,7 +897,7 @@ onUnmounted(() => {
           {{ plural(flagged.length,'publication') }} affected by stale data or refresh issues.
           <a :href="link('overview',{view:'sources',scope})">Inspect sources →</a>
         </p>
-        <slot name="tools" :route="route" :data="data" />
+        <slot name="tools" :route="route" :detail="directoryRoute" :data="data" />
         <details v-if="reportSources.length && showSummary && !pending && !(selectedSource && data.publishedCards)" ref="sourceList" class="report-sources" :open="Boolean(selectedSource) || (wide && reportSources.length <= 3)">
           <summary>Report sources ({{ reportSources.length }})</summary>
           <ul><li v-for="[key, source] in reportSources" :key="key" :data-publication="key" :aria-current="selectedSource === key ? 'true' : undefined" tabindex="-1">

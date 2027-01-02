@@ -229,10 +229,10 @@ onUnmounted(() => {
 <template>
   <ReportApp :data-theme="theme === 'system' ? undefined : theme" :host-tabs="tabs" :extensions="extensions" :extension-fetch="extensionFetch" :data="report ?? empty" :reading="reading" :initial-route="initialRoute" :pending="!report" :extra-views="extraViews"
     :request-action="guest ? undefined : api" :filter-catalog="guest ? undefined : filterCatalog">
-    <template #tools="{ route, data }">
+    <template #tools="{ route, detail, data }">
       <nav class="portal-tools" :class="{ 'portal-tools-pending': !result }" aria-label="Live portal">
         <PortalSearch v-if="report || !result" v-model="query" :data="data" :guest="guest" />
-        <a v-if="route.mode === 'rule' && challengeLink(route.scorecard, route.rule)" :href="challengeLink(route.scorecard, route.rule)">Challenge standard</a>
+        <a v-if="detail.mode === 'rule' && challengeLink(detail.scorecard, detail.rule)" :href="challengeLink(detail.scorecard, detail.rule)">Challenge standard</a>
         <a v-if="guest && hasGitHubActions(data)" href="#github-actions?scope=" :aria-current="route.mode === 'github-actions' ? 'page' : undefined">GitHub Actions</a>
         <a v-if="hasPublicScorecards" href="#scorecards">Public scorecards</a>
         <a v-if="guest" href="/ops">Operations</a>
