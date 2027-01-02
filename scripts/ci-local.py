@@ -95,6 +95,9 @@ UPLOAD = "actions/upload-artifact"
 # Steps that need more of GitHub than one checkout does, by their title.
 REMOTE_STEPS = {
     "Public organization federation snapshot": "scans every public repository of the organization",
+    # Without this program `check:release-build` still builds, measures sizes and tests.
+    "Check the published 0.22 comparison binary":
+        "its time limits fit GitHub's runners, and half of the tries on an idle session fail them (#1096)",
 }
 # What GitHub's runner image has and a cloud session's may not: the command and its Debian package.
 IMAGE_TOOLS = {"zstd": "zstd"}
