@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 // The lockfile stands for the dependencies. A package.json also changes with each release's version.
-const inputs = ["src/**/*.*", "*.mjs", "tsconfig.json", "scripts/{assets,embed,publish}.mjs", "fixtures/starter-empty.json"];
+const inputs = ["src/**/*.*", "*.mjs", "tsconfig.json", "scripts/{assets,budget,bundle,delivery,embed,publish,report}.mjs", "fixtures/starter-empty.json"];
 const patterns = process.argv.slice(2).flatMap(name => inputs.map(input => `npm/${name}/${input}`));
 const files = globSync(["pnpm-lock.yaml", ...patterns], { cwd: root }).filter(file => !file.endsWith(".test.mjs")).sort();
 /** @param {string} file */

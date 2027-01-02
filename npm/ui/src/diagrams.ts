@@ -17,13 +17,21 @@ function drawer(): Promise<Window> {
     element.tabIndex = -1;
     // Text is measured there, so it needs a size and cannot be `display: none`.
     element.className = "diagram-frame";
-    const timer = setTimeout(() => { frame = undefined; element.remove(); reject(new Error("The diagram renderer did not load")); }, TIMEOUT);
-    addEventListener("message", function ready(event) {
-      if (event.source !== element.contentWindow || !event.data?.ready) return;
+    function finish(loaded: boolean) {
       clearTimeout(timer);
       removeEventListener("message", ready);
-      resolve(element.contentWindow!);
-    });
+      if (loaded && element.contentWindow) resolve(element.contentWindow);
+      else {
+        frame = undefined;
+        element.remove();
+        reject(new Error("The diagram renderer did not load"));
+      }
+    }
+    function ready(event: MessageEvent) {
+      if (event.source === element.contentWindow && typeof event.data?.ready === "boolean") finish(event.data.ready);
+    }
+    const timer = setTimeout(() => finish(false), TIMEOUT);
+    addEventListener("message", ready);
     document.body.append(element);
   });
 }
