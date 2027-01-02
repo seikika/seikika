@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { inject, type TemplateRef } from "vue";
 import { MenuContent, MenuItem, MenuItemGroup, MenuItemGroupLabel, MenuPositioner, MenuRoot, MenuSeparator, MenuTrigger } from "@ark-ui/vue/menu";
+
+const overlays = inject<TemplateRef<HTMLElement> | null>("seikika-sheet-overlays", null);
 
 /**
  * One column's menu in the data grid: sort, filter, group, move, pin and hide, the commands a column
@@ -42,7 +45,7 @@ const emit = defineEmits<{ command: [command: ColumnCommand] }>();
     <MenuTrigger class="sk-colmenu-trigger" :aria-label="'Column options for ' + header" :data-active="sort || grouped || filtered ? '' : undefined">
       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="3.5" r="1.4" /><circle cx="8" cy="8" r="1.4" /><circle cx="8" cy="12.5" r="1.4" /></svg>
     </MenuTrigger>
-    <Teleport to="body">
+    <Teleport :to="overlays ?? 'body'">
       <MenuPositioner>
         <MenuContent class="sk-colmenu">
           <MenuItemGroup v-if="canSort">
