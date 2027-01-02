@@ -415,7 +415,7 @@ pub struct ReportSource {
 
 /// Parse a duration written as a whole number and one unit: `s`, `m`, `h` or `d`.
 pub fn parse_duration(s: &str) -> Option<std::time::Duration> {
-    let (n, unit) = s.split_at(s.len().checked_sub(1)?);
+    let (n, unit) = s.split_at_checked(s.len().checked_sub(1)?)?;
     let n: u64 = n.parse().ok()?;
     let secs = match unit {
         "s" => n,
@@ -1970,6 +1970,19 @@ impl Manifest {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn duration_requires_a_whole_number_and_a_supported_unit() {
+        for (input, seconds) in [("0s", 0), ("5m", 300), ("1h", 3600), ("2d", 172800)] {
+            assert_eq!(
+                parse_duration(input),
+                Some(std::time::Duration::from_secs(seconds))
+            );
+        }
+        for input in ["", "1", "1ms", "1µ", "18446744073709551615d"] {
+            assert_eq!(parse_duration(input), None, "{input}");
+        }
+    }
 
     #[test]
     fn logs_are_nobodys_until_a_facet_is_named() {

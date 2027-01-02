@@ -34,7 +34,6 @@ async function run() {
       scope: "repository:ledger", scorecard: "release", rule: "approval",
       delegates: ["adopter"], stewards: ["reviewer"],
     };
-    await writeFile(path.join(portal, "rebellion-policy.json"), JSON.stringify({ adopter: "ledger", assignments: [binding] }));
     const address = "127.0.0.1:" + await availablePort();
     const url = "http://" + address;
     const executable = process.argv[2] ?? path.join(repo, "target/debug/seikika");
@@ -55,7 +54,16 @@ async function run() {
 
     browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
     const page = await browser.newPage();
-    await page.goto(url + "/report?as=adopter#standard-decisions");
+    const decisions = page.getByRole("tab", { name: "Standard decisions" });
+    await page.goto(url + "/report?as=adopter");
+    await page.locator("#tab-scorecards").waitFor();
+    assert.equal(await decisions.count(), 0, "scorecards alone do not enable decisions");
+    await writeFile(path.join(portal, "rebellion-policy.json"), JSON.stringify({ adopter: "ledger", assignments: [binding] }));
+    const outsider = await fetch(url + "/v1/rebellion", { headers: { "x-seikika-user": "observer" } });
+    assert.equal(outsider.status, 200);
+    assert.deepEqual((await outsider.json()).assignments, []);
+    await page.reload();
+    await decisions.click();
     await page.getByRole("combobox", { name: "Action", exact: true }).selectOption("reject");
     await page.getByText(/The journal records your account/).waitFor();
     const reason = "Generation discards the required change on every build.";
@@ -73,6 +81,20 @@ async function run() {
     assert(!JSON.stringify(cases).includes("private://fixture"));
     await page.goto(url + "/report?as=reviewer#standard-decisions");
     await page.getByText(/Your account cannot open a case/).waitFor();
+
+    const owner = { ...binding, id: "owner", scorecard: "ownership", rule: "has-owner" };
+    const other = { ...owner, id: "other", scorecard: "another-card" };
+    await writeFile(path.join(portal, "rebellion-policy.json"), JSON.stringify({ adopter: "ledger", assignments: [other, owner] }));
+    const challenge = page.getByRole("link", { name: "Challenge standard" });
+    await page.goto(url + "/report?as=adopter#rule/ownership/has-owner");
+    await challenge.click();
+    const requirement = page.getByRole("combobox", { name: "Assigned requirement" });
+    await requirement.waitFor();
+    assert.equal(await requirement.inputValue(), "owner");
+    assert.equal(await requirement.locator("option").count(), 1);
+    await page.goto(url + "/report?as=reviewer#rule/ownership/has-owner");
+    await decisions.waitFor();
+    assert.equal(await challenge.count(), 0);
     console.log("Passed standard decision submission, history and gate separation.");
   } finally {
     await browser?.close();

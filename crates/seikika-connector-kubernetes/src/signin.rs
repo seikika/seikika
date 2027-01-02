@@ -9,6 +9,7 @@ use aws_lc_rs::{digest, hmac};
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use reqwest::{Client, RequestBuilder, Url};
+use seikika_connect::encode_component as encode;
 use seikika_connect::hub::rfc3339;
 use serde::Deserialize;
 use serde_json::Value;
@@ -365,20 +366,6 @@ fn credentials(field: impl Fn(&str) -> String, session: &str) -> Result<Credenti
         return Err("sign-in: AWS answered without temporary credentials".into());
     }
     Ok(c)
-}
-
-/// Percent-encodes all but the unreserved characters, as Signature Version 4 requires.
-fn encode(text: &str) -> String {
-    let mut out = String::new();
-    for b in text.bytes() {
-        match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
-                out.push(char::from(b));
-            }
-            _ => out.push_str(&format!("%{b:02X}")),
-        }
-    }
-    out
 }
 
 fn hex(bytes: &[u8]) -> String {

@@ -50,6 +50,7 @@
     {"name": "bounded relation repeats a target kind", "set": {"/kinds/4/relations/installedOn/to": ["Repository", "Repository"]}, "code": "schema", "python": true},
     {"name": "authority claim names undeclared field", "set": {"/kinds/2/fields/ownership/authority/claim": "owner"}, "code": "xref.authority", "python": false},
     {"name": "freshness for undeclared record kind", "set": {"/connectors/0/freshness/pull-request": "5m"}, "code": "xref.connector-record", "python": false},
+    {"name": "connector freshness overflows seconds", "set": {"/connectors/0/freshness/repository": "18446744073709551615d"}, "code": "connector.freshness", "python": false},
     {"name": "fixture record kind not declared by its connector", "fixture": {"file": "fixtures/idp.ndjson", "line": {"type": "record", "kind": "device", "externalId": "idp:device/1", "data": {}}}, "code": "fixture.record-kind", "python": false},
     {"name": "missing authz model file", "set": {"/authz/model": "authz/missing.fga"}, "code": "file.missing", "python": false},
     {"name": "kind group names an unknown kind", "set": {"/kindGroups": [{"name": "people", "kinds": ["Group", "Nobody"]}]}, "code": "xref.kind", "python": false},
