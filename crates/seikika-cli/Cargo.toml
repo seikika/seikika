@@ -17,6 +17,7 @@ path = "src/entry.rs"
 
 [features]
 default = ["portal"]
+client = []
 portal = [
     "dep:regex",
     "dep:seikika-expr",

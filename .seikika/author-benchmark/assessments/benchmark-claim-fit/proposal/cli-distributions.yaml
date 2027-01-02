@@ -1,0 +1,35 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:cli-distributions
+rubric: benchmark-claim-fit
+subjectHash: c72dfeb02894
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2027-01-02T06:51:30Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The inventory requires thirteen calls, SQL, MCP and describe. Client
+      must reject six onboarding commands and both local portal paths. The
+      default binary prepares, validates, hosts and reports. The loopback test
+      exercises get and tools/list.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      The reviewer replayed the controls and challenged historical inventory
+      samples. The check rejected an added install, missing refresh, dropped
+      get argument, local campaign option and incorrect refresh tool. A
+      one-byte executable increase failed despite the smaller documentation.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      The reviewer checked all four combinations of host and verification
+      mode. The paired comparison pins 0.22 and main, rotates the order over
+      48 rounds and uses the same environment for each process.
+summary: >-
+  Independent pre-trial review of 31408ab7227c. The benchmark checks
+  command contracts and representative execution. It cannot establish
+  operator preference or every remote operation's behavior.

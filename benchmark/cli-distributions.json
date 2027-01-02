@@ -1,0 +1,8 @@
+{
+  "benchmarkSha256": "31408ab7227c10324e719a8fa9119c4314761f4ed028c398089be04e53ce5f3d",
+  "slow": false,
+  "missing": false,
+  "equal": true,
+  "oversized": false,
+  "wrong": false
+}

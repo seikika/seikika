@@ -1,41 +1,34 @@
 # seikika-cli
 
-This package builds the `seikika` binary. Use the command line to check standards
-in a repository, serve a portal, or work with its catalog and actions.
+[Install Seikika](https://seikika.com/start/install/) and run `seikika --version`.
+The default CLI includes local checks, packages, hosting, SQL, remote commands
+and MCP. [Score a practice repository](https://seikika.com/start/quickstart/).
+See the [CLI reference](https://seikika.com/start/cli/).
 
-## Get started
+### Optional remote client
 
-Follow [Install Seikika](https://seikika.com/start/install/) to choose a release
-or build from source. Run `seikika --version` to confirm the binary is available
-and see the installed version.
+For an agent that only needs SQL, portal calls and the stdio MCP bridge,
+build from a checkout with
 
-- [Score a practice repository](https://seikika.com/start/quickstart/)
-- [Explore a local portal](https://seikika.com/start/portal/)
-- [CLI reference](https://seikika.com/start/cli/)
+```sh
+cargo build --locked --profile dist -p seikika-cli --bin seikika --no-default-features --features client
+```
+
+Set `SEIKIKA_URL` and a scoped `SEIKIKA_TOKEN`. Run `target/dist/seikika get ID -o json`.
+`--version` identifies the remote client. Use the default CLI for local
+portals, previews and MCP telemetry. Both builds write `target/dist/seikika`.
 
 ## Choose a query engine
 
-Run `seikika sql --engines` to inspect the installed binary. The standard CLI
-includes the portal, SQLite, federation, trusted command sources and replay.
-The lightweight CLI runs SQL on its own. It skips local portal loading,
-local action previews and the other top-level commands. It can still read
-a served portal with `--child` and query a portal capture with `--from`.
-
-| Build from a checkout with embedded UI assets | Cargo flags after `cargo build --locked --profile dist -p seikika-cli --bin seikika` |
-| --- | --- |
-| Lightweight | `--no-default-features` |
-| Standard | None |
-| Complete | `--features datafusion-engine` |
-
-Each build writes `target/dist/seikika`. Copy it before building another.
-The complete binary contains both engines. Switch per invocation with
-`--engine sqlite` or `--engine datafusion`. The flag takes precedence over
-`SEIKIKA_SQL_ENGINE`. The default is SQLite. A missing engine exits 2 before
-opening sources. No build downloads or searches for an engine.
+SQLite is the default. Inspect `seikika sql --engines`. For DataFusion,
+[build from source](https://seikika.com/start/install/#build-from-source)
+with `--features datafusion-engine` and pass `--engine datafusion`.
+The flag overrides `SEIKIKA_SQL_ENGINE`. A missing engine exits 2 before
+opening sources. No engine is fetched.
 
 **Upgrading from 0.22**. Keep the old binary and capture. To retain the
-0.22 planner, install the complete build and select DataFusion. Try a
-representative capture on both engines before changing a scheduled job.
+0.22 planner, use DataFusion. Replay a representative capture on both
+engines before changing a scheduled job.
 
 ```sh
 seikika sql --engine datafusion --replay "$capture"
@@ -334,7 +327,7 @@ Check `incomplete` even when a result array is empty.
 ### Migrate a SQLite capture
 
 Keep a private copy of your old binary, query and evidence. Run
-`seikika sql --engine datafusion --replay FILE` in the complete build first. An exact match means no
+`seikika sql --engine datafusion --replay FILE` in a DataFusion build first. An exact match means no
 migration is necessary. If your query uses a SQLite function, translate it
 and validate the replacement offline. The following example uses an actual
 SQLite capture from the test suite.

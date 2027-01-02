@@ -17,6 +17,9 @@ setup() {
   [ "$status" -eq 0 ]
   [[ "$output" == *"limit 100000000"* ]]
   [[ "$output" == *"limit 15000000"* ]]
+  [[ "$output" == *"limit 20230732"* ]]
+  [[ "$output" == *"limit 13937480"* ]]
+  [[ "$output" == *"limit 3000000"* ]]
 }
 
 @test "the package rehearsal checks the actual member and cannot replace a file" {
@@ -71,6 +74,8 @@ STUB
     diff -u - "$CALLS" <<'EXPECTED'
 default build --profile dist --locked -p seikika-cli --bin seikika --no-default-features
 default test --locked --profile dist -p seikika-cli --no-default-features --tests
+default build --profile dist --locked -p seikika-cli --bin seikika --no-default-features --features client
+default test --locked --profile dist -p seikika-cli --no-default-features --features client --tests
 default build --profile dist --locked -p seikika-cli --bin seikika
 default build --profile dist --locked -p seikika-cli --bin seikika --features datafusion-engine
 default test --locked --profile dist -p seikika-cli --features datafusion-engine --test sql_core --test sql
@@ -113,4 +118,34 @@ STUB
     [ "$status" -eq 1 ]
     [[ "$output" == *"$invalid"* ]]
   done
+}
+
+@test "role staging rejects oversized, duplicate and linked programs before running them" {
+  local role
+  export SENTINEL="$BATS_TEST_TMPDIR/executed"
+  local source="$BATS_TEST_TMPDIR/inputs" dest="$BATS_TEST_TMPDIR/new release"
+  printf '#!/bin/bash\ntouch %q\n' "$SENTINEL" >"$PROGRAM"
+  for role in lite client standard complete; do
+    mkdir -p "$source/$role"
+    cp "$PROGRAM" "$source/$role/seikika"
+  done
+  truncate -s 9000001 "$source/client/seikika"
+  run bash "$tool" stage "$source" "$dest"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"oversized client"* ]]
+  cp "$PROGRAM" "$source/client/seikika"
+  run bash "$tool" stage "$source" "$dest"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"duplicate executable"* ]]
+  [ ! -e "$SENTINEL" ]
+  [ ! -e "$dest" ]
+  ln -sf "$PROGRAM" "$source/client/seikika"
+  run bash "$tool" stage "$source" "$dest"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"regular file"* ]]
+  mkdir "$dest"
+  run bash "$tool" stage "$source" "$dest"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"new output directory"* ]]
+  [ ! -e "$SENTINEL" ]
 }

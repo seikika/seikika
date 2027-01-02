@@ -186,5 +186,31 @@
       "experiments/sql-operator/prompts/SQL.md",
       "experiments/sql-operator/prompts/Git.md"
     ]
+  },
+  {
+    "id": "cli-distributions",
+    "claim": "On Linux x86-64 the default CLI retains the onboarding commands. One optional remote client preserves the remote calls and SQL within a smaller footprint. Prior builds retain their executable and installed size limits and bounded startup.",
+    "task": "Compare the published 0.22.0 and pre-split main binaries with the default, DataFusion, SQL-only compatibility and client builds on the same host. Inspect commands and run representative help, SQL, fixture scoring and validation. Exercise template import and the loopback MCP bridge outside timing.",
+    "artifact": "Inventory, executable bytes, digests, paired process times, structural controls and pass decisions.",
+    "measurement": "Compare both full command contracts with their predecessors, the remote command subset with Standard and the Standard size with pre-split main. Rotate the starting executable over 48 rounds. Verify outputs before scoring.",
+    "unit": "Bytes per selected installation and microseconds per warm invocation",
+    "threshold": "No missing commands or options. Lite, Standard and Complete must fit their respective pre-split payloads including documentation. The client must be smaller than Standard, identify itself and exclude local commands. Reject a median loss above both 20 percent and 2 ms, or a loss that large in at least 36 of 48 pairs. Reject p95 above twice baseline and more than 10 ms slower.",
+    "limits": ["Count the executable and the three accompanying files once per selected role. Excludes optional external programs and data, network latency, cloud workload capacity and subjective ease of use."],
+    "sharedConditions": ["Same fixture files, host, arguments and environment within each invocation group. Linux x86-64 GNU dist builds."],
+    "heldOut": "Open calibration with public fixtures and grader. No hidden trials.",
+    "controlRoles": {"targetMiss": "slow", "invalidSuccess": "missing", "positive": "equal"},
+    "expected": {"slow": false, "missing": false, "equal": true, "oversized": false, "wrong": false},
+    "observations": {
+      "slow": {"pointer": "/slow", "equals": true},
+      "missing": {"pointer": "/missing", "equals": true},
+      "equal": {"pointer": "/equal", "equals": true},
+      "oversized": {"pointer": "/oversized", "equals": true},
+      "wrong": {"pointer": "/wrong", "equals": true}
+    },
+    "graderFile": "benchmark/cli-distributions.mts",
+    "benchmarkSource": "benchmark/cli-distributions.mts",
+    "receipt": "benchmark/cli-distributions.json",
+    "replayCommand": "node benchmark/cli-distributions.mts --controls",
+    "replayFiles": ["scripts/check-cli-size.sh", "crates/seikika-cli/Cargo.toml"]
   }
 ]
