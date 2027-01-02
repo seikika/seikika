@@ -1,12 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: 240ce6284013
+subjectHash: 385f56efe25f
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor:
-  kind: agent
-  name: Claude Code 0.23.0 release assessor
-  model: claude-opus-5-6
+assessor: {kind: agent, name: Codex 0.23 release reviewer, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex
@@ -27,31 +24,33 @@ contributors:
   - Claude Code 0.20.0 release assessor
   - Claude Code 0.21.0 release assessor
   - Codex 0.21 release evidence reviewer
-at: 2027-01-01T15:10:52Z
+  - Claude Code 0.23.0 release assessor
+at: 2027-01-02T09:02:57Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
-      The crate hosts a portal over REST, MCP and the browser, and the code
-      added since the last review does that job: it decides which entities a
-      caller sees and which connector may start with which directory.
-      Capabilities such as documents and panels stay outside and come in
-      through a contract.
+      Serving the diagram frame belongs to the HTTP host. The UI build
+      supplies its policy alongside the assets. The handler selects it for the
+      diagram route and leaves the portal policy in place elsewhere.
     quotes:
-    - path: crates/seikika-api/src/lib.rs
-      line: 1
-      text: //! Hosts a Seikika portal over REST, MCP and the browser UI.
-    - path: crates/seikika-api/src/capability.rs
-      line: 4
-      text: //! The server depends on no capability.
+    - path: crates/seikika-api/src/ui.rs
+      line: 9
+      text: include!("../ui-dist/assets.rs");
+    - path: crates/seikika-api/src/ui.rs
+      line: 130
+      text: if path == "/diagram" {
+    - path: crates/seikika-api/src/ui.rs
+      line: 134
+      text: header::HeaderValue::from_static(DIAGRAM_CSP),
   - criterion: small-contract
     revision: 1
     verdict: fail
     reason: >-
-      The command line still imports assessment and report modules that need
-      no host, so two consumers rely on internals of the server. The new code
-      adds no public item, which leaves the gap as it was.
+      The CLI still imports assessment and report implementation modules for
+      local operations. Moving the frame policy to generated assets leaves
+      those dependencies intact.
     suggestion: >-
       Move assessment and report composition, which need no HTTP, behind a
       documented interface that does not depend on the host. Then make the
@@ -68,9 +67,9 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      A caller can choose the authorizer. Another shared store would still
-      change the public state, and the control and history paths that take
-      PgStore by name.
+      The public state names PgStore and the control helper returns a
+      reference to it. Changing the shared store would require edits on both
+      sides of that boundary.
     suggestion: >-
       Give the server one storage contract for runs, publication and leases
       first, then for control, history and notifications.
@@ -86,35 +85,33 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The riskiest paths are what a caller may see, what a caller may run, and
-      what a connector may reach. I broke the code added since the last review
-      in ten ways and ran the tests for each. A test failed for nine: in the
-      permission checks, in the restricted catalog over REST and GraphQL, in
-      what a refresh says, and in the start of connectors. The tenth is the
-      answer before a portal has its first catalog. The code answers safely
-      there, and no test holds it to that. The confinement tests ran as a user
-      without privileges, with Landlock required.
+      I compared the generated default policy byte for byte with the previous
+      constant. The delivery tests passed for embedded, mirror and CDN modes.
+      They check the integrity hash and reject same-origin access. The
+      restricted catalog and confinement tests still cover visibility and
+      child clones. The gap before a first catalog identified in the prior
+      review remains.
     quotes:
-    - path: crates/seikika-api/src/access.rs
-      line: 935
-      text: async fn no_answer_of_the_model_opens_a_misfiled_entity() {
+    - path: npm/ui/scripts/bundle.test.mjs
+      line: 14
+      text: assert.match(local.policy, /script-src 'self';/);
+    - path: npm/ui/scripts/bundle.test.mjs
+      line: 20
+      text: assert.ok(cdn.policy.includes(`script-src 'self' '${integrity}';`));
+    - path: npm/ui/scripts/bundle.test.mjs
+      line: 24
+      text: assert.match(policy, /sandbox allow-scripts$/);
+    - path: npm/ui/scripts/bundle.test.mjs
+      line: 25
+      text: assert.doesNotMatch(policy, /https:|allow-same-origin/);
     - path: crates/seikika-api/tests/restricted_catalog.rs
       line: 217
       text: async fn an_id_with_another_restricted_prefix_offers_no_action() {
-    - path: crates/seikika-api/tests/restricted_catalog.rs
-      line: 514
-      text: async fn batches_keep_order_visibility_and_independent_errors() {
-    - path: crates/seikika-api/src/connectors.rs
-      line: 1476
-      text: >-
-        async fn a_connector_that_asks_for_the_clones_territory_does_not_start()
-        {
     - path: crates/seikika-api/src/confine/files.rs
       line: 528
       text: >-
         async fn
         the_federation_connector_clones_and_refreshes_a_child_while_confined() {
 summary: >-
-  The server does one job, and its riskiest paths are tested. The command
-  line still uses its internals, and the shared store is still Postgres by
-  name.
+  The diagram policy moved to the UI build. The two existing findings on
+  CLI coupling and shared storage remain open.

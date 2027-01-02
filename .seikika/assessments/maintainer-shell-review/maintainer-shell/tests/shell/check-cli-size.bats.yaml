@@ -1,86 +1,114 @@
 apiVersion: seikika.com/assessment/v1
 entity: maintainer-shell:tests/shell/check-cli-size.bats
 rubric: maintainer-shell-review
-subjectHash: f221b193bef9
+subjectHash: 9b69f5c836f2
 rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2027-01-01T13:24:32Z
+assessor: {kind: agent, name: Codex 0.23 release reviewer, model: GPT-6}
+contributors: [Codex]
+at: 2027-01-02T09:02:57Z
 verdicts:
   - criterion: failure-handling
     revision: 1
     verdict: pass
     reason: >-
-      The test sets the new ceiling independently and requires a nonzero exit
-      and an oversize diagnostic for the first byte over it. It also checks
-      propagation of the stubbed benchmark exit.
+      The client boundary test checks the failing status and the specific
+      diagnostic. A separate case verifies that a benchmark failure propagates
+      status 42 and retains its samples.
     quotes:
     - path: tests/shell/check-cli-size.bats
-      line: 39
-      text: limits=(30000000 52000000 100000000)
-    - path: tests/shell/check-cli-size.bats
-      line: 45
-      text: '[[ "$output" == *"oversized"* ]]'
-    - &id002
-      path: tests/shell/check-cli-size.bats
-      line: 93
+      line: 98
       text: '[ "$status" -eq 42 ]'
-    - &id001
-      path: tests/shell/check-cli-size.bats
+    - path: tests/shell/check-cli-size.bats
       line: 99
-      text: '@test "usage errors stop before build or packaging" {'
+      text: >-
+        grep -Fxq '{"samples_us":[123]}'
+        "$BATS_TEST_TMPDIR"/seikika-trials.*.json
+    - path: tests/shell/check-cli-size.bats
+      line: 134
+      text: '[ "$status" -ne 0 ]'
+    - path: tests/shell/check-cli-size.bats
+      line: 135
+      text: '[[ "$output" == *"oversized client"* ]]'
   - criterion: guarded-side-effects
     revision: 1
     verdict: pass
-    reason: The harness puts its fake tools under the Bats case directory.
+    reason: >-
+      The harness creates its executable, output and execution marker under
+      the per-test directory. Its link replacement stays inside that
+      directory.
     quotes:
     - path: tests/shell/check-cli-size.bats
-      line: 12
-      text: archive="$BATS_TEST_TMPDIR/standard archive.tar.xz"
+      line: 8
+      text: tool=scripts/check-cli-size.sh
+    - path: tests/shell/check-cli-size.bats
+      line: 125
+      text: export SENTINEL="$BATS_TEST_TMPDIR/executed"
+    - path: tests/shell/check-cli-size.bats
+      line: 126
+      text: >-
+        local source="$BATS_TEST_TMPDIR/inputs" dest="$BATS_TEST_TMPDIR/new
+        release"
+    - path: tests/shell/check-cli-size.bats
+      line: 142
+      text: ln -sf "$PROGRAM" "$source/client/seikika"
   - criterion: documented-contract
     revision: 1
     verdict: pass
     reason: >-
-      The header specifies invocation, tool expectations and the
-      caller-visible failure contract.
+      The header lists the tools and the fake Cargo boundary. The suite makes
+      no claim to have built the distribution.
     quotes:
-    - &id003
-      path: tests/shell/check-cli-size.bats
+    - path: tests/shell/check-cli-size.bats
       line: 2
       text: >-
         # Run bats tests/shell/check-cli-size.bats with Bash, GNU coreutils, tar
         and
     - path: tests/shell/check-cli-size.bats
       line: 3
-      text: '# xz. The build cases stub Cargo in a private directory. A nonzero exit'
+      text: "# xz. The build cases stub Cargo in a private directory. A nonzero exit"
+    - path: tests/shell/check-cli-size.bats
+      line: 4
+      text: >-
+        # means a gate contract failed. These tests never build release
+        artifacts.
   - criterion: behaviour-tested
     revision: 1
     verdict: pass
     reason: >-
-      I ran the full Bats suite. The fake Cargo records each build and test
-      command. A lite test returning 43 stops the gate after exactly two
-      invocations. A failing comparison also propagates status 42 and retains
-      its raw samples.
+      All seven cases passed. Raising the client limit to 9,000,001 in a
+      scratch copy failed the expected diagnostic even though a later
+      validation also returned nonzero. The marker checks that rejected
+      binaries never ran.
     quotes:
-    - *id001
-    - *id002
     - path: tests/shell/check-cli-size.bats
-      line: 80
-      text: FAIL_LITE=1 run bash "$tool" build
+      line: 127
+      text: printf '#!/bin/bash\ntouch %q\n' "$SENTINEL" >"$PROGRAM"
     - path: tests/shell/check-cli-size.bats
-      line: 82
-      text: '[ "$(wc -l <"$CALLS")" -eq 2 ]'
+      line: 132
+      text: truncate -s 9000001 "$source/client/seikika"
+    - path: tests/shell/check-cli-size.bats
+      line: 135
+      text: '[[ "$output" == *"oversized client"* ]]'
+    - path: tests/shell/check-cli-size.bats
+      line: 150
+      text: '[ ! -e "$SENTINEL" ]'
   - criterion: justified-suppressions
     revision: 1
     verdict: pass
     reason: >-
-      No suppression directive occurs in this entry point. It passed the
-      maintained warning-level check.
+      No lint exemptions appear in the suite. I ran ShellCheck at warning
+      severity and shfmt with two spaces and indented case arms.
     quotes:
-    - *id003
+    - path: tests/shell/check-cli-size.bats
+      line: 1
+      text: "#!/usr/bin/env bats"
     - path: scripts/check-shell.py
       line: 43
       text: '["shellcheck", "--severity=warning", "--", *listed],'
+    - path: scripts/check-shell.py
+      line: 44
+      text: '["shfmt", "-i", "2", "-ci", "-d", "--", *listed],'
 summary: >-
-  All six cases passed. A path with spaces exercised argument quoting.
-  Linking to the same fixture still caused rejection. The simulated timing
-  failure retained its samples and propagated exit status 42.
+  The tests distinguish a bad input from a later failure and check that
+  the gate refuses to execute rejected files. Real builds run in the
+  release job.
