@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: tool-tech-insights
-version: 0.22.0
+version: 0.23.0
 description: >-
   Reads the newest facts of Backstage's Tech Insights about each entity,
   so that a scorecard here can check what its fact retrievers collect.
