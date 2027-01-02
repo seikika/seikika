@@ -1,0 +1,76 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:plugins/seikika-repository/skills/seikika-repository-workflow/assets/pre-commit
+rubric: maintainer-shell-review
+subjectHash: 08880bd6ecca
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:49:11Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      This helper returns a status to its caller. The staged plan runs before
+      commit and its exit status controls whether the commit proceeds.
+    quotes:
+    - &id001
+      path: plugins/seikika-repository/skills/seikika-repository-workflow/assets/pre-commit
+      line: 6
+      text: exec seikika lifecycle plan --portal .seikika --at pre-commit
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The staged plan runs before commit and its exit status controls whether
+      the commit proceeds.
+    quotes:
+    - path: plugins/seikika-repository/skills/seikika-repository-workflow/assets/pre-commit
+      line: 6
+      text: exec seikika lifecycle plan --portal .seikika --at pre-commit
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke pre-commit and which setup it
+      requires. Git pre-commit hook. Requires Seikika and the portal's
+      connectors on PATH.
+    quotes:
+    - path: plugins/seikika-repository/skills/seikika-repository-workflow/assets/pre-commit
+      line: 2
+      text: >-
+        # Git pre-commit hook. Requires Seikika and the portal's connectors on
+        PATH.
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed pre-commit through repository-workflow.bats. The passing case
+      checks “pre-commit calls the staged plan and propagates a block”. This
+      covers the local boundary only.
+    quotes:
+    - path: tests/shell/repository-workflow.bats
+      line: 16
+      text: '*pre-commit) exit "${SEIKIKA_HOOK_TEST_STATUS:-0}" ;;'
+    - path: tests/shell/repository-workflow.bats
+      line: 30
+      text: '@test "pre-commit calls the staged plan and propagates a block" {'
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 6 lines of pre-commit for disable directives. None
+      suppress a diagnostic. The maintained file list includes this path in
+      the warning-level check.
+    quotes:
+    - path: plugins/seikika-repository/skills/seikika-repository-workflow/assets/pre-commit
+      line: 2
+      text: >-
+        # Git pre-commit hook. Requires Seikika and the portal's connectors on
+        PATH.
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  The staged plan runs before commit and its exit status controls whether
+  the commit proceeds.

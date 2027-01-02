@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/adapter.bats from the checkout root with Bash and standard Unix tools.
+# The suite exercises bash, git, python3. Exit 0 means every case passed. Inspect the named case
+# on failure.
 
 setup() {
   adapter="$BATS_TEST_DIRNAME/../../packages/shell/check-shell.py"

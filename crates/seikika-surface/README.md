@@ -1,10 +1,6 @@
 # seikika-surface
 
-The box's half of a surface, as a library for the surface's half: another product's API, served
-by its own program behind `/x/<name>/` on `seikika serve`
-([surfaces.md](../../docs/design/surfaces.md), D01M96X8TGAM7WXTFXRARRX1PCQ). A surface lets a
-Backstage frontend, a Port client or any other product's tooling read a Seikika portal without
-core knowing the product.
+A Backstage frontend or Port client can read a Seikika portal through the API it already speaks. A **surface** is a separate program that serves that API behind `/x/<name>/` on `seikika serve`. Use this library to connect your program to the portal. [Surface design](../../docs/design/surfaces.md) ([serving other APIs](../../docs/decisions/D01M96X8TGAM7WXTFXRARRX1PCQ.md)).
 
 `seikika serve` starts each surface the manifest declares, waits for its ready line, and forwards
 each request it has authenticated. This crate does the rest:

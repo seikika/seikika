@@ -105,7 +105,13 @@ The chip uses the card, tint, line, and muted text already in the token sheet. I
 
 ### `@seikika/ui/standard-role`
 
-`StandardRole` is `"standard"` or `"meta"`. `scorecardRole` returns the `role` a report gives each scorecard: `meta` when it rates part of the portal's own model, `standard` when it rates the work. `modelPart` reads the report's `kinds[kind].model`, the part of the model a kind holds (D01M8Y7GGW77FDT9PYVJ3GN129S). `kindRole` returns `meta` for those, for a reserved kind (`kinds[kind].reserved`, such as `Action`, `User` and `Group`) and for a kind that declares `role: meta`, such as a package's `Waiver` (D01M99MSSYG6AVHB0KMES4WRTK9). A reserved kind that declares `role: standard`, such as `Language` and `Unit`, describes the work and returns `standard` (D01M9EKW8TNHM234TH7H35BRR3J). Older reports carry neither, so the names in `MODEL_KIND_NAMES` (scorecard, rule, kind, field, portal connector, rubric, track, campaign, assessment) decide. A scorecard with `compare` set returns no role. `roleFromId` and `roleForEntity` do the same for `scorecard:` and `rule:` ids. `ROLE` holds the visible word and the sentence. `ROLE_ICON` holds the ladder and the framed ladder.
+`StandardRole` tells you what a scorecard rates. Use `"standard"` for the work in the catalog and `"meta"` for the portal’s own model. `scorecardRole` reads the role from the report. A comparison scorecard with `compare` set has no role.
+
+For a catalog kind, `modelPart` reads `kinds[kind].model`. See [kind roles](../../docs/decisions/D01M8Y7GGW77FDT9PYVJ3GN129S.md) for the mapping. `kindRole` returns `meta` for model entries, reserved kinds such as `Action`, `User` and `Group` (`kinds[kind].reserved`) and kinds that declare `role: meta`, such as a package’s `Waiver`. See [cataloging standards](../../docs/decisions/D01M99MSSYG6AVHB0KMES4WRTK9.md).
+
+A reserved kind can explicitly declare `role: standard`. For example, `Language` and `Unit` return `standard` because they’re [kinds that describe work](../../docs/decisions/D01M9EKW8TNHM234TH7H35BRR3J.md).
+
+For older reports, use the names in `MODEL_KIND_NAMES` (scorecard, rule, kind, field, portal connector, rubric, track, campaign, assessment). `roleFromId` and `roleForEntity` resolve the role for `scorecard:` and `rule:` IDs. `ROLE` supplies the visible word and sentence. `ROLE_ICON` supplies the ladder and framed ladder.
 
 ### `@seikika/ui/components/AppShell.vue`
 

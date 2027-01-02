@@ -47,8 +47,8 @@ mkdir "$trial/image"
 cp examples/cloudflare-containers/package*.json "$trial/"
 npm ci --ignore-scripts --prefix "$trial"
 wr="$trial/node_modules/.bin/wrangler"
-cargo build --locked --release -p seikika-cli --bin seikika
-cp target/release/seikika "$trial/image/"
+cargo build --locked --profile dist -p seikika-cli --bin seikika
+cp target/dist/seikika "$trial/image/"
 cp examples/cloudflare-containers/sql-staging/{Dockerfile,worker.mjs,server.mjs,wrangler.toml} "$trial/image/"
 cp -R examples/reference-portal "$trial/image/portal"
 cp crates/seikika-cli/tests/fixtures/sqlite-v1.json "$trial/image/"

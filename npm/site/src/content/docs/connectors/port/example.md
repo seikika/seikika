@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-Acme and Globex each catalog a service named `billing`. Acme also catalogs `team/ledger`. A platform engineer wants to find the installation responsible for assigning the missing team.
+Acme and Globex each have a service called `billing`. A third service, `team/ledger`, has no team assigned. Trace its catalog entry back to the Port installation where someone can fix it.
 
 Install the binaries and run the fixture tests from the setup guide. If you installed the release with mise, run the commands below from the directory with your pins. Put `mise exec --` before each command and use `seikika-source/examples/port-federation` as the portal path. If you built from source, run the commands as shown from the checkout root. [Port installation](/connectors/port/#install-port)
 

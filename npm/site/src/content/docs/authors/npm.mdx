@@ -10,7 +10,13 @@ import { channel, releaseContains } from '../../../lib/release';
 export const catalog = channel === 'next' || releaseContains('extensions/connectors/node/init.mjs')
   ? packages : packages.filter(pkg => pkg.name !== '@seikika/connector');
 
-To collect records over stdio, follow the [connector SDK walkthrough](/authors/connector-quickstart/). Choose `@seikika/ui` when you are building a Vue view over catalog data. Choose `@seikika/astro-report` when you already have a report snapshot and want to publish it with Astro. Check the README for the version you install.
+| What you're building | Where to start |
+|---|---|
+| A program that sends records over stdio | [Connector SDK walkthrough](/authors/connector-quickstart/) |
+| A Vue view of catalog data | `@seikika/ui` |
+| An Astro site that publishes an existing snapshot | `@seikika/astro-report` |
+
+Check the README for the version you install.
 
 <NpmPackageCatalog packages={catalog} />
 

@@ -6,7 +6,9 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. [Connector overview](/connectors/singer/) · [Worked example](/connectors/singer/example/)
+In `seikika.yaml`, find the entry for this connector and put these settings under `config`.
+
+[Connector overview](/connectors/singer/) · [Worked example](/connectors/singer/example/)
 
 ## Settings
 
@@ -43,7 +45,9 @@ connectors:
 
 ## Record kinds
 
-Every mapped stream becomes records of its configured kind, with the external ID `<name>:<stream>/<key values>`. Key values are canonical JSON, with `/` and `%` percent-encoded, so a service with the string ID `checkout` is `inventory:services/"checkout"`. The record's fields are the tap's record, and its observation time is the tap's `time_extracted`, or the time the adapter read the line if the tap sent none. A key value that is an integer too large to read exactly (beyond 64 bits) is set aside, so two such keys never share an ID.
+Every mapped stream becomes records of its configured kind, with the external ID `<name>:<stream>/<key values>`. Key values are canonical JSON, with `/` and `%` percent-encoded, so a service with the string ID `checkout` is `inventory:services/"checkout"`.
+
+The record's fields are the tap's record, and its observation time is the tap's `time_extracted`, or the time the adapter read the line if the tap sent none. A key value that is an integer too large to read exactly (beyond 64 bits) is set aside, so two such keys never share an ID.
 
 | Singer message | What the adapter sends |
 | --- | --- |

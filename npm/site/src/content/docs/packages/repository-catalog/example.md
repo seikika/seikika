@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-A platform operator needs to find the current path for project 42. From the source checkout used by the package reference, run the fixture tests and create an offline report. [Parameter reference](/packages/repository-catalog/reference/)
+You have a GitLab project number, `42`, and need the current path. Use the checkout from the [Parameter reference](/packages/repository-catalog/reference/) to run the fixture tests and build an offline report.
 
 ```sh
 seikika test packages/repository-catalog/tests

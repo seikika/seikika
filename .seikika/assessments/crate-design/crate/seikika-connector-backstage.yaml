@@ -1,0 +1,59 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-connector-backstage
+rubric: crate-design
+subjectHash: 54787136d2aa
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:35:19Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Normalize Backstage objects for ingestion. The crate documentation
+      identifies that boundary and the implementation enters through pub mod
+      model.
+    quotes:
+    - path: crates/seikika-connector-backstage/src/lib.rs
+      line: 1
+      text: >-
+        //! Backstage's entity references and the records built from entities,
+        shared by the connectors
+    - &id001
+      path: crates/seikika-connector-backstage/src/lib.rs
+      line: 6
+      text: pub mod model;
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed an external caller into this API. The Git reader imports the
+      declared model and EntityRef.
+    quotes: &id002
+    - *id001
+    - path: crates/seikika-connector-git-files/src/documents.rs
+      line: 23
+      text: use seikika_connector_backstage::model::EntityRef;
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The Git reader imports the declared model and EntityRef. A change of
+      HTTP client stays within the reader.
+    quotes: *id002
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      A stale cursor must terminate pagination with an error. Refusals also
+      check credential redaction.
+    quotes:
+    - path: crates/seikika-connector-backstage/tests/connector.rs
+      line: 579
+      text: async fn a_cursor_that_repeats_is_an_error() {
+    - path: crates/seikika-connector-backstage/tests/connector.rs
+      line: 585
+      text: assert_eq!(complete["status"], "failed");
+summary: >-
+  Normalize Backstage objects for ingestion. Reviewed the caller boundary
+  and the assertion for a cursor that repeats.

@@ -125,6 +125,32 @@ def check_controls(plan, receipt):
     return design, results
 
 
+def replay_bytes(path, jobs):
+    if jobs is None:
+        return path.read_bytes()
+    # Only consumers opting into workflow-scoped reviews need PyYAML.
+    import yaml
+
+    # Preserve string keys such as "on" and literal step values.
+    workflow = yaml.load(path.read_bytes(), Loader=yaml.BaseLoader)
+    if not isinstance(jobs, list) or not jobs or not all(isinstance(j, str) for j in jobs):
+        raise ValueError(f"Expected named jobs for {path.name}")
+    # Retain workflow-wide configuration, including defaults and permissions.
+    # A missing or renamed measured job must stop collection.
+    selected = {}
+    pending = list(jobs)
+    while pending:
+        name = pending.pop()
+        if name in selected:
+            continue
+        job = workflow["jobs"][name]
+        selected[name] = job
+        needs = job.get("needs", [])
+        pending.extend([needs] if isinstance(needs, str) else needs)
+    workflow["jobs"] = selected
+    return json.dumps(workflow).encode()
+
+
 def record(root, file, plan):
     gaps = []
     replay = set()
@@ -160,11 +186,22 @@ def record(root, file, plan):
     if receipt is None:
         results.insert(0, "Save a valid native JSON receipt from the named grader")
     digest = hashlib.sha256(json.dumps(plan, sort_keys=True).encode())
+    selections = plan.get("replayJobs", {})
+    if not isinstance(selections, dict) or not all(key in file_list for key in selections):
+        raise ValueError("replayJobs keys must name replayFiles")
     for path in sorted(replay):
+        name = path.relative_to(root).as_posix()
+        jobs = selections.get(name)
+        if jobs is not None and (
+            not name.startswith(".github/workflows/") or name in {
+                plan.get("graderFile"), plan.get("benchmarkSource"), plan.get("receipt")
+            }
+        ):
+            raise ValueError("job selection is only available for supporting workflows")
         digest.update(
-            path.relative_to(root).as_posix().encode()
+            name.encode()
             + b"\0"
-            + hashlib.sha256(path.read_bytes()).digest()
+            + hashlib.sha256(replay_bytes(path, jobs)).digest()
         )
     data = {
         "id": plan["id"],

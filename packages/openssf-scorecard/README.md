@@ -2,9 +2,8 @@
 
 [Import an OpenSSF Scorecard result](https://seikika.com/packages/openssf-scorecard/).
 
-**Box or tool:** this package is a **kit**. It carries an existing standard and its tool, OpenSSF
-Scorecard, as they are ([openssf-template.md](../../docs/design/openssf-template.md)). The checks,
-their 0–10 scores, reasons, details and documentation are OpenSSF's. The box adds only:
+OpenSSF Scorecard supplies each check, its score from 0 to 10, the reason, details and documentation. The [Seikika package](../../docs/design/openssf-template.md) adds three ways to act on those results.
+
 - a ratchet: a check's gap to 10 is the measure, so a score that drops fails a pull request;
 - a campaign to bring every check to 10, counted from a recorded start;
 - the command that reproduces each check with Scorecard alone.
@@ -35,8 +34,8 @@ Results then match a fresh CI checkout. `--local` needs no GitHub token.
 **Ratchet-safe `--local` checks:** Binary-Artifacts, Dangerous-Workflow, Dependency-Update-Tool,
 Fuzzing, License, Pinned-Dependencies, SAST, Security-Policy, Token-Permissions. **Omit**
 Packaging (often `-1` / inconclusive offline — blocks `--update` / `--ci`) and **Vulnerabilities**
-(OSV at runtime; not reproducible). S4S “green” means those nine (or ten when Packaging scores) at
-level `ten` — not Scorecard’s default aggregate including Vulnerabilities.
+(OSV at runtime; not reproducible). For Seikika’s own portal, green means all nine checks reach
+level `ten` (all ten when Packaging scores). Scorecard’s default aggregate also includes Vulnerabilities.
 
 **Installing Scorecard:** from a seikika checkout that includes the pin,
 `scripts/ci-tools.sh <dir> scorecard` downloads the release named in the package’s `tools:` entry
@@ -112,3 +111,14 @@ upgrade path in-tree. After a **sqlx** major that clears a sqlite CVE, still run
 
 - `ossf/scorecard` v5.7.0: `docs/checks.md`, `options/options.go`
 - [docs/reference/runner-connector.md](../../docs/reference/runner-connector.md): the `scorecard` fitting and `tracked`
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `version` and which scanner produced the score.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/openssf-scorecard/tests` and inspect the 5 fixture checks.
+This check covers OpenSSF Scorecard 5.7.0. Verify other provider versions separately.
+An unavailable database or skipped check cannot prove the project safe. Inspect the scanner diagnostics.

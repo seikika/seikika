@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/write-when-ready.bats from the checkout root with Bash and standard Unix
+# tools. The suite exercises curl, sed. Exit 0 means every case passed. Inspect the named case
+# on failure.
 # write_when_ready retries the server's `snapshot-not-ready` answer and nothing else (#639).
 
 bats_require_minimum_version 1.5.0

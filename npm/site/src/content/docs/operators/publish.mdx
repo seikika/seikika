@@ -47,7 +47,9 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1`;
 
-Publish a static report when readers need to browse a catalog and its scores at a fixed point in time. A static host serves the generated files. Use a [running portal](/operators/deploy/) for fresh queries, viewer-specific permissions, connector refresh, or actions.
+To give everyone the same view of a release, publish a **static report**. A static host serves the catalog and scores as they stood when you generated the files.
+
+Use a [running portal](/operators/deploy/) if results need to change as people browse, permissions vary by reader or users need to refresh data or request actions.
 
 ## Generate an HTML report
 

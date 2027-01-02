@@ -25,7 +25,17 @@ assert.deepEqual(result.rows, [
 
 const probe = read("examples/sql_readiness");
 assert.equal(probe.externalId, "sql:engine");
-for (const key of ["checkout", "controls", "migration", "isolation", "budget", "telemetry"]) {
+const rules = ["checkout", "controls", "migration", "isolation", "budget", "telemetry"];
+for (const key of rules) {
   assert.equal(probe.data[key], true, `SQL readiness check missing or failed: ${key}`);
 }
-console.log("SQL workspace check and all six readiness checks passed.");
+const shadow = read("seikika", [
+  "sql", "--portal", ".seikika/sql", "--live", "--budget", "0",
+  "--checks", ".seikika/sql/shadow.yaml",
+]);
+assert.equal(shadow.http_reads, 0);
+assert.equal(shadow.incomplete, false);
+assert.deepEqual(shadow.rows, rules.map(rule => ({
+  subject: probe.externalId, standard: "sql-readiness", rule, outcome: "pass", missing: false,
+})));
+console.log("SQL workspace check, six native probes and their SQL shadow passed.");

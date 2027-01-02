@@ -6,9 +6,7 @@ sidebar:
   order: 3
 ---
 
-An agent lists a repository's tasks to find its lint command, and `lint` has no
-description. The maintainer wants to know what else stops that task from being
-one an agent or a Windows contributor can run.
+An agent looking for the lint command finds a task called `lint` with no description. Even if you add one, will a contributor on Windows be able to run it?
 
 ## Replay the fixture
 

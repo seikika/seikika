@@ -6,7 +6,9 @@ sidebar:
   order: 3
 ---
 
-An Acme platform steward wants to know whether someone who fails a native Port scorecard understands the rule. Build Seikika from the checkout that includes the Port package. From the checkout root, run the test and generate a report from synthetic Port records.
+You’ve failed a scorecard in Port. Can you tell what the rule expects you to change?
+
+Build Seikika from the checkout that includes the Port package. Run these commands from the checkout root to test the package and build a report from synthetic Port records.
 
 ```sh
 seikika test packages/port/tests

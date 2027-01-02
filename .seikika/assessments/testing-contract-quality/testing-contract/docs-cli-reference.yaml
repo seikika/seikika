@@ -1,0 +1,42 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:docs-cli-reference
+rubric: testing-contract-quality
+subjectHash: 51b442e5691c
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:49:17Z
+verdicts:
+  - criterion: risk-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      Filtering must change the visible links as well as the live count. The
+      no-match case and clearing the filter guard against stale results.
+    quotes:
+    - &id002
+      path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 581
+      text: const original = await links.allTextContents();
+    - &id001
+      path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 586
+      text: assert.equal(await count.getAttribute("aria-live"), "polite");
+  - criterion: meaningful-oracles
+    revision: 2
+    verdict: pass
+    reason: >-
+      The expected list is derived from the original rendered commands. An
+      unchanged list or count and an absent polite live region each fail
+      independently. This checks filtering, not inventory completeness.
+    quotes: [*id001]
+  - criterion: reliable-execution
+    revision: 2
+    verdict: pass
+    reason: >-
+      Browser input and accessible links exercise the actual reader
+      interaction. The DOM check establishes live-region markup only and
+      cannot guarantee speech on a specific screen reader.
+    quotes: [*id002]
+summary: >-
+  Filtering must change the visible links as well as the live count. The
+  no-match case and clearing the filter guard against stale results.

@@ -196,7 +196,7 @@ keep", [meta-standards.md](../../docs/design/meta-standards.md) §4.3) and pass
 
 The package's cards, rules, kinds and fields are tested here, in [`tests/`](tests/seikika.yaml),
 and a portal that includes the package is credited with those tests for every definition it
-leaves unchanged ([D01M99N8QYMHMHDV1N7H97AV9EZ](../../docs/decisions/D01M99N8QYMHMHDV1N7H97AV9EZ.md)).
+leaves unchanged ([credit for package tests](../../docs/decisions/D01M99N8QYMHMHDV1N7H97AV9EZ.md)).
 So they reach their meta levels out of the box. A parameter that changes a rule's check, such as
 `titleChars`, makes that rule untested until you test it in your own portal. The `exercised` rule replaces `in-use`.
 It accepts a recorded use or a current, cited rubric review with no findings or doubts
@@ -223,3 +223,14 @@ This check covers a single direct field and a nonnegative integer
 literal. Compound expressions, fractions and other exceptional values
 need dedicated tests. Missing evidence from an older describing CLI
 leaves the check open.
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `criteriaBudget` and the maximum rubric size.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/meta-scoring/tests` and inspect the 118 fixture checks.
+This check covers Seikika rule and assessment records. Verify other provider versions separately.
+A documented rule with passing fixtures can still measure the wrong behavior. Challenge it on a separate case.

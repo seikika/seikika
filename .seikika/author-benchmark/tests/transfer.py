@@ -62,6 +62,30 @@ def exercise(root):
         "receipt": "output.json",
     }
 
+    # Rehearse scoped review freshness through the real collector.
+    pipeline = root / ".github/workflows/ci.yml"
+    pipeline.parent.mkdir(parents=True, exist_ok=True)
+    file = pipeline.relative_to(root).as_posix()
+    scoped = dict(plan, replayFiles=[file], replayJobs={file: ["acceptance"]})
+
+    def fingerprint(command, unrelated, permission="read", selector="list"):
+        pipeline.write_text(
+            f"permissions: {{contents: {permission}}}\njobs:\n"
+            f"  changes: {{steps: [{{run: {selector}}}]}}\n"
+            f"  acceptance: {{needs: changes, steps: [{{run: {command}}}]}}\n"
+            f"  unrelated: {{steps: [{{run: {unrelated}}}]}}\n"
+        )
+        (root / "benchmark/proposals.json").write_text(json.dumps([scoped]))
+        line = run(root, [sys.executable, ".seikika/author-benchmark/collect.py"])
+        return json.loads(line)["data"]["hash"]
+
+    original = fingerprint("verify", "build")
+    assert original == fingerprint("verify", "docs")
+    assert original != fingerprint("skip", "build")
+    assert original != fingerprint("verify", "build", "write")
+    assert original != fingerprint("verify", "build", selector="exclude")
+    assert fingerprint("on", "build") != fingerprint("yes", "build")
+
     def check(code, trial=plan):
         (root / "benchmark/proposals.json").write_text(json.dumps([trial]))
         return json.loads(

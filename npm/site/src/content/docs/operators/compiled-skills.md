@@ -3,7 +3,9 @@ title: Publish standards for people and agents
 description: Author a standard once and publish it as a human reference, an Agent Skill, or an Open Code Review checklist.
 ---
 
-Use Seikika as a content management system for standards. Keep a requirement, its check and its guidance together. Publish them where people read, agents edit, and reviewers inspect changes. [Try the standards publishing playground](/operators/compiled-skills/playground/)
+You've changed a coding standard and updated the documentation. Your agent instructions and review checklist are now stale.
+
+Keep the requirement, check and guidance together. Seikika can generate a reference, an agent skill and a review checklist from that source. [Try the publishing playground](/operators/compiled-skills/playground/)
 
 ## How publishing works
 
@@ -29,7 +31,9 @@ For a saved file, preflight collects records that can identify the path, then co
 
 For a new file, the lookup uses the path globs and record mappings of local measurement jobs and, in Seikika's own portal, the maintainer connector. It can resolve an explicit path-based exemption. A selector that needs file contents remains pending until you save the file and run the lookup again. The lookup does not cover paths that the connector excludes. An existing subject can belong to several scorecards.
 
-The JSON lists matching GitHub Actions steps that invoke Seikika's report action with literal inputs. It gives the command, mode and job or step conditions. If every matching CI step uses the same skip list, the lookup uses that list unless you pass `--skip`. A campaign target by itself only describes a goal. Check custom scripts, dynamic workflows and repository-wide gates separately. Prospective path matching covers file, doc, site-page, npm manifest, JSON Schema and example records. Run the full report after saving for indirect and externally collected obligations.
+The JSON lists matching GitHub Actions steps that invoke Seikika's report action with literal inputs. It gives the command, mode and job or step conditions. If every matching CI step uses the same skip list, the lookup uses that list unless you pass `--skip`. A campaign target by itself only describes a goal.
+
+Check custom scripts, dynamic workflows and repository-wide gates separately. Prospective path matching covers file, doc, site-page, npm manifest, JSON Schema and example records. Run the full report after saving for indirect and externally collected obligations.
 
 ## Decide whether a skill will help
 
@@ -72,7 +76,11 @@ seikika skills check recipe.json receipt-size:src/receipt.py
 python3 -B -c 'from src.receipt import total; assert total(2, 3) == 5'
 ```
 
-The first command copies the package to `packages/file-size`. Use a fresh destination because vendoring replaces an existing copy of that package. The compiler reads the loaded scorecard and the guide headings named in the recipe. Review the resulting `.agents/skills/edit-receipt-modules/SKILL.md`, including the local owner, scope, pass condition, reason and repair. The file-size rule uses the consumer's configured limit. A healthy example passes the size rule and computes five. A collected file exempted by the scorecard returns exit 2 with JSON level `skipped` and an empty rule map. A typo in the entity ID returns exit 2 with a lookup error.
+The first command copies the package to `packages/file-size`. Use a fresh destination because vendoring replaces an existing copy of that package.
+
+The compiler reads the loaded scorecard and the guide headings named in the recipe. Review the resulting `.agents/skills/edit-receipt-modules/SKILL.md`, including the local owner, scope, pass condition, reason and repair. The file-size rule uses the consumer's configured limit.
+
+A healthy example passes the size rule and computes five. A collected file exempted by the scorecard returns exit 2 with JSON level `skipped` and an empty rule map. A typo in the entity ID returns exit 2 with a lookup error.
 
 The example recipe is a JSON file in the consumer checkout.
 
@@ -88,7 +96,9 @@ The example recipe is a JSON file in the consumer checkout.
 }
 ```
 
-For your own portal, choose its actual scorecard and entity ID. Set the recipe's `guide` to the approved file in the consuming checkout and `sections` to its exact headings. If your existing portal also runs expensive remote collectors, create a focused portal using the same package version, parameters and required records. Verify that its results agree with the operating portal on representative entities before using it as editing feedback. The same recipe works for a locally authored scorecard. If a federation parent sends only a report summary, obtain the authoritative scorecard and its guide from the issuer first.
+For your own portal, choose its actual scorecard and entity ID. Set the recipe's `guide` to the approved file in the consuming checkout and `sections` to its exact headings.
+
+If your existing portal also runs expensive remote collectors, create a focused portal using the same package version, parameters and required records. Verify that its results agree with the operating portal on representative entities before using it as editing feedback. The same recipe works for a locally authored scorecard. If a federation parent sends only a report summary, obtain the authoritative scorecard and its guide from the issuer first.
 
 ## Test discovery, behavior and drift
 

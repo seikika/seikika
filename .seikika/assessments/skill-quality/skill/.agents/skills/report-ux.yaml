@@ -1,0 +1,62 @@
+apiVersion: seikika.com/assessment/v1
+entity: skill:.agents/skills/report-ux
+rubric: skill-quality
+subjectHash: a3e0541138ba
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:37:57Z
+verdicts:
+  - criterion: routes-precisely
+    revision: 1
+    verdict: pass
+    reason: >-
+      The description selects report UI changes. The worked instructions
+      narrow the trigger to that context.
+    quotes:
+    - path: .agents/skills/report-ux/SKILL.md
+      line: 4
+      text: >-
+        Designs and reviews the hosted seikika report UI when changing
+        inventory,
+  - criterion: steps-reach-outcome
+    revision: 1
+    verdict: pass
+    reason: >-
+      Open the actual portal and check the missing-data state. A clean empty
+      result is explicitly disallowed.
+    quotes:
+    - path: .agents/skills/report-ux/SKILL.md
+      line: 33
+      text: >-
+        10. Open the page in Seikika's own portal with `scripts/self-portal.sh
+        serve --quick`, then run `mise run acceptance:self-pages`. Real names,
+        sizes and unread sources show what a fixture hides
+        (`docs/design/page-inventor
+  - criterion: forbids-the-shortcut
+    revision: 1
+    verdict: pass
+    reason: A clean empty result is explicitly disallowed.
+    quotes:
+    - path: .agents/skills/report-ux/SKILL.md
+      line: 76
+      text: >-
+        On error (missing `catalog` or `scores` in the JSON), show a clear load
+        error and do not invent empty charts.
+  - criterion: evals-discriminate
+    revision: 1
+    verdict: pass
+    reason: >-
+      A generic answer would miss this specific requirement. Report a load
+      error for absent catalog or scores. Check the page in the self portal
+      and preserve the distinction between standards and meta-standards.
+    quotes:
+    - path: .agents/skills/report-ux/evals/evals.json
+      line: 5
+      text: >-
+        "expected": "Report a load error for absent catalog or scores. Check the
+        page in the self portal and preserve the distinction between standards
+        and meta-standards."
+summary: >-
+  Checked the instructions for report UI changes against a shortcut in a
+  concrete prompt. This evaluates the case design, not agent success
+  rates.

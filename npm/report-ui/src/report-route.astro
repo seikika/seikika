@@ -5,7 +5,6 @@ import { readFile } from "node:fs/promises";
 import { Layout, dataFile, dataVersion, reportPath } from "virtual:seikika-report";
 import { reportPaths } from "./report-paths.mjs";
 import { trimSlashes } from "./lib/slashes.mjs";
-import "@seikika/ui/theme.css";
 
 export async function getStaticPaths() {
   const snapshot = JSON.parse(await readFile(dataFile, "utf8"));

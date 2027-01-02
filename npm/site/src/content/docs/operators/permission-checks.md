@@ -7,7 +7,9 @@ sidebar:
   order: 7
 ---
 
-A portal with an [authorization model](/operators/access/#configure-permissions) checks every read. OpenFGA defines what the model means. The server can work out most answers itself from the relationships in the current catalog snapshot, so the first reads after a catalog change don't wait for OpenFGA.
+Does the first person to open a catalog after a refresh have to wait for OpenFGA? For most reads, the portal can work out the answer from relationships in the new snapshot.
+
+OpenFGA defines how to interpret the [authorization model](/operators/access/#configure-permissions). The portal still checks every read.
 
 Set `SEIKIKA_AUTHZ_CHECKS` in the server's environment and restart it to change who answers.
 
@@ -21,7 +23,9 @@ The server stops at startup if the value is anything else.
 
 ## Know which checks still use OpenFGA
 
-The server answers relations built from direct types, groups, wildcards, `or`, `and`, `but not`, other relations and `from`. OpenFGA answers more than 20 nested relations. On a portal with Postgres it also answers the checks made for actions and other writes. It answers an `and` or `but not` rule when groups that the rule depends on contain each other. If your `can_view` relation is such a rule, remove the loop between those groups to make first reads after a catalog change faster.
+The server answers relations built from direct types, groups, wildcards, `or`, `and`, `but not`, other relations and `from`. OpenFGA answers more than 20 nested relations.
+
+On a portal with Postgres it also answers the checks made for actions and other writes. It answers an `and` or `but not` rule when groups that the rule depends on contain each other. If your `can_view` relation is such a rule, remove the loop between those groups to make first reads after a catalog change faster.
 
 ## Compare the two on your model
 

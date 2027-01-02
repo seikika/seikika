@@ -1,0 +1,91 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/infrastructure
+rubric: maintainer-package-contract-review
+subjectHash: b9885879568a
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:22Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      maxAge selects stack freshness and inventory identity. The permitted age
+      in seconds survives a change of receipt producer.
+    quotes:
+    - path: packages/infrastructure/seikika-package.yaml
+      line: 29
+      text: 'type: integer'
+    - path: packages/infrastructure/seikika-package.yaml
+      line: 32
+      text: Seconds an observation stays current. An older receipt leaves its
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds maxAge to stack freshness and inventory identity.
+      Compare that observable across implementations. The two CLIs each
+      evaluated 21 assertions with no failures.
+    quotes:
+    - path: packages/infrastructure/README.md
+      line: 15
+      text: '- package: github:seikika/seikika/packages/infrastructure@<revision>'
+    - path: packages/infrastructure/README.md
+      line: 77
+      text: >-
+        Before changing the pin, compare `maxAge` and stack freshness and
+        inventory identity.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: fail
+    reason: >-
+      The default inventory and receipts are local. A day-old observation
+      expires and a replacement producer needs explicit selection. The
+      manifest permits a consumer to weaken this policy without a tightening
+      guard.
+    quotes:
+    - path: packages/infrastructure/seikika-package.yaml
+      line: 30
+      text: 'default: 86400'
+    suggestion: >-
+      Prevent an include from silently increasing the permitted age of a
+      receipt. Add a rejection test for a weaker override.
+    since: 2027-01-01
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to JSON
+      inventory and deployment receipts. Compare defaults and results before
+      moving the pin. The two CLIs each evaluated 21 assertions with no
+      failures.
+    quotes:
+    - path: packages/infrastructure/README.md
+      line: 76
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/infrastructure/README.md
+      line: 78
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/infrastructure/README.md
+      line: 82
+      text: >-
+        This check covers JSON inventory and deployment receipts. Verify other
+        provider versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for stack freshness and
+      inventory identity. An unbound receipt cannot establish the deployed
+      revision. Compare the protected inventory and observation time.
+    quotes:
+    - path: packages/infrastructure/README.md
+      line: 83
+      text: >-
+        An unbound receipt cannot establish the deployed revision. Compare the
+        protected inventory and observation time.
+summary: >-
+  Checked infrastructure against both CLIs. The two CLIs each evaluated 21
+  assertions with no failures.

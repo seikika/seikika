@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Run scripts/publish-chart.sh VERSION REGISTRY/PATH with Helm and registry credentials. This
+# pushes a release. Success exits 0. Other failures exit nonzero.
 # Package the Helm chart as one release and push it to an OCI registry that Docker is signed in to.
 #   publish-chart.sh VERSION REGISTRY/PATH    e.g. publish-chart.sh 0.21.0 ghcr.io/seikika/charts
 # Prints `name=` and `digest=` of what it pushed, for a workflow's outputs. A registry on this

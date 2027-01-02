@@ -5,7 +5,9 @@ sidebar:
   order: 3
 ---
 
-Write a short summary wherever a consumer can import a symbol, configure an option, or implement a trait. Follow it with the details they need to use the API correctly. Publish that guidance in rustdoc, editor hovers, and the package README. The general [documentation style guide](/maintainers/writing/) applies to all three.
+Imagine someone hovering over a symbol in their editor. What would help them decide whether to use it? Put that in the first sentence. Follow it with the details they’ll need to import the symbol, configure the option or implement the trait.
+
+Keep that guidance consistent across editor hovers, rustdoc and the package README. The [documentation style guide](/maintainers/writing/) applies to all three.
 
 ## Document what callers can rely on
 
@@ -35,9 +37,13 @@ Open the crate overview and follow the example and API links. Publish the genera
 
 ## JavaScript and TypeScript
 
-Put `/** … */` on the declaration that consumers see. For a JavaScript entry point with a hand-written declaration, document the public signature in the shipped `.d.ts` or `.d.mts`. Preserve comments when emitting declarations. Vue components use a named `Props` interface with a summary and comments on each public prop. Astro components use `Props` for typed props. Include slots, layout restrictions, and CSS variables in the package reference so they are discoverable before import. [TypeScript declaration publishing](https://www.typescriptlang.org/docs/handbook/declaration-files/publishing.html), [Vue props and TypeScript](https://vuejs.org/guide/typescript/composition-api.html#typing-component-props)
+Put `/** … */` on the declaration that consumers see. For a JavaScript entry point with a hand-written declaration, document the public signature in the shipped `.d.ts` or `.d.mts`. Preserve comments when emitting declarations.
 
-Use `@param name - …` for semantics that affect how a parameter is supplied. Add `@returns` for details such as ordering or a sentinel value. Use `@throws` for an exception or rejection the caller can handle, and say when it occurs. Use `{@link Name}` for a related declaration and `@example` when the snippet helps at the call site. Write consequential defaults and restrictions in prose so readers can see them in tools that render only a summary. [TSDoc tag reference](https://tsdoc.org/pages/tags/param/), [TSDoc examples](https://tsdoc.org/pages/tags/example/), [TSDoc exceptions](https://tsdoc.org/pages/tags/throws/)
+Vue components use a named `Props` interface with a summary and comments on each public prop. Astro components use `Props` for typed props. Include slots, layout restrictions, and CSS variables in the package reference so they are discoverable before import. [TypeScript declaration publishing](https://www.typescriptlang.org/docs/handbook/declaration-files/publishing.html), [Vue props and TypeScript](https://vuejs.org/guide/typescript/composition-api.html#typing-component-props)
+
+Use `@param name - …` for semantics that affect how a parameter is supplied. Add `@returns` for details such as ordering or a sentinel value. Use `@throws` for an exception or rejection the caller can handle, and say when it occurs.
+
+Use `{@link Name}` for a related declaration and `@example` when the snippet helps at the call site. Write consequential defaults and restrictions in prose so readers can see them in tools that render only a summary. [TSDoc tag reference](https://tsdoc.org/pages/tags/param/), [TSDoc examples](https://tsdoc.org/pages/tags/example/), [TSDoc exceptions](https://tsdoc.org/pages/tags/throws/)
 
 Ship a README with a first task and an API reference under the package's public import paths. Use one `###` heading with the import path in backticks per entry point. List a component's slots in that section, using `default` for its unnamed slot. For published packages, check the exports in `package.json`, run `pnpm check`, and inspect `pnpm pack` output for the README and types. Try a real import in a consumer project. Keep longer, interactive examples in [Storybook](/storybook/).
 

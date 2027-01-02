@@ -5,7 +5,17 @@ tool: DX
 fixtureReport: false
 ---
 
-Acme measures engineering with DX and runs CI on GitHub Actions. It has no server to run a portal on. A platform engineer wants each team's repository standards in one organization portal, and wants DX scorecards to require the same levels. Each team portal declares `portal.identity: {provider: github}`. In a workflow, `seikika report` asks GitHub for an OIDC token, verifies it, stamps the report with the repository's identity (`github:github.com/<repository id>`) and drops the token. The workflow deploys the report to the team's GitHub Pages site and stores the same `report.json` in DX custom tables with `seikika-dx publish`, keyed by that identity, so one team's workflow cannot overwrite another's by mistake and no token reaches the database. Once the teams are trusted to make no mistakes but not with the database, the platform engineer runs `seikika-dx serve` on Cloud Run as the only holder of the write credential, and each team sends it a GitHub OIDC token minted for it instead. The organization's repository runs an hourly workflow that reads each team's newest publication back through a `command` source. Its manifest pins each source's publisher, branch and workflow, and Seikika refuses any publication that does not match. The tables follow a schema contract, built into `seikika-dx`, that it migrates, verifies and guards with Seikika's schema-contract library, so teams on different versions of the fitting can share one database. Seikika knows nothing of DX: the fitting is a separate binary that reads and writes Seikika's `report.json`.
+Acme uses DX for engineering metrics and GitHub Actions for CI. The teams want their scores in DX to agree with the organization portal. They have nowhere to host a portal server. Can they publish the same report to both places?
+
+Each team sets `portal.identity: {provider: github}`. In a workflow, `seikika report` requests and verifies a GitHub OIDC token. It stamps the report with the repository identity (`github:github.com/<repository id>`) and discards the token.
+
+The workflow publishes the report to GitHub Pages. A separate binary, `seikika-dx`, reads and writes Seikika’s `report.json`. The workflow runs `seikika-dx publish` to store that same file in DX custom tables. Keying it by repository identity prevents one team from accidentally overwriting another team’s report. The token never reaches the database.
+
+If teams shouldn’t have database write access, run `seikika-dx serve` on Cloud Run. Give only that service the write credential. Each team sends the service a GitHub OIDC token issued for it.
+
+Every hour the organization’s workflow reads each team’s latest publication through a `command` source. The manifest pins the publisher, branch and workflow. Seikika refuses any publication that fails to match.
+
+Teams can share a database while running different versions of `seikika-dx`. The binary uses Seikika’s schema contract library to migrate, verify and protect its table schema.
 
 ## Score a team from its fixtures
 

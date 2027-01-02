@@ -7,10 +7,9 @@ evidence:
   url: https://github.com/seikika/seikika/actions/workflows/ci.yml
 ---
 
-The platform team owns a federal delivery standard. Its first portal scores four active GitLab
-projects before any team installs Seikika. Payments later uses the same package in its checkout
-and owns a separate runbook standard. The federal portal continues to score Payments with its
-existing rules and project ID.
+The platform team already checks four GitLab projects against a shared delivery standard. Payments wants to check its own runbooks too. Does the platform team need to take that on?
+
+Payments adopts the shared package in its own checkout and maintains the runbook standard there. The federal portal keeps scoring the same project ID with its existing rules.
 
 [Build and run the example](README.md) to browse these checkpoints in order.
 

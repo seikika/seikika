@@ -6,11 +6,7 @@ sidebar:
   order: 1
 ---
 
-The `package-contract` package reads each Seikika package a repository
-authors and scores the contract its consumers depend on: the parameters they
-set, the examples they copy and the files they are told to name. Use it when
-you maintain packages other teams include, and you want to change how a package
-works without changing their configuration.
+When another team includes your package, they depend on the parameters they set, the examples they copy and the files you ask them to name. Together these form the package’s **contract**. Check that contract across the packages you maintain before you change how they work.
 
 It supports two uses:
 

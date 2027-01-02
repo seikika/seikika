@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-An on-call engineer follows the README during a handoff and hits a missing runbook. A repository maintainer wants the next person who moves a document to see that broken link during review.
+Someone moved the runbook. The person taking over on call finds out when they follow the README. How could the author have caught that during review?
 
 ## What the operator connects
 
@@ -14,7 +14,7 @@ The starter’s Workspace connector reads the README and Markdown under `docs/`.
 
 ## Read the result
 
-From a Seikika source checkout, run the CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Install Seikika](/start/install/)
+[Install Seikika](/start/install/) and run this command from the root of the Seikika source checkout. It builds an HTML report from local samples, so you can follow along without a provider account.
 
 ```sh
 seikika report examples/repo-portal-starter --fixtures -o html --out workspace-report.html

@@ -1,96 +1,130 @@
 apiVersion: seikika.com/assessment/v1
 entity: system:adoption
 rubric: standards-effectiveness
-subjectHash: 2af7d4aa74f4
+subjectHash: 7c98860a8ebc
 rubricHash: 8829b2a6e16464b42bff3eebba398a5df9bd4d81969b58828e962ba93ed6c86c
-assessor: {kind: agent, name: Codex maintainer pilot, model: GPT-6}
-at: 2026-12-25T02:16:33Z
+assessor: {kind: agent, name: Codex, model: GPT-6}
+contributors: [Codex maintainer pilot]
+at: 2027-01-01T07:48:37Z
 verdicts:
   - criterion: discovery
-    since: 2026-12-25
     revision: 1
     verdict: fail
+    suggestion: >-
+      Trace wrappers and working directories and repeat the labeled route
+      study.
+    since: 2026-12-25
     reason: >-
-      The static reader recovered just 9 of 86 routes with no extras. Preserve
-      the lead list as hints. Trace working directories and delegated
-      commands, then repeat the labeled comparison.
+      The reference study still shows only seven of 55 CI routes and two of 31
+      guide routes. The static reader missed 77 and invented none. Keep the
+      results as leads. Follow delegated commands and working directories,
+      then repeat the labeled comparison. Local direct calls cannot validate
+      wrapper discovery elsewhere.
     quotes:
     - path: experiments/task-field/RESULTS.md
       line: 69
       text: '| Static | 3 | 9 | 9 | 0 | 77 | 100% | 10.5% | 2 / 0 |'
+    - path: experiments/task-field/RESULTS.md
+      line: 77
+      text: The reader found 7 of 55 CI routes and 2 of 31 guide routes.
   - criterion: distinctions
     revision: 1
     verdict: pass
     reason: >-
-      For the tested workflows the brief distinguishes no caller, uncertainty,
-      manual and disabled routes. A declared PR route still needs external
-      proof of enforcement. Lexical leads cannot decide the result.
+      The tests distinguish unresolved shell expressions from missing calls
+      and exercise disabled and manual triggers. Current practice briefs show
+      the pull request routes separately from proof of a block. All three
+      still lack a matching hosted run.
     quotes:
     - path: packages/task-runner/tests/test_review.py
-      line: 86
+      line: 87
       text: 'def test_distinguish_declarations(self):'
     - path: packages/task-runner/tests/test_review.py
-      line: 104
+      line: 105
       text: 'def test_unresolved_is_not_absent(self):'
+    - path: .github/workflows/ci.yml
+      line: 1452
+      text: '- name: Require all test jobs to pass or be skipped as unaffected'
   - criterion: coverage
     revision: 1
     verdict: pass
     reason: >-
-      The pilot exposed ignored modules, missed outcomes and strictness
-      downgrades. Inline directives initially hid a real diagnostic. The new
-      lint rule catches that pair even when the compiler still passes. Review
-      intentional exceptions by hand.
+      The local report matched the independent inventory of 17 direct script
+      modules and 45 workspace members. The fixtures exercise an ignored
+      future file, a clean module and a disabled unused-variable rule. Five
+      scripts remain outside strict checking. This scope excludes alternate
+      Rust features and nested scripts.
     quotes:
     - path: packages/task-runner/tests/test_review.py
-      line: 22
+      line: 23
       text: 'def test_future_module(self):'
-    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
-      line: 32
-      text: '`seikika tools coverage runs --fail-on-gap` reject each copy at 13/14.'
     - path: packages/task-runner/tests/test_review.py
-      line: 230
-      text: 'def test_maintainer_exceptions(self):'
-    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
-      line: 96
-      text: The adapter recorded the lint failure. A valid export and an intentional
+      line: 272
+      text: self.assertIn("no-unused-vars", rules["disabled.mjs"])
+    - path: .seikika/adoption/results.json
+      line: 27
+      text: '"source:scripts/check-coupling.mjs": {'
   - criterion: recurrence
     revision: 1
     verdict: pass
     reason: >-
-      A new workflow trigger, guide or criterion revision made prior answers
-      stale. An unrelated note did not. Two fresh passes closed separate
-      findings in the scripted exercise.
+      The review exercise distinguishes unrelated edits, changed policy, an
+      updated reason and a revised criterion. I recalculated the system brief
+      after rereading all three changed practices. Their unresolved
+      enforcement findings survive reassessment. Adding the January 1
+      calibration run reopened only the system review. The reviewer agreed
+      with the reference on all six cases in one blind run. That run cannot
+      measure repeatability or verify hosted enforcement. Recording structured
+      follow-ups also reopened this review without changing the practice
+      fingerprints.
     quotes:
+    - path: .seikika/adequacy/seikika.yaml
+      line: 47
+      text: --watch=system=.seikika/adequacy/calibration/ci-adequacy/runs/*.yaml
     - path: packages/task-runner/tests/test_review.py
-      line: 166
+      line: 167
       text: 'def test_assessment_cycle(self):'
     - path: packages/task-runner/tests/test_review.py
-      line: 212
-      text: self.assertIn("#enforced", str(findings))
+      line: 239
+      text: >-
+        answer.write_text(answer.read_text().replace("Scripted example",
+        "Changed reason"))
+    - path: packages/task-runner/tests/test_review.py
+      line: 243
+      text: self.assertEqual(state(), "stale")
   - criterion: outcomes
-    since: 2026-12-25
     revision: 1
     verdict: unsure
+    suggestion: >-
+      Compare control selection and escaped defects across independent
+      projects with ordinary CI review as the control.
+    since: 2026-12-25
     reason: >-
-      The earlier delivery comparison supplied the same checks. Compare
-      independently chosen obligations against ordinary CI review on fresh
-      projects and measure false mandates and escapes.
+      A study with fixed obligations cannot measure how often assessors choose
+      the right check. Compare independently selected controls on fresh
+      projects against ordinary CI review and count missed defects and
+      unnecessary requirements.
     quotes:
     - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
       line: 59
       text: >-
         The comparison held policy selection fixed. It cannot establish that
         assessments
+    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
+      line: 60
+      text: improve selection or lower maintenance effort across handoffs.
   - criterion: upkeep
-    since: 2026-12-25
     revision: 1
     verdict: unsure
+    suggestion: >-
+      Measure review time and delayed findings across handoffs at equal
+      accuracy.
+    since: 2026-12-25
     reason: >-
-      Grouping 100 changes at release boundaries cut the modeled practice
-      queue from 100 to 12 before exceptions. The shared baseline reopened
-      lint and Clippy on a type-only gain. Compare scoped evidence with the
-      current watches on independent handoffs. Measure time and deferral
-      delays at equal accuracy.
+      Grouping the prior sample at release boundaries reduced the modeled
+      review count. Scoped tests now distinguish a type-only gain from lost
+      lint or crate coverage. Measure reviewer effort and delayed findings on
+      independent handoffs at equal accuracy.
     quotes:
     - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
       line: 75
@@ -98,9 +132,14 @@ verdicts:
     - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
       line: 78
       text: That gives 12 practice and four system reviews before urgent exceptions.
-    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
-      line: 116
-      text: >-
-        the shared baseline also reopened lint and Clippy. These extra reviews
-        are
-summary: ''
+    - path: packages/task-runner/tests/test_review.py
+      line: 334
+      text: check("conversion", self.js, source, dict(level="gold"), {"types"})
+    - path: packages/task-runner/tests/test_review.py
+      line: 337
+      text: check("lost crate", self.rust, "crate:example", None, {"clippy"})
+summary: >-
+  The revised dependency workflow checks both scanner outcomes. It adds no
+  new route to the three practices. I traced each existing caller in
+  ci.yml to its mise task. The earlier reference study still limits static
+  discovery and there is no matching hosted run for the staged tree.

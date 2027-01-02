@@ -6,7 +6,9 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. [Connector overview](/connectors/runner/) · [Worked example](/connectors/runner/example/)
+In `seikika.yaml`, find the entry for this connector and put these settings under `config`.
+
+[Connector overview](/connectors/runner/) · [Worked example](/connectors/runner/example/)
 
 ## Checkout measurements
 

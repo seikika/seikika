@@ -13,6 +13,7 @@
 //! Whatever the author declares (a connector named `federation` or `self`, a `Portal` kind) is
 //! left as it is.
 
+use crate::manifest::ResolvedChild;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
@@ -63,8 +64,9 @@ pub fn default_key(git: &str) -> String {
 }
 
 /// A path `git clone` would read as local, resolved against the manifest's directory; URLs
-/// (`scheme://…`, `user@host:path`) are left as they are.
-fn clone_url(root: &Path, git: &str) -> String {
+/// (`scheme://…`, `user@host:path`) are left as they are. The server resolves a child's git the
+/// same way the connector does, so a relative path means the same to both.
+pub fn clone_url(root: &Path, git: &str) -> String {
     let remote = git.contains("://") || git.split_once(':').is_some_and(|(h, _)| h.contains('@'));
     if remote {
         return git.to_owned();
@@ -118,6 +120,41 @@ pub fn clones_dir(root: &Path, portal: &str) -> PathBuf {
         .join(format!("{name}-{}", short_hash(&abs.display().to_string())))
 }
 
+/// The directory the server keeps its OWN clone of a git child in, so a run can act in the child
+/// without the server ever running git in the clone the connector writes. It is a sibling of
+/// [`clones_dir`] under the state directory, so the confined federation connector — whose only
+/// writable root is its clones directory — cannot reach it. One clone per parent, child key and
+/// URL: two parents on one machine, and two children with one URL on different branches, keep
+/// separate clones, so a preview and the run that follows it always see the same branch. The
+/// readable prefix is the child's key; the hash over parent directory, key and URL keeps the rest
+/// apart.
+pub fn run_clone_dir(root: &Path, key: &str, url: &str) -> PathBuf {
+    let parent = root
+        .canonicalize()
+        .unwrap_or_else(|_| root.to_path_buf())
+        .display()
+        .to_string();
+    let name: String = key
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let name = if name.is_empty() {
+        default_key(url)
+    } else {
+        name
+    };
+    state_dir().join("run-clones").join(format!(
+        "{name}-{}",
+        short_hash(&format!("{parent}\0{key}\0{url}"))
+    ))
+}
+
 /// Take the clones' directory out of the children's connector, unless the portal chose its own.
 pub(crate) fn remove_clones_dir(root: &Path, doc: &mut Value) {
     let portal = doc["portal"]["name"].as_str().unwrap_or_default();
@@ -166,6 +203,21 @@ fn portal_kind(connector: &str, id: &str, set: &str) -> Value {
     })
 }
 
+/// What a child's `git`, with its optional key and branch, means for the portal at `root`. The
+/// connector's config and the server both use this, so they agree on every child.
+pub(crate) fn resolved_child(
+    root: &Path,
+    git: &str,
+    key: Option<&str>,
+    branch: Option<&str>,
+) -> ResolvedChild {
+    ResolvedChild {
+        key: key.map_or_else(|| default_key(git), str::to_owned),
+        url: clone_url(root, git),
+        branch: branch.unwrap_or("main").to_owned(),
+    }
+}
+
 fn expand_children(root: &Path, doc: &mut Value) {
     let Some(children) = doc["federation"]["children"].as_array().cloned() else {
         return;
@@ -180,12 +232,13 @@ fn expand_children(root: &Path, doc: &mut Value) {
     let git: Vec<Value> = children
         .iter()
         .filter_map(|c| {
-            let url = c["git"].as_str()?;
-            let key = c["key"]
-                .as_str()
-                .map_or_else(|| default_key(url), str::to_owned);
-            Some(json!({"key": key, "url": clone_url(root, url),
-                        "branch": c["branch"].as_str().unwrap_or("main")}))
+            let git = c["git"].as_str()?;
+            Some(json!(resolved_child(
+                root,
+                git,
+                c["key"].as_str(),
+                c["branch"].as_str()
+            )))
         })
         .collect();
     let keys: Vec<Value> = git.iter().map(|g| g["key"].clone()).collect();
@@ -377,6 +430,39 @@ mod tests {
     }
 
     #[test]
+    fn the_servers_run_clone_is_outside_the_connectors_clones_territory() {
+        // The confined federation connector may write only its clones directory (a child of
+        // state/federation). The server's own run clone must sit outside that subtree, so the
+        // connector can never plant git settings the server's git would read.
+        let territory = state_dir().join("federation");
+        let p = Path::new("/parent");
+        let run = run_clone_dir(p, "web", "https://github.com/acme/web.git");
+        assert!(
+            !run.starts_with(&territory),
+            "{} is inside the connector's territory {}",
+            run.display(),
+            territory.display()
+        );
+        assert!(run.starts_with(state_dir().join("run-clones")));
+        // One clone per (parent, key, URL): two URLs sharing a last segment stay apart,
+        let web = "https://github.com/acme/web.git";
+        assert_ne!(
+            run_clone_dir(p, "web", web),
+            run_clone_dir(p, "web", "https://gitlab.com/other/web.git")
+        );
+        // two parents on one machine do not share a child's clone,
+        assert_ne!(
+            run_clone_dir(Path::new("/a"), "web", web),
+            run_clone_dir(Path::new("/b"), "web", web)
+        );
+        // and two children of one parent with the same URL and different keys stay apart.
+        assert_ne!(
+            run_clone_dir(p, "web", web),
+            run_clone_dir(p, "web-fork", web)
+        );
+    }
+
+    #[test]
     fn keys_come_from_the_url() {
         assert_eq!(default_key("../repos/alpha.git"), "alpha");
         assert_eq!(
@@ -409,6 +495,8 @@ mod tests {
             doc["federation"]["runners"]["local"]["portals"],
             json!(["alpha", "b"])
         );
+        // The loaded document is validated again where it is copied, such as in an input bundle.
+        assert_eq!(doc["federation"]["resolvedChildren"], Value::Null);
     }
 
     #[test]

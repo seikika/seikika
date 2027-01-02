@@ -1,6 +1,8 @@
 # A payments service and web application in one repository
 
-The operator SDLC can publish a checkout-wide report while each team edits its own standards. This fixture contains a Rust runtime under a payments grouping portal and a TypeScript application. Both leaves are named `app`. They include the same [file-size package](../../packages/file-size/README.md) with different limits and source globs.
+Both teams call their project `app`. One writes the payments runtime in Rust. The other builds the web application in TypeScript. They share a repository and a [file-size package](../../packages/file-size/README.md), but each team chooses its own file patterns and line limits.
+
+Run the report from the root to see both apps together. You’ll find the Rust app under the payments portal.
 
 Run from the Seikika checkout with the CLI and workspace connector installed.
 

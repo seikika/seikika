@@ -12,7 +12,7 @@ import { loadCliCatalog } from '../../../lib/cli-describe';
 
 export const catalog = loadCliCatalog();
 
-Look up a command, its flags, and the Model Context Protocol (MCP) tool it calls. The reference comes from the CLI's own help and command catalog.
+Find the command you want to run, check its flags and see which Model Context Protocol (MCP) tool it calls. The CLI supplies the help text and command list on this page.
 
 Run `seikika --version` and use `seikika COMMAND --help` for the options your installation supports. See [Install Seikika](/start/install/) to get the CLI or the [HTTP API reference](/users/api/) to call a portal from an HTTP client.
 
@@ -33,7 +33,33 @@ Look for the count under `rows[0].tracked`, with `http_reads` set to 0 and
 `incomplete` set to false. Untracked files do not count. If the command is
 missing, run `seikika --version`. The `sql` command requires 0.22.0 or later.
 
-<h2 id="sql-migration">Move a saved SQL check to DataFusion</h2>
+</AvailableDocs>
+
+<AvailableDocs sourceFiles={['crates/seikika-cli/src/sql/backend.rs']}>
+
+## Choose an engine
+
+In a source build, run `seikika sql --engines` to see what's installed.
+The standard CLI uses SQLite. The lightweight build supports checkout
+queries, federation, external sources and offline replay. It needs a served
+portal or a capture to read catalog data. For 0.22's DataFusion planner,
+build the complete CLI and select it explicitly.
+
+```sh
+cargo build --locked --profile dist -p seikika-cli --bin seikika --features datafusion-engine
+target/dist/seikika sql --engine datafusion --budget 0 'SELECT 1 AS n'
+target/dist/seikika sql --engine sqlite --budget 0 'SELECT 1 AS n'
+```
+
+Use `SEIKIKA_SQL_ENGINE` for a job-wide choice. A command-line flag takes
+precedence. An unavailable engine exits 2. For an existing 0.22 check,
+replay the same capture with both engines. Compare exit codes and ordered
+rows before switching. Use explicit aliases and casts for portable SQL.
+For a trusted external executor, see the [engine protocol](https://github.com/seikika/seikika/tree/main/crates/seikika-cli#connect-a-separate-engine).
+It receives all columns of the planned tables. Keep its credentials and
+network access restricted.
+
+<h2 id="sql-migration">Move a saved SQL check between engines</h2>
 
 Use this procedure if you have a capture from the prerelease SQLite command.
 Run `seikika sql --help` first. If it lacks `--migrate`, use the checkout
@@ -67,5 +93,40 @@ queries. For an existing Zero ETL tool, use `--source` with a trusted command
 definition. The program runs with your local permissions. The
 [SQL guide](https://github.com/seikika/seikika/blob/main/crates/seikika-cli/README.md)
 covers source permissions, budgets and federated reads.
+
+</AvailableDocs>
+
+<AvailableDocs sourceFiles={['crates/seikika-cli/src/sql/checks.rs']}>
+
+<h2 id="sql-checks">Check a list of expected subjects</h2>
+
+Use `seikika sql --checks` when a missing observation should prevent a pass.
+Start with an independent inventory. This example expects two services
+and has a review for only one. It uses Bash and needs no credentials.
+
+```bash
+work=$(mktemp -d)
+cat > "$work/release.yaml" <<'YAML'
+name: release
+scope: SELECT 'api' AS subject UNION ALL SELECT 'web' ORDER BY subject
+rules:
+  - name: reviewed
+    rationale: Each service needs a review before release.
+    fix: Request a review from the service owner.
+    sql: SELECT 'api' AS subject, 1 AS passed
+YAML
+seikika sql --budget 0 --checks "$work/release.yaml" --explain
+seikika sql --budget 0 --checks "$work/release.yaml" --capture "$work/run.json"
+```
+
+The plan should show no source grants. The check should exit 1. Look for
+a pass for `api` and an unknown result with `missing: true` for `web`.
+Run `seikika sql --replay "$work/run.json"` to repeat both decisions offline.
+Use `--from "$work/run.json" --checks FILE` to test revised rules against
+the same inputs. Keep captures private. They can contain complete input
+tables even when the output shows only a few rows.
+
+See the [worked examples](https://github.com/seikika/seikika/tree/main/examples/sql-standards)
+for deployment health, artifact review and federated access.
 
 </AvailableDocs>

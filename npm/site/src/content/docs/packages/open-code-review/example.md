@@ -6,11 +6,13 @@ sidebar:
   order: 3
 ---
 
-A maintainer wants to know which code Open Code Review reviews against a checklist for its language before trusting its approvals. The test portal replays recorded OCR and tokei records for a small repository in Rust, Python, Vue, Go, shell and CUE.
+Open Code Review approved a change. Which files did it check against a checklist for their language?
+
+The test portal replays results from Open Code Review (OCR) and tokei for a repository with Rust, Python, Vue, Go, shell and CUE files.
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/open-code-review/tests

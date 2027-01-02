@@ -1,6 +1,6 @@
 # seikika-connector-backstage
 
-A tool in the box that reads a Backstage software catalog through its Catalog REST API, the seam
+This connector reads a Backstage software catalog through its Catalog REST API, the seam
 Backstage keeps stable (one breaking change for consumers since December 2024, against 54 in its
 plugin APIs: [backstage-compatibility.md](../../docs/design/backstage-compatibility.md)). It only
 reads, loads no Backstage code, and works against any Backstage whose catalog serves
@@ -10,7 +10,7 @@ Declare one connector entry per Backstage deployment. Each entry keeps its own s
 freshness and precedence, so a deployment that is down goes stale on its own, and the order the
 entries are declared decides whose claims win. The [Backstage package](../../packages/backstage/README.md)
 maps every entry's records into Backstage's kinds with rules such as
-`from: '*/backstage-component'` (D01M96RQE7Z3Y49AQTJZNDGBAZ7).
+`from: '*/backstage-component'` ([mapping every entry of a connector](../../docs/decisions/D01M96RQE7Z3Y49AQTJZNDGBAZ7.md)).
 
 | Key | Meaning |
 | --- | --- |

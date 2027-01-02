@@ -1,0 +1,13 @@
+name: provider-contract
+scope: SELECT 'fixture' AS subject
+rules:
+  - name: same-row
+    rationale: >-
+      A missing row or a type change can silently alter a cross-provider
+      decision.
+    fix: Verify the client version, JSON envelope and declared source columns.
+    sql: >-
+      SELECT d.id AS subject,
+        d.healthy = 1 AND s.healthy = '1' AND p.healthy = 1 AS passed
+      FROM byo.duckdb d JOIN byo.stackql s ON d.id = s.id
+      JOIN byo.steampipe p ON p.id = d.id

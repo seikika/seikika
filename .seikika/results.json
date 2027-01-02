@@ -198,6 +198,14 @@
           "dcc0d7a5"
         ]
       },
+      "benchmark:sql-adoption": {
+        "method-registered": [
+          "19cc5947"
+        ],
+        "results-recorded": [
+          "dcc0d7a5"
+        ]
+      },
       "benchmark:standard-skills": {
         "sound-method": [
           "9a88adff"
@@ -3332,6 +3340,13 @@
         },
         "level": "bronze"
       },
+      "benchmark:sql-adoption": {
+        "failing": {
+          "method-registered": 1,
+          "results-recorded": 1
+        },
+        "level": "bronze"
+      },
       "benchmark:sql-operator": {
         "level": "gold"
       },
@@ -4436,6 +4451,9 @@
       "dependency:cargo:rquickjs": {
         "level": "gold"
       },
+      "dependency:cargo:rusqlite": {
+        "level": "gold"
+      },
       "dependency:cargo:rustix": {
         "level": "gold"
       },
@@ -4459,6 +4477,9 @@
         "waived": [
           "one-version"
         ]
+      },
+      "dependency:cargo:sqlparser": {
+        "level": "gold"
       },
       "dependency:cargo:sqlx": {
         "level": "gold"
@@ -5263,6 +5284,9 @@
       "doc:docs/plan.md": {
         "level": "silver"
       },
+      "doc:docs/reference/package-identity.md": {
+        "level": "silver"
+      },
       "doc:docs/reference/runner-connector.md": {
         "level": "silver"
       },
@@ -5396,6 +5420,9 @@
         "level": "silver"
       },
       "doc:examples/service-catalog/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/sql-standards/README.md": {
         "level": "silver"
       },
       "doc:examples/standard-skill-consumer/README.md": {
@@ -5606,6 +5633,9 @@
         "level": "silver"
       },
       "doc:experiments/spec-ab/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/sql-adoption/README.md": {
         "level": "silver"
       },
       "doc:experiments/sql-operator/README.md": {
@@ -5850,6 +5880,9 @@
         "level": "gold"
       },
       "example:examples/service-catalog/README.md": {
+        "level": "gold"
+      },
+      "example:examples/sql-standards/README.md": {
         "level": "gold"
       },
       "example:examples/standard-skill-consumer/README.md": {
@@ -6209,6 +6242,9 @@
         "level": "gold"
       },
       "example:experiments/spec-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/sql-adoption/README.md": {
         "level": "gold"
       },
       "example:experiments/sql-operator/README.md": {
@@ -6831,7 +6867,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 822
+          "lines-covered": 793
         },
         "level": "bronze"
       },
@@ -6853,6 +6889,9 @@
         "level": "gold"
       },
       "json-schema:crates/seikika-model/schema/entity-view.schema.json": {
+        "level": "gold"
+      },
+      "json-schema:crates/seikika-model/schema/lock.schema.json": {
         "level": "gold"
       },
       "json-schema:crates/seikika-model/schema/manifest.schema.json": {
@@ -8613,249 +8652,11 @@
         "level": "silver"
       }
     },
-    "maintainer-writing": {
-      "maintainer-writing:crates/seikika-connector-backstage/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "c738c534345521e08a6b243adedc343cc7640244a497809a70635531ac70a924"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:crates/seikika-connector-tokei/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "4257f8b8c5733ece6454223693a876c9cd04e5332d874fd02569eb9286d702d5"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:crates/seikika-languages/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "9e5427beb3199e818fe6609bd6138cf302377e87de6451cc5f22c714695d0aef"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:crates/seikika-surface-backstage/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "b291fc114b03d7d95cfdb4c2d5b97912d33f2f8ba5abbdbded974bc1faad5cdd"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:crates/seikika-surface/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "b291fc114b03d7d95cfdb4c2d5b97912d33f2f8ba5abbdbded974bc1faad5cdd"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:examples/connector-scaffold/README.md": {
-        "failing": {
-          "no-findings": 2
-        },
-        "findingKeys": {
-          "no-findings": [
-            "85d9e45c00185a7f57982d0be96ba9f4910e598671b57f4d898684f3a227b9d5",
-            "f4c5c27349d90a7cd165c4be3ca9a73496a9093c292817023eeccc74d2ff6bd4"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:examples/federated-actions/README.md": {
-        "failing": {
-          "no-findings": 4
-        },
-        "findingKeys": {
-          "no-findings": [
-            "359a6e5464c27b84c61d8f5e05649f7e29fe76b7cad4973065deebbca5dcb549",
-            "5b1b6e47fbbf0ec3162045aac9037cd1a12cbfa95e80914cb48a15e3d4951536",
-            "5ce32646383d83485cddb57aa6bb61a73f873693b49d2950e4a43b5bb26b7cd2",
-            "8ef81b63ff69c4a7ac21a2458e342dbe9d8a88fbfd428163c5e16042a5f4095d"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:examples/mixed-software-inventory/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "98597a0705cce3787926345c1c0e394ee9cfa44cabfe23fc4e4e908a90837201"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:examples/openfga-portal/README.md": {
-        "failing": {
-          "no-findings": 2
-        },
-        "findingKeys": {
-          "no-findings": [
-            "93c2426c8a7907ab582d89e57390ca0acf53423fc11bfb8724e2cd106f33714a",
-            "9e5427beb3199e818fe6609bd6138cf302377e87de6451cc5f22c714695d0aef"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:examples/reference-portal/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "9f6699023d746c773e0d7c843a62896d33f10c32a10edc02b1bcc0d40d96cefd"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:examples/repo-portal-starter/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "4ca4e57e14541d4a7f7061c7399461f455c38679f7d7bbb276aa58334e6986b8"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:examples/secret-vault-gcp/README.md": {
-        "failing": {
-          "no-findings": 2
-        },
-        "findingKeys": {
-          "no-findings": [
-            "5332940fe3be03445b1e3fa9e47b12c004fe9b0aa13f8a614142d795d5f37e99",
-            "cc92c9416cb35007b7f0585017ef787e5347268cb47c52bd0c6b50f59bb1952c"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:npm/design/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "637b1e31fbbe5b69501a37a55ecfc105db252953b0ad949297f7ccb88bce375f"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:npm/ui-kit/README.md": {
-        "failing": {
-          "no-findings": 3
-        },
-        "findingKeys": {
-          "no-findings": [
-            "62fb3d25da8aa518432cec25ef1c30a10af3befd7cfa5cfbf3428d9841e11ca9",
-            "7e4e7367cb298501acee3913d26ae6a6dbd1bb1bd88500641346ba56cc5d9c0d",
-            "b8f8287aa8a3d3624517f5a00f7073b35496157e912d7c0863eca11af6f5d381"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:packages/languages/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "4257f8b8c5733ece6454223693a876c9cd04e5332d874fd02569eb9286d702d5"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:packages/meta-scoring/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "4ea304251b1502b4b6e7bef602ea468a688a80bf02aa96d09b298e5665676490"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:packages/open-code-review/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "4257f8b8c5733ece6454223693a876c9cd04e5332d874fd02569eb9286d702d5"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:packages/openssf-scorecard/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "bc013ba65a99a0b458b9e1faca078d0c588ce7ffc16df7882a8ea20c7dc04ac2"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:packages/package-contract/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "8c02b12b2c582d0c96fd14b42dc37e6492b3380486f20d516b07ee1c0cc158a0"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:packages/sarif/README.md": {
-        "failing": {
-          "no-findings": 1
-        },
-        "findingKeys": {
-          "no-findings": [
-            "b1e95353f2f1f0bd05309bfe541c60a7f7e0162445f23525e29b387a8fc15606"
-          ]
-        },
-        "level": "none"
-      },
-      "maintainer-writing:packages/task-runner/README.md": {
-        "failing": {
-          "no-findings": 2
-        },
-        "findingKeys": {
-          "no-findings": [
-            "8c02b12b2c582d0c96fd14b42dc37e6492b3380486f20d516b07ee1c0cc158a0",
-            "f785cf8d31a739fa2a31af40db1547a4920676deb30fad493bbafab8d5feeedc"
-          ]
-        },
-        "level": "none"
-      }
-    },
+    "maintainer-writing": {},
     "meta-assessment": {
+      "assessment:crate-design/crate:seikika-action-playground": {
+        "level": "gold"
+      },
       "assessment:crate-design/crate:seikika-api": {
         "level": "gold"
       },
@@ -8868,7 +8669,25 @@
       "assessment:crate-design/crate:seikika-connect": {
         "level": "gold"
       },
+      "assessment:crate-design/crate:seikika-connect-core": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-connect-wasm": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-connector-argocd": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-connector-assessments": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-connector-backstage": {
+        "level": "gold"
+      },
       "assessment:crate-design/crate:seikika-connector-cloudflare": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-connector-federation": {
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-connector-git-files": {
@@ -8883,10 +8702,22 @@
       "assessment:crate-design/crate:seikika-connector-grafana": {
         "level": "gold"
       },
+      "assessment:crate-design/crate:seikika-connector-http": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-connector-kubernetes": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-connector-port": {
+        "level": "gold"
+      },
       "assessment:crate-design/crate:seikika-connector-runner": {
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-connector-scim": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-connector-singer": {
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-connector-tokei": {
@@ -8895,13 +8726,37 @@
       "assessment:crate-design/crate:seikika-derive": {
         "level": "gold"
       },
+      "assessment:crate-design/crate:seikika-dx": {
+        "level": "gold"
+      },
       "assessment:crate-design/crate:seikika-exec": {
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-expr": {
         "level": "gold"
       },
+      "assessment:crate-design/crate:seikika-facts": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-identity": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-languages": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-maintainer-facts": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-meta-signals": {
+        "level": "gold"
+      },
       "assessment:crate-design/crate:seikika-model": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-org": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-org-wasm": {
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-scaffold": {
@@ -8913,7 +8768,19 @@
       "assessment:crate-design/crate:seikika-serve": {
         "level": "gold"
       },
+      "assessment:crate-design/crate:seikika-standards-wasm": {
+        "level": "gold"
+      },
       "assessment:crate-design/crate:seikika-store": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-surface": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-surface-backstage": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-surface-port": {
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-telemetry": {
@@ -8922,16 +8789,52 @@
       "assessment:crate-design/crate:seikika-templates": {
         "level": "gold"
       },
+      "assessment:maintainer-package-contract-review/package:packages/infrastructure": {
+        "level": "gold"
+      },
+      "assessment:maintainer-package-contract-review/package:packages/meta-scoring": {
+        "level": "gold"
+      },
+      "assessment:maintainer-package-contract-review/package:packages/open-code-review": {
+        "level": "gold"
+      },
       "assessment:maintainer-package-contract-review/package:packages/package-contract": {
+        "level": "gold"
+      },
+      "assessment:maintainer-package-contract-review/package:packages/storybook": {
         "level": "gold"
       },
       "assessment:maintainer-package-contract-review/package:packages/task-runner": {
         "level": "gold"
       },
+      "assessment:maintainer-review-checklist/review-rule:Dockerfile-Dockerfile.all-Containerfile-Containerfile.all-Makefile-justfile-Justfile-.justfile": {
+        "level": "gold"
+      },
+      "assessment:maintainer-review-checklist/review-rule:experiments-security-ab-data-a1-a3-scorecard-run": {
+        "level": "gold"
+      },
+      "assessment:maintainer-review-checklist/review-rule:go-lean-py-js-cjs-mjs-jsx-ts-cts-mts-tsx-fga-openfga-pl-jq-astro-bicep-css-tf-tfvars-hcl-html-htm-json-rego-pp-rb-sql-svelte-toml-tpl-vue-Dockerfile-Containerfile": {
+        "level": "gold"
+      },
+      "assessment:maintainer-review-checklist/review-rule:npm-site-src-content-docs-md-mdx": {
+        "level": "gold"
+      },
+      "assessment:maintainer-review-checklist/review-rule:plugins-seikika-repository-skills-seikika-repository-workflow-assets-pre--commit-push": {
+        "level": "gold"
+      },
       "assessment:maintainer-review-checklist/review-rule:rs": {
         "level": "gold"
       },
+      "assessment:maintainer-review-checklist/review-rule:sh-bash-bats": {
+        "level": "gold"
+      },
+      "assessment:maintainer-shell-review/maintainer-shell:scripts/check-cli-size.sh": {
+        "level": "gold"
+      },
       "assessment:maintainer-shell-review/maintainer-shell:scripts/sync-main.sh": {
+        "level": "gold"
+      },
+      "assessment:maintainer-shell-review/maintainer-shell:tests/shell/check-cli-size.bats": {
         "level": "gold"
       },
       "assessment:page-experience/page:catalog": {
@@ -8967,7 +8870,13 @@
       "assessment:rubric-quality/rubric:seikika/maintainer-package-contract-review": {
         "level": "gold"
       },
+      "assessment:rubric-quality/rubric:seikika/maintainer-review-checklist": {
+        "level": "gold"
+      },
       "assessment:rubric-quality/rubric:seikika/maintainer-shell-review": {
+        "level": "gold"
+      },
+      "assessment:rubric-quality/rubric:seikika/page-experience": {
         "level": "gold"
       },
       "assessment:rubric-quality/rubric:seikika/portal-quality": {
@@ -9144,6 +9053,9 @@
       "assessment:scorecard-quality/scorecard:seikika/operator-cli": {
         "level": "gold"
       },
+      "assessment:scorecard-quality/scorecard:seikika/release-security": {
+        "level": "gold"
+      },
       "assessment:scorecard-quality/scorecard:seikika/repo-adoption": {
         "level": "gold"
       },
@@ -9279,13 +9191,55 @@
       "assessment:sdlc-stage-quality/sdlc-stage:user/test": {
         "level": "gold"
       },
+      "assessment:skill-quality/skill:.agents/skills/author-benchmark": {
+        "level": "gold"
+      },
+      "assessment:skill-quality/skill:.agents/skills/design-audit": {
+        "level": "gold"
+      },
+      "assessment:skill-quality/skill:.agents/skills/edit-seikika-package": {
+        "level": "gold"
+      },
+      "assessment:skill-quality/skill:.agents/skills/edit-seikika-schema": {
+        "level": "gold"
+      },
+      "assessment:skill-quality/skill:.agents/skills/edit-seikika-shell": {
+        "level": "gold"
+      },
+      "assessment:skill-quality/skill:.agents/skills/report-ux": {
+        "level": "gold"
+      },
+      "assessment:skill-quality/skill:.agents/skills/write-seikika-docs": {
+        "level": "gold"
+      },
       "assessment:skill-quality/skill:plugins/seikika-operator/skills/seikika": {
+        "level": "gold"
+      },
+      "assessment:skill-quality/skill:plugins/seikika-repository/skills/seikika-repository-workflow": {
         "level": "gold"
       },
       "assessment:storybook-review-quality/storybook-review:portal": {
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:action-lifecycle": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:docs-cli-reference": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:docs-connector-sandbox": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:docs-explainers": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:docs-federation-simulators": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:docs-input-journey": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:docs-standards-playground": {
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:module-coupling": {
@@ -9309,7 +9263,22 @@
       "assessment:testing-contract-quality/testing-contract:product-security-connector-isolation": {
         "level": "gold"
       },
+      "assessment:testing-contract-quality/testing-contract:product-security-credential-transport": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:product-security-data-visibility": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:product-security-dependency-advisories": {
+        "level": "gold"
+      },
       "assessment:testing-contract-quality/testing-contract:product-security-deployment-defaults": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:product-security-identity-provisioning": {
+        "level": "gold"
+      },
+      "assessment:testing-contract-quality/testing-contract:product-security-resource-limits": {
         "level": "gold"
       },
       "assessment:testing-contract-quality/testing-contract:product-security-shared-publication": {

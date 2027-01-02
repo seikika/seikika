@@ -1,0 +1,98 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:overview.guide
+rubric: page-experience
+subjectHash: 5e76df0b9680
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: At 1280 I could see the project documents. With the later data at 390 the first screen
+      gave the path counts for documents and reviewed files and offered a topic search.
+    quotes:
+      - path: npm/report-ui/src/views/SoftwareGuide.vue
+        line: 43
+        text: <h2 id="inside">Inside {{ data.portal }}</h2>
+      - path: npm/report-ui/src/views/SoftwareGuide.vue
+        line: 46
+        text: "<GuideFilter view=\"guide\" :query=\"query\" :label=\"summary.hasPaths ? 'Find a topic,
+          name or path' : 'Find a name or description'\" />"
+      - path: npm/report-ui/src/views/SoftwareGuide.vue
+        line: 49
+        text: <p v-if="results.overlap" class="overlap"><strong>Counts overlap.</strong> <a
+          :href="link({group:results.overlap.first})">{{ kindTitle(data,results.overlap.first)
+          }}</a> covers {{ plural(results.overlap.size,'path') }}.
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: I checked the startup banner and compared the two inventories. The guide explicitly said
+      1,166 of the 1,167 document paths were also among the 6,716 reviewed paths.
+    quotes:
+      - path: npm/report-ui/src/views/SoftwareGuide.vue
+        line: 49
+        text: <p v-if="results.overlap" class="overlap"><strong>Counts overlap.</strong> <a
+          :href="link({group:results.overlap.first})">{{ kindTitle(data,results.overlap.first)
+          }}</a> covers {{ plural(results.overlap.size,'path') }}.
+      - path: npm/report-ui/src/views/SoftwareGuide.vue
+        line: 50
+        text: <a :href="link({group:results.overlap.second})">{{ kindTitle(data,results.overlap.second)
+          }}</a> covers {{ fmt(results.overlap.other) }}.
+      - path: npm/report-ui/src/views/SoftwareGuide.vue
+        line: 51
+        text: They share {{ plural(results.overlap.shared,'path') }}. Each check can cover a different
+          set of files.</p>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: I followed Rust from the language summary by keyboard and pointer. Searching for ratchet
+      led to the decision document D01M8CK6XW8PR5AXSA1FQEZ5YD8.md.
+    quotes:
+      - path: npm/report-ui/src/views/SoftwareGuide.vue
+        line: 61
+        text: "<a :href=\"refine({group:query.group === kind ? undefined : kind})\"
+          :aria-current=\"query.group === kind ? 'true' : undefined\">"
+      - path: npm/report-ui/src/views/SoftwareGuide.vue
+        line: 103
+        text: <a :href="detail(item.id)">{{ kindTitle(data,item.kind) }} record →</a>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: I read “Search by topic” and “They share 1,166 paths”. The explanation of overlap told
+      me why I should not add the two totals.
+    quotes:
+      - path: npm/report-ui/src/views/SoftwareGuide.vue
+        line: 46
+        text: "<GuideFilter view=\"guide\" :query=\"query\" :label=\"summary.hasPaths ? 'Find a topic,
+          name or path' : 'Find a name or description'\" />"
+      - path: npm/report-ui/src/views/SoftwareGuide.vue
+        line: 51
+        text: They share {{ plural(results.overlap.shared,'path') }}. Each check can cover a different
+          set of files.</p>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: With one source incomplete I entered ratchet, opened the decision and went Back. The URL
+      and field retained ratchet and focus returned to the document link.
+    quotes:
+      - path: npm/report-ui/src/views/SoftwareGuide.vue
+        line: 46
+        text: "<GuideFilter view=\"guide\" :query=\"query\" :label=\"summary.hasPaths ? 'Find a topic,
+          name or path' : 'Find a name or description'\" />"
+      - path: npm/report-ui/src/views/SoftwareGuide.vue
+        line: 103
+        text: <a :href="detail(item.id)">{{ kindTitle(data,item.kind) }} record →</a>
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: Document and code counts disclose their overlap. Topic search led from a repository
+  concern to a specific decision record.

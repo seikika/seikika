@@ -1,0 +1,48 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:graphql-catalog
+rubric: benchmark-claim-fit
+subjectHash: cdcf3772a6a5
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2027-01-01T06:14:30Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The probe measures through body collection before parsing. It compares
+      the tools projection of two parallel REST responses with one named
+      operation, then compares unchanged REST paths. A slower browser render
+      or a permission error affecting another user could escape.
+    quotes:
+    - path: experiments/graphql/probe.mjs
+      line: 38
+      text: const bytes = Buffer.from(await response.arrayBuffer());
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      Native replay matched controls.json. The exact smaller reply passed. A
+      changed permission, omitted payload, second call and larger body failed.
+      An extra equal-size case failed too. The request count measures
+      application calls and cannot identify a redirect inside fetch.
+    quotes:
+    - path: experiments/graphql/probe.mjs
+      line: 16
+      text: return equal(actual, expected) && requests === 1 && bytes < previous;
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      The open protocol uses separate server state, matching locked builds,
+      fixtures and the same user. Five warmups precede 101 alternating pairs
+      per case. The probe requires a stable snapshot per origin before
+      removing the snapshot identifier for comparison.
+    quotes:
+    - path: experiments/graphql/probe.mjs
+      line: 79
+      text: for (let i = -5; i < 101; i++)
+summary: >-
+  The probe can compare local body sizes and elapsed reads for the fixed
+  principal. This review covers the measurement design and controls. I did
+  not rerun the two release servers.

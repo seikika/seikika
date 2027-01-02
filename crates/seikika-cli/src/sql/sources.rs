@@ -43,11 +43,16 @@ pub(super) fn collect(
         if !files.status.success() {
             return Err("git ls-files failed".into());
         }
-        let paths = std::str::from_utf8(&files.stdout)?;
-        if o.capture.is_some() {
-            rows.extend(paths.split_terminator('\0').map(|path| vec![json!(path)]));
-        } else {
-            super::engine::bind_paths(&snapshot.paths, paths)?;
+        let paths = String::from_utf8(files.stdout)?;
+        match o.engine {
+            super::options::Engine::Sqlite if o.capture.is_none() => {
+                snapshot.checkout = Some(paths)
+            }
+            #[cfg(feature = "datafusion-engine")]
+            super::options::Engine::Datafusion if o.capture.is_none() => {
+                super::engine::bind_paths(&snapshot.paths, &paths)?
+            }
+            _ => rows.extend(paths.split_terminator('\0').map(|path| vec![json!(path)])),
         }
     }
     for (name, flag, keys) in [
@@ -69,6 +74,11 @@ pub(super) fn collect(
     Ok(())
 }
 
+#[cfg(not(feature = "portal"))]
+fn local(_: &Options, _: &mut Tables, _: &mut Reads) -> Result<()> {
+    Err("local portal reads require the standard CLI".into())
+}
+#[cfg(feature = "portal")]
 fn local(o: &Options, tables: &mut Tables, client: &mut Reads) -> Result<()> {
     let path = o.portal.as_ref().ok_or("set --portal to a local portal")?;
     let (root, manifest, inputs) =
@@ -122,6 +132,7 @@ fn local(o: &Options, tables: &mut Tables, client: &mut Reads) -> Result<()> {
     Ok(())
 }
 
+#[cfg(feature = "portal")]
 fn local_assessments(derived: &seikika_derive::Derived, rows: &mut Vec<Vec<Value>>) {
     for (card, scores) in &derived.scores {
         for (id, score) in scores {

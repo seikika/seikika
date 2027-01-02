@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-The web team requires linting for two files. Its Trunk run recorded an ESLint evaluation for one. Use the package fixture to find the missing file and see why the coverage rule failed.
+Both files in the web project need linting. Trunk recorded an ESLint evaluation for just one. Find the file that slipped through.
 
 ## Replay the fixture
 

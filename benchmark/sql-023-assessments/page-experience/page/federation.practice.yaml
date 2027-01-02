@@ -1,0 +1,86 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:federation.practice
+rubric: page-experience
+subjectHash: 14767d90ee13
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: unsure
+    reason: I selected bounded-complexity on maintainer-crate at both widths. The local rule has
+      results, but the hosted route offered no cross-project evidence.
+    quotes:
+      - path: npm/report-ui/src/lib/routes.ts
+        line: 275
+        text: if ((view === "sources" || view === "practices" || route.query?.source || (!view &&
+          route.query?.card)) && (!("publishedCards" in D) || !D.publishedCards ||
+          D.publicCatalog)) {
+      - path: npm/report-ui/src/views/PracticeResults.vue
+        line: 56
+        text: <p class="fd-overline">{{ title }} · {{ plural(group.items.length,"result") }} · {{
+          plural(group.publishers.size,"source") }}</p>
+    suggestion: Choose this rule in a federation with two publishers and follow one skipped and one
+      failed result to their sources.
+    since: 2027-01-01
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: When sources were being read, the portal warned that counts were incomplete. I checked
+      that the revised route explains the lack of published checks instead of substituting local
+      failures.
+    quotes:
+      - path: npm/report-ui/src/lib/routes.ts
+        line: 275
+        text: if ((view === "sources" || view === "practices" || route.query?.source || (!view &&
+          route.query?.card)) && (!("publishedCards" in D) || !D.publishedCards ||
+          D.publicCatalog)) {
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: I followed Browse the catalog from the unavailable page by keyboard and pointer. It
+      opened the inventory. The explanation tells me which report I need to continue.
+    quotes:
+      - path: npm/report-ui/src/lib/routes.ts
+        line: 275
+        text: if ((view === "sources" || view === "practices" || route.query?.source || (!view &&
+          route.query?.card)) && (!("publishedCards" in D) || !D.publishedCards ||
+          D.publicCatalog)) {
+      - path: npm/report-ui/src/components/NotFound.vue
+        line: 15
+        text: <p><a :href="hrefTo('overview')">Go to the overview</a>{{ " · " }}<a
+          :href="hrefTo('catalog')">Browse the catalog</a></p>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: The notice describes what can be compared. No raw rule key stood in place of a check
+      name in this notice.
+    quotes:
+      - path: npm/report-ui/src/lib/routes.ts
+        line: 275
+        text: if ((view === "sources" || view === "practices" || route.query?.source || (!view &&
+          route.query?.card)) && (!("publishedCards" in D) || !D.publishedCards ||
+          D.publicCatalog)) {
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: After opening the catalog I used Back. At both widths the requested address returned
+      with keyboard focus on Browse the catalog. This state offered no filters.
+    quotes:
+      - path: npm/report-ui/src/components/NotFound.vue
+        line: 15
+        text: <p><a :href="hrefTo('overview')">Go to the overview</a>{{ " · " }}<a
+          :href="hrefTo('catalog')">Browse the catalog</a></p>
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: The selected check exists locally but this report cannot compare participating projects.

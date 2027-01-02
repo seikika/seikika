@@ -1,6 +1,6 @@
 # Releasing Seikika
 
-A version tag releases every distable binary (D90). Nothing is built by hand.
+When the release workflow runs for a version tag, it builds and releases every binary we distribute (D90).
 
 ## Continuous release (Changesets-compatible)
 

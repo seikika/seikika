@@ -5,7 +5,9 @@ sidebar:
   order: 9
 ---
 
-Use **action federation** when teams own their actions in Git and you want to offer those actions from one portal. The **parent portal** lists each **child repository**, shows its actions, and records approvals. The child keeps its action definition and pins the keys of the parents whose approvals it accepts.
+Each team wants to review its own action definitions in Git. Developers want one place to request a change. How do you give them both?
+
+With **action federation**, the parent portal lists the actions from each child repository and records approvals. The repository keeps the definition and pins the keys of the parents it trusts to approve requests.
 
 This tutorial runs one approved action against a disposable local Git repository. You need Bash, Git, `jq`, and [Seikika](/start/install/) with its [federation connector](/connectors/federation/). You also need a clone of the [Seikika repository](https://github.com/seikika/seikika) for the example files. Start in the root of that clone. The tutorial uses a local identity for each role.
 
@@ -97,7 +99,7 @@ Look for `succeeded`, Bob's approval, and the example contact address on the ori
 2. Create the key that signs approvals with `openssl rand -hex 32`. Keep it in your secret store and pass it to the parent in an environment variable. Set `federation.signingKey` to the name of that variable. A parent outside `dev` mode needs it. Without it, actions that need the parent's approval stay blocked.
 3. [Deploy the parent with authentication](/operators/deploy/). Keep its state private and persistent. People with access to development identities or the checkout's signing state can act as approvers.
 4. Obtain the public approval key from the served parent and pin it in each child's `federation.acceptApprovalsFrom` as `{portal: PARENT_NAME, key: PUBLIC_KEY}`. Commit the change to the child's configured branch. Use the served parent's URL to request and check its runs.
-5. For execution in the parent's clone, set the child's `federation.runner` to `{type: local}`. Limit the parent to trusted children with `federation.runners.local.portals`. Grant its Git credentials access to the repositories and branches the actions need.
+5. For execution in the parent's clone, set the child's `federation.runner` to `{type: local}`. Limit the parent to trusted children with `federation.runners.local.portals`. Grant its Git credentials access to the repositories and branches the actions need. From the release after 0.22.0, the parent uses its own clone of each child that has a `git` URL. A child without one runs in its own directory, so keep that directory where no connector can write.
 6. Give requesters and reviewers the [action workflow](/users/actions/). Use [the forge examples](https://github.com/seikika/seikika/tree/main/examples/federated-actions) for GitHub, GitLab, mixed hosts, and execution through a child's CI system.
 
 Use a parent you trust to sign approvals and select source revisions. Review changes to action definitions and permissions as you would changes to CI workflows.

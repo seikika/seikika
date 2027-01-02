@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Use `pattern-count` to find a text pattern, such as a deprecated function name. The package reports each match's line number. Use the [Semgrep package](/packages/semgrep/) when you need to match the structure of code.
+If you’re retiring a function, search for its name with `pattern-count`. Each match includes a line number. To distinguish a call from a mention in a comment, use the [Semgrep package](/packages/semgrep/) to match the structure of the code.
 
 ## Choose a pattern
 

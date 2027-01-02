@@ -5,6 +5,8 @@
 #   scripts/check-generated.sh          check; exit 1 and list the stale files
 #   scripts/check-generated.sh --write  regenerate them in place (review the diff before committing)
 #
+# Progress goes to stderr even on success. Exit 2 for usage or prerequisite
+# failures, 1 for stale files or a failed report, and 0 for a clean check.
 # An untracked .py, .yaml or .yml file also fails the check: the roster and the YAML check read
 # only tracked files, as CI does, so stage a new file before relying on an `ok`.
 #
@@ -233,6 +235,18 @@ show_regressions() {
 }
 
 baseline=(report .seikika "${skip[@]}" --baseline .seikika/results.json)
+# Keep captured diagnostics for the decision below, but surface the CLI's
+# heartbeat while a slow connector is still measuring. pipefail preserves failures.
+run_baseline() {
+  echo "running .seikika/results.json ($1, this can take several minutes)" >&2
+  if [ "$1" = --ci ]; then : >"$2"; fi
+  "$seikika" "${baseline[@]}" "$1" 2>&1 |
+    tee -a "$2" | while IFS= read -r line; do
+    case "$line" in
+      "seikika: still running connector"*) echo "$line" >&2 ;;
+    esac
+  done
+}
 touch "$tmp/ratchet-started"
 # Say so before the minutes of silence, in which a caller's time limit may stop this script.
 echo "wait    .seikika/results.json: scoring the whole repository. Rust coverage and the SDK docs take minutes; the checks above have ended"
@@ -240,7 +254,16 @@ if [ ! -d node_modules ]; then
   # The portal's Node jobs need the npm workspace; without it the report has no verdict (#447).
   stale+=("ratchet")
   echo "FAIL    ratchet: the npm workspace has no node_modules: run pnpm install --frozen-lockfile, then rerun"
-elif $write && cp .seikika/results.json "$tmp/before" && "$seikika" "${baseline[@]}" --update >"$tmp/update" 2>&1; then
+elif $write; then
+  if ! cp .seikika/results.json "$tmp/before"; then
+    echo "FAIL    ratchet: could not back up .seikika/results.json" >&2
+    exit 1
+  fi
+  if ! run_baseline --update "$tmp/update"; then
+    echo "FAIL    ratchet: baseline update failed" >&2
+    cat "$tmp/update" >&2
+    exit 1
+  fi
   # One report both checks and rewrites the baseline, so --write does not run it twice.
   if cmp -s "$tmp/before" .seikika/results.json; then
     echo "ok      .seikika/results.json"
@@ -254,9 +277,9 @@ elif $write && cp .seikika/results.json "$tmp/before" && "$seikika" "${baseline[
     echo "        Fix them, or record them on purpose: seikika ${baseline[*]} --update"
   # The portal also scores what the baseline says, such as whether a waiver is still needed, so an
   # update can change a score that it has just recorded. One more records that (#843).
-  elif "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1 || {
-    "$seikika" "${baseline[@]}" --update >>"$tmp/update" 2>&1 &&
-      "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1
+  elif run_baseline --ci "$tmp/ratchet" || {
+    run_baseline --update "$tmp/update" &&
+      run_baseline --ci "$tmp/ratchet"
   }; then
     echo "wrote   .seikika/results.json"
     # Every other change of a known entity, which a diff of a file this long hides.
@@ -268,18 +291,11 @@ elif $write && cp .seikika/results.json "$tmp/before" && "$seikika" "${baseline[
     echo "FAIL    ratchet: $(grep '^baseline' "$tmp/ratchet" || tail -1 "$tmp/ratchet") (after updating .seikika/results.json)"
     show_regressions "$tmp/ratchet"
   fi
-elif "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1; then
+elif run_baseline --ci "$tmp/ratchet"; then
   echo "ok      .seikika/results.json"
 elif grep -q "out of date" "$tmp/ratchet"; then
-  if $write; then
-    # --update refuses what --ci accepts under a local hold: say so rather than stop silently.
-    stale+=("ratchet")
-    echo "FAIL    ratchet: $(grep '^baseline' "$tmp/update" || tail -1 "$tmp/update")"
-    show_regressions "$tmp/update"
-  else
-    stale+=(".seikika/results.json")
-    echo "STALE   .seikika/results.json (regenerate: seikika ${baseline[*]} --update)"
-  fi
+  stale+=(".seikika/results.json")
+  echo "STALE   .seikika/results.json (regenerate: seikika ${baseline[*]} --update)"
 else
   # A regression or an unexplained unknown is never written: read its evidence instead.
   stale+=("ratchet")

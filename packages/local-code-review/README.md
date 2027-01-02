@@ -158,3 +158,14 @@ creates a separate merge commit.
 
 [Open Code Review](https://github.com/alibaba/open-code-review) ·
 [Package test portal](tests/seikika.yaml)
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `revision` and review evidence for a commit.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/local-code-review/tests` and inspect the 2 fixture checks.
+This check covers Git commit IDs and local review records. Verify other provider versions separately.
+A review of an earlier commit cannot establish acceptance of the working tree. Verify the revision and reviewer.

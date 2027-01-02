@@ -493,7 +493,12 @@ class ThisRepository(unittest.TestCase):
         )
 
     def test_a_crate_the_cli_builds_selects_the_release_build_and_a_connector_does_not(self):
-        for path in ("crates/seikika-api/src/lib.rs", "Cargo.lock", "npm/ui/src/app.css"):
+        for path in (
+            "crates/seikika-api/src/lib.rs", "Cargo.lock", "npm/ui/src/app.css",
+            "scripts/check-cli-size.sh", "CHANGELOG.md",
+            "examples/sql-standards/production.yaml", "examples/sql-standards/deployments.json",
+            "examples/sql-standards/governance.yaml", "crates/seikika-org/src/lib.rs",
+        ):
             self.assertIn("release-build", self.select(path), path)
         self.assertNotIn(
             "release-build", self.select("crates/seikika-connector-singer/src/main.rs")

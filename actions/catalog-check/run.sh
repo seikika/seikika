@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Run from catalog-check with INPUT_PATHS (one path per line) and INPUT_ORG=true or false.
+# Requires the Seikika CLI. Success exits 0. Other failures exit nonzero.
 # Pass the action's inputs to `seikika catalog check`, which finds the pull request by itself.
 set -euo pipefail
 

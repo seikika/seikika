@@ -5,7 +5,7 @@ availability:
   requires: [browser-sign-in]
 ---
 
-People can sign in to a shared portal with the identity provider your organization already uses. The portal supports any provider that implements OpenID Connect (OIDC), such as Okta, Keycloak, or Google. It also supports [GitHub.com accounts](#sign-people-in-with-github). A portal uses one provider.
+Choose one sign-in provider for the portal. If your organization uses Okta, Keycloak, Google or another OpenID Connect (OIDC) provider, people can sign in with their existing accounts. You can also [use GitHub.com accounts](#sign-people-in-with-github).
 
 If you already run Google Identity-Aware Proxy or Cloudflare Access in front of the portal, keep it. [Choose an authentication mode](/operators/access/#choose-an-authentication-mode) covers those modes.
 

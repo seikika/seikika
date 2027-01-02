@@ -1,0 +1,79 @@
+apiVersion: seikika.com/assessment/v1
+entity: review-rule:Dockerfile-Dockerfile.all-Containerfile-Containerfile.all-Makefile-justfile-Justfile-.justfile
+rubric: maintainer-review-checklist
+subjectHash: 2524120469f4
+rubricHash: d761c6b82d9834cdd6a5bf75e61968c0b2094c208ca2afa3f99b32d983e739fe
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:38:45Z
+verdicts:
+  - criterion: testable-criteria
+    revision: 1
+    verdict: pass
+    reason: >-
+      A missing runtime binary and a swallowed recipe exit are concrete
+      counterexamples.
+    quotes:
+    - &id002
+      path: .opencodereview/rules/maintained-languages.md
+      line: 10
+      text: >-
+        include Go formatting, external Dockerfile base image digests, invalid
+        OpenFGA
+    - &id001
+      path: .opencodereview/rules/maintained-languages.md
+      line: 47
+      text: >-
+        - **Make.** Check each recipe from the directory named by its
+        invocation.
+  - criterion: leaves-tools-alone
+    revision: 1
+    verdict: pass
+    reason: >-
+      The guide explicitly leaves diagnostics to the existing tools. Reviewers
+      can concentrate on build and recipe changes.
+    quotes:
+    - path: .opencodereview/rules/maintained-languages.md
+      line: 9
+      text: >-
+        Do not comment on findings already reported by the language checks.
+        These
+  - criterion: project-specific
+    revision: 1
+    verdict: pass
+    reason: >-
+      The selector reaches build and recipe changes. I checked the match
+      against the review inventory. A missing runtime binary and a swallowed
+      recipe exit are concrete counterexamples.
+    quotes:
+    - *id001
+    - path: .opencodereview/rules/maintained-languages.md
+      line: 44
+      text: >-
+        - **Just.** Keep the fixture recipes and expected task-runner findings
+        in sync.
+  - criterion: actionable-findings
+    revision: 1
+    verdict: pass
+    reason: >-
+      The instructions require a location, an observable failure and a repair.
+      A missing runtime binary and a swallowed recipe exit are concrete
+      counterexamples.
+    quotes:
+    - &id003
+      path: .opencodereview/rules/maintained-languages.md
+      line: 4
+      text: >-
+        finding, cite the line, explain the behavior a caller would observe, and
+        name a
+    - *id002
+  - criterion: self-contained
+    revision: 1
+    verdict: pass
+    reason: >-
+      The rule describes enough behavior to judge build and recipe changes
+      directly from the change. It supplies its own failure boundary.
+    quotes: [*id001, *id003]
+summary: >-
+  Reviewed build and recipe changes against
+  .opencodereview/rules/maintained-languages.md. The selector won 9 of 9
+  matches in the collected inventory.

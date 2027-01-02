@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/clusterfuzzlite-build.bats from the checkout root with Bash and standard
+# Unix tools. The suite exercises bash, cargo, zip. Exit 0 means every case passed. Inspect the
+# named case on failure.
 
 # .clusterfuzzlite/build.sh against a stub `cargo` that lists $FUZZ_TARGETS and "builds" each
 # one as an empty file, in a copy of the layout it reads.

@@ -4,8 +4,9 @@
 The maintainers own the writing rules and exceptions. Vale is the standalone tool.
 Seikika carries its findings and compares each file with its baseline.
 
-Lead with the decision or result. Give the reader enough information to check it.
-Before changing a sentence, identify what the reader must do or decide next.
+Read the sentence as someone about to act on it. For example, “open a pull request” asks a contributor to create one. If you want them to study an earlier review, say “read the comments on a recently merged pull request.” Both sentences can pass Vale.
+
+Use the [editorial library](../../npm/site/src/content/docs/maintainers/writing.md#editorial-library) to choose an example that fits the reader’s task. Keep the decision, the evidence and the next step close together.
 
 | Reader | Where the profile applies | What to write and verify |
 | --- | --- | --- |

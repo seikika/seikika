@@ -5,8 +5,7 @@
 Reads GitHub repositories, CODEOWNERS, apps, and installations. It can also collect recent
 workflow run statistics for selected repositories.
 
-This connector brings data from its source into a Seikika portal. Use the binary
-with the matching Seikika release or build both from the same source checkout.
+Use the connector binary from the same release as your Seikika CLI. If you build from source, build both from the same checkout.
 
 ## Use the connector
 

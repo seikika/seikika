@@ -1,0 +1,43 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:docs-input-journey
+rubric: testing-contract-quality
+subjectHash: 62f2736e0faa
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:49:17Z
+verdicts:
+  - criterion: risk-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      The exercise checks an empty cache, reuse, expiry and bypass. An expired
+      result must not be scored as current.
+    quotes:
+    - &id002
+      path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 466
+      text: >-
+        await check("inventory query count matches SQLite", "next/data/", async
+        page => {
+    - &id001
+      path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 501
+      text: assert.match(await status.innerText(), /Stopped .*expired/);
+  - criterion: meaningful-oracles
+    revision: 2
+    verdict: pass
+    reason: >-
+      Cell counts come from the SQLite exercise. The explicit stopped state
+      catches a stale cache accepted by the UI even if totals agree.
+    quotes: [*id001]
+  - criterion: reliable-execution
+    revision: 2
+    verdict: pass
+    reason: >-
+      Browser controls and keyboard navigation exercise the simulator.
+      Simulated cache time is appropriate for this guide, which makes no real
+      database latency claim.
+    quotes: [*id002]
+summary: >-
+  The exercise checks an empty cache, reuse, expiry and bypass. An expired
+  result must not be scored as current.

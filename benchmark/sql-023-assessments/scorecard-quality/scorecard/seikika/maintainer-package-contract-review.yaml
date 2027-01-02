@@ -1,0 +1,76 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/maintainer-package-contract-review
+rubric: scorecard-quality
+subjectHash: d5f555bc9be1
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:02Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Consumer review is one question for the maintainer of PackageContract.
+      The package assessment must be current before an empty gap list can earn
+      the top level.
+    quotes:
+    - &id004
+      path: packages/package-contract/fragments/package-contract.yaml
+      line: 311
+      text: 'title: Package contracts reviewed'
+    - &id001
+      path: packages/package-contract/fragments/package-contract.yaml
+      line: 331
+      text: "check: entity.reviewState == 'fresh'"
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      The package assessment must be current before an empty gap list can earn
+      the top level.
+    quotes: &id002
+    - *id001
+    - &id003
+      path: packages/package-contract/fragments/package-contract.yaml
+      line: 342
+      text: 'check: entity.reviewGaps.size() == 0'
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      Removing the assessment may empty the list but loses the prerequisite.
+      Assessment contents still require a reviewer.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For current-review the proposed repair targets the input to the
+      predicate. Brief the package (`seikika assess brief package:PATH
+      --portal PORTAL --rubric ${param:name}-review`), read it as a consumer
+      would, and write the review with a quote for each verdict..
+    quotes:
+    - path: packages/package-contract/fragments/package-contract.yaml
+      line: 334
+      text: Brief the package (`seikika assess brief package:PATH --portal PORTAL
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: A reviewed contract and one with resolved findings are different states.
+    quotes:
+    - path: packages/package-contract/fragments/package-contract.yaml
+      line: 325
+      text: 'levels: [bronze, silver]'
+    - *id003
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The package assessment must be current before an empty gap list can earn
+      the top level. The fixture distribution includes bronze 1, none 3,
+      silver 1. These are fixture results only.
+    quotes: [*id004, *id003]
+summary: >-
+  Consumer review. A reviewed contract and one with resolved findings are
+  different states.

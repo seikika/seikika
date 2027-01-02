@@ -1,0 +1,88 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:tests/shell/ruff-inventory.bats
+rubric: maintainer-shell-review
+subjectHash: 33ecdb0ba567
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:09Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      In “Ruff selection catches an enrolled file hidden by force-exclude” the
+      test depends on the command result. I checked the assertion against the
+      TAP result and the suite stopped on an unexpected status or output by
+      construction.
+    quotes:
+    - path: tests/shell/ruff-inventory.bats
+      line: 6
+      text: >-
+        @test "Ruff selection catches an enrolled file hidden by force-exclude"
+        {
+    - &id002
+      path: tests/shell/ruff-inventory.bats
+      line: 16
+      text: '[ "$status" -eq 1 ]'
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The tests work under the Bats temporary directory. Fixture files belong
+      to the individual test. I traced the setup for “Ruff selection catches
+      an enrolled file hidden by force-exclude”.
+    quotes:
+    - path: tests/shell/ruff-inventory.bats
+      line: 7
+      text: inventory="$BATS_TEST_DIRNAME/../../.seikika/maintained-python-inventory.py"
+    - &id001
+      path: tests/shell/ruff-inventory.bats
+      line: 6
+      text: >-
+        @test "Ruff selection catches an enrolled file hidden by force-exclude"
+        {
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The header gives the path to pass to Bats, describes the tools involved
+      and distinguishes a successful suite from a named failure. I exercised 1
+      cases.
+    quotes:
+    - path: tests/shell/ruff-inventory.bats
+      line: 2
+      text: >-
+        # Run bats tests/shell/ruff-inventory.bats from the checkout root with
+        Bash and standard Unix
+    - path: tests/shell/ruff-inventory.bats
+      line: 3
+      text: >-
+        # tools. The suite exercises git, python3, ruff. Exit 0 means every case
+        passed. Inspect the
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      The recorded runs cover 1 cases in ruff-inventory.bats, including “Ruff
+      selection catches an enrolled file hidden by force-exclude”. I matched
+      the case names to passing results and checked the expected effect.
+    quotes: [*id001, *id002]
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 30 lines of ruff-inventory.bats for disable directives.
+      None suppress a diagnostic. The maintained file list includes this path
+      in the warning-level check.
+    quotes:
+    - path: tests/shell/ruff-inventory.bats
+      line: 2
+      text: >-
+        # Run bats tests/shell/ruff-inventory.bats from the checkout root with
+        Bash and standard Unix
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  1 cases passed. The review covered the test harness and its isolation,
+  not every deployment the subject supports.

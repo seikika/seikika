@@ -1,0 +1,78 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/review-page
+rubric: scorecard-quality
+subjectHash: c92b402a2885
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:03Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Page review quality is one question for the maintainer of UiPage. The
+      card distinguishes an open failure, a fresh assessment and a fully
+      evidenced verdict.
+    quotes:
+    - &id004
+      path: .seikika/standards/pages.yaml
+      line: 170
+      text: 'title: Page use, judged by reviewers'
+    - &id001
+      path: .seikika/standards/pages.yaml
+      line: 194
+      text: 'check: entity.reviewFailing.size() == 0'
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      The card distinguishes an open failure, a fresh assessment and a fully
+      evidenced verdict.
+    quotes: &id002
+    - *id001
+    - &id003
+      path: .seikika/standards/pages.yaml
+      line: 217
+      text: entity.reviewState == 'fresh' && entity.reviewFailing.size() == 0 &&
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      Removing a report can clear the failure list but cannot satisfy fresh
+      review. An unsure or uncited result still blocks gold.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For no-open-findings the proposed repair targets the input to the
+      predicate. Read the suggestion for each listed criterion in
+      .seikika/assessments/page-experience/, change the page, then have
+      someone who did not make the change assess it again..
+    quotes:
+    - path: .seikika/standards/pages.yaml
+      line: 199
+      text: Read the suggestion for each listed criterion in
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      The first tier records absence of known failures only. Fresh and
+      conclusive reviews are stronger.
+    quotes:
+    - path: .seikika/standards/pages.yaml
+      line: 174
+      text: 'levels: [bronze, silver, gold]'
+    - *id003
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The card distinguishes an open failure, a fresh assessment and a fully
+      evidenced verdict. The fixture distribution includes bronze 2, gold 1,
+      none 1, silver 1. These are fixture results only.
+    quotes: [*id004, *id003]
+summary: >-
+  Page review quality. The first tier records absence of known failures
+  only. Fresh and conclusive reviews are stronger.

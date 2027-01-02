@@ -1,0 +1,80 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/gitlab-acceptance.sh
+rubric: maintainer-shell-review
+subjectHash: 130af57662df
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:05Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. The harness uses a temporary checkout and separates expected
+      access refusals from infrastructure errors.
+    quotes:
+    - &id001
+      path: scripts/gitlab-acceptance.sh
+      line: 8
+      text: set -euo pipefail
+    - {path: scripts/gitlab-acceptance.sh, line: 33, text: trap cleanup EXIT}
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The harness uses a temporary checkout and separates expected access
+      refusals from infrastructure errors.
+    quotes:
+    - {path: scripts/gitlab-acceptance.sh, line: 19, text: WORK=$(mktemp -d)}
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke gitlab-acceptance.sh and which
+      setup it requires. Usage: scripts/gitlab-acceptance.sh   (starts the
+      harness if it isn't running; KEEP=1 keeps $WORK)
+    quotes:
+    - path: scripts/gitlab-acceptance.sh
+      line: 7
+      text: >-
+        # Usage: scripts/gitlab-acceptance.sh   (starts the harness if it isn't
+        running; KEEP=1 keeps $WORK)
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed gitlab-acceptance.sh through gitlab-acceptance.bats. The
+      passing case checks “expected GitLab refusals preserve the status
+      without logging FAIL”. This covers the local boundary only.
+    quotes:
+    - path: tests/shell/gitlab-acceptance.bats
+      line: 9
+      text: >-
+        sed '/^cd /,$d' "$BATS_TEST_DIRNAME/../../scripts/gitlab-acceptance.sh"
+        >"$driver"
+    - path: tests/shell/gitlab-acceptance.bats
+      line: 12
+      text: >-
+        @test "expected GitLab refusals preserve the status without logging
+        FAIL" {
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 476 lines of gitlab-acceptance.sh for disable directives.
+      None suppress a diagnostic. The maintained file list includes this path
+      in the warning-level check.
+    quotes:
+    - path: scripts/gitlab-acceptance.sh
+      line: 2
+      text: >-
+        # GitLab acceptance (docs/design/forges.md §6): federated actions on a
+        real GitLab started on this
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  The harness uses a temporary checkout and separates expected access
+  refusals from infrastructure errors.

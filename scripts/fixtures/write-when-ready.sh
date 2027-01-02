@@ -1,4 +1,6 @@
 # shellcheck shell=bash
+# Source with Bash and curl. WRITE_READY_SECONDS caps retries. A terminal failure returns
+# nonzero.
 # Sourced by acceptance scripts: write_when_ready CURL_ARGUMENT…
 # Sends a native-field write and prints the response body. While the server publishes a snapshot it
 # refuses that write, before storing it, with 503 `snapshot-not-ready`; that answer alone is

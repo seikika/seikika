@@ -3,7 +3,9 @@ title: Challenge the standard for standards
 description: Identify who owns an adoption mandate, framework convention or package default and request a hearing on the exact revision.
 ---
 
-An agent can challenge the decision to require Seikika, a convention enforced by its validator, or a rule about how standards must be written. In Seikika issue #211 an agent agreed that authors should discover applicable requirements. It questioned whether running preflight for every file was proportionate and proposed a comparison with the same checks and a cheaper discovery step. A steward can hear that question even when every check passes. [Original challenge](https://github.com/seikika/seikika/issues/211)
+In [issue #211](https://github.com/seikika/seikika/issues/211), an agent agreed that authors should discover which requirements apply to a change. It questioned the cost of running preflight for every file. Could a cheaper discovery step find the same requirements and leave all the checks in place?
+
+A steward can hear that objection even if every check passes. An agent can also challenge the decision to require Seikika, a validator convention or a rule about how to write standards.
 
 ## Find the steward with authority to change the requirement
 
@@ -59,6 +61,8 @@ SUMMARY="$SUMMARY on a routine edit and an easy-to-miss obligation."
 seikika rebellion show CASE --handoff --public-summary "$SUMMARY"
 ```
 
-The command prints a private destination and a draft. Check the identifiers and summary for disclosure before sending the draft through the authorized channel. The original reason, evidence, event IDs and account names stay in the journal. A handoff prepares a first hearing. After a disposition or a missed deadline, file a formal appeal with `seikika rebellion respond CASE appeal`, passing the latest event ID as `--previous` and a `--reason`. A ruling on the appeal requires an independent appeal owner.
+The command prints a private destination and a draft. Check the identifiers and summary for disclosure before sending the draft through the authorized channel. The original reason, evidence, event IDs and account names stay in the journal.
+
+A handoff prepares a first hearing. After a disposition or a missed deadline, file a formal appeal with `seikika rebellion respond CASE appeal`, passing the latest event ID as `--previous` and a `--reason`. A ruling on the appeal requires an independent appeal owner.
 
 A hearing can uphold, narrow, correct, replace or retire a requirement. After a correction, the adopter reruns the counterexample and a valid control before verifying. Only a separately authorized executable assignment can hold a gate. [Rebellion workflow](/operators/standards/) · [Research and design comparison](https://github.com/seikika/seikika/blob/main/docs/design/meta-standard-rebellion.md)

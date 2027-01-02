@@ -1,0 +1,75 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/check-generated.sh
+rubric: maintainer-shell-review
+subjectHash: 65bb38c2ff1a
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:48:51Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      An unsuccessful baseline write now fails immediately. The later
+      comparison cannot turn the error into a passing result.
+    quotes:
+    - &id002
+      path: scripts/check-generated.sh
+      line: 260
+      text: if ! run_baseline --update "$tmp/update"; then
+    - &id001
+      path: tests/shell/check-generated.bats
+      line: 172
+      text: >-
+        @test "a failed first write or missing backup never falls through to a
+        passing check" {
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The checks use an isolated work directory and remove temporary artifacts
+      on exit.
+    quotes:
+    - path: scripts/check-generated.sh
+      line: 55
+      text: trap 'rm -rf "$tmp"' EXIT
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The header specifies invocation, tool expectations and the
+      caller-visible failure contract.
+    quotes:
+    - &id003
+      path: scripts/check-generated.sh
+      line: 8
+      text: >-
+        # Progress goes to stderr even on success. Exit 2 for usage or
+        prerequisite
+    - path: scripts/check-generated.sh
+      line: 3
+      text: >-
+        # .github/workflows/ci.yml or pages.yml; a mismatch there fails a job
+        after the push.
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I verified the passing Bats regression for “a failed first write or
+      missing backup never falls through to a passing check”. It challenges
+      the failure path as well as the ordinary run.
+    quotes: [*id001, *id002]
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      No suppression directive occurs in this entry point. It passed the
+      maintained warning-level check.
+    quotes:
+    - *id003
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  An unsuccessful baseline write now fails immediately. The later
+  comparison cannot turn the error into a passing result.

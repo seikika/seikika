@@ -3,9 +3,6 @@
 Serves a configured portal over HTTP and the Model Context Protocol (MCP). It publishes
 catalog snapshots and serves reads, action requests, and the portal UI.
 
-This Rust crate is part of the Seikika framework. Use it when maintaining Seikika's
-internals.
-
 ## Where to start
 
 Start with the HTTP API guide for client requests. In the Rust API, see the routes, state,

@@ -3,9 +3,11 @@ title: Scorecards
 description: Understand how rules become levels and how a baseline catches regressions.
 ---
 
-A scorecard groups rules for one kind of catalog entity, such as a repository or a document. If a repository passes every bronze rule and fails one silver rule, its level is bronze. A failing rule holds back its level and those above it. A rule with an unknown result does not, unless every rule of its level is unknown. A level can therefore stand while a check has no data, so read it with the unknown results the report lists.
+A repository passes every bronze rule and fails one silver rule. What level has it earned? Bronze. A **scorecard** groups the rules for one kind of catalog entity and arranges them into levels. A single failure blocks that level and all higher levels.
 
-Some scorecards rate the work. Others rate those scorecards. The report marks them differently, so a gold medal on a rule is not read as a pass for the page that rule checks. [Standards and meta-standards](/concepts/standards-and-meta-standards/)
+Now suppose the rule needs a field that’s missing from the report. If Seikika can’t evaluate the rule, its result is **unknown**. That holds back the level only if every rule at that level is unknown. Read the missing results alongside the medal before you decide whether to ship.
+
+Check what earned the medal. A rule can earn gold for the way its author wrote and tested it while the page it checks still fails. [How standards are scored](/concepts/standards-and-meta-standards/)
 
 Each rule declares a check and can explain why the rule matters, what evidence to report, and what to fix. For example, the starter's `links-resolve` rule checks whether a Markdown file links to files that exist. If it fails, the report lists the missing paths.
 

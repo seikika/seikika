@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-An on-call engineer sees two Worker versions during a release. To interpret an incident report, they need to know how much traffic each version was assigned when the service catalog last checked.
+An incident starts during a Worker rollout. Two versions are live. Before you attribute the incident to the new version, find out how much traffic Cloudflare assigned to each one.
 
 ## What the operator connects
 
@@ -14,7 +14,7 @@ The operator declares the production environment and its Worker, `seikika`. The 
 
 ## Read the result
 
-From a Seikika source checkout, run the CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Install Seikika](/start/install/)
+[Install Seikika](/start/install/) and run this command from the root of the Seikika source checkout. It builds an HTML report from local samples, so you can follow along without a provider account.
 
 ```sh
 seikika report examples/service-catalog --fixtures -o html --out cloudflare-report.html

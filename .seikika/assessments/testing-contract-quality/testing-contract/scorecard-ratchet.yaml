@@ -1,12 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: 49c654c66bc4
+subjectHash: 7abcd8c3eac9
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor:
-  kind: agent
-  name: Claude Code 0.21.0 release assessor
-  model: claude-opus-5-6
+assessor: {kind: agent, name: Codex SQL release reviewer, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -25,76 +22,84 @@ contributors:
   - Codex 0.16 operator release assessor
   - Codex 0.17 release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-29T18:19:18Z
+  - Claude Code 0.21.0 release assessor
+at: 2027-01-01T04:53:44Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      ratchet.rs accepts existing debt, then requires that --ci refuses
-      growing evidence and a newly failing rule together. The advisory case
-      must show its finding in Markdown and exit 0, and a skipped source must
-      leave one unknown rule even with --fail-on-unknown. An expected
-      inventory must name a missing, skipped or unknown subject and an
-      unreadable roster. A run names every connector that failed and not only
-      the first. It still stops without a verdict, and a unit test holds the
-      message. A waiver that cites a decision which does not exist is refused.
+      The CLI accepts recorded debt, then fails CI when evidence grows and a
+      second rule starts failing. Advisory failures stay in Markdown with exit
+      0. A missing value fails strict mode while an explicitly skipped
+      connector leaves one unknown rule and permits the report.
+    quotes:
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 203
+      text: (0, &"pass".into(), &"ci".into())
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 209
+      text: assert_eq!((code, v["result"].as_str()), (1, Some("regressed")));
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 493
+      text: 'assert!(md.contains("passes-review ✦: cites-nothing"), "{md}");'
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 592
+      text: assert_eq!((code, v["result"].as_str()), (1, Some("unknown")), "{v}");
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 621
+      text: >-
+        let (code, v) = report(&dir, &["--fail-on-unknown", "--skip",
+        "things"]);
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 622
+      text: assert_eq!((code, v["unknownRules"].as_u64()), (0, Some(1)), "{v}");
+  - criterion: meaningful-oracles
+    revision: 2
+    verdict: pass
+    reason: >-
+      The fixture adds usage to an existing intro item. The test names the
+      affected entity, the new item and the originating connector record. A
+      generic regression notice would fail. Comparing the saved baseline bytes
+      independently detects an update that wrote despite refusal.
     quotes:
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 225
       text: ("quality", "thing:a", "documented evidence grew 1 → 2"),
     - path: crates/seikika-cli/tests/ratchet.rs
-      line: 590
-      text: assert_eq!((code, v["unknownRules"].as_u64()), (0, Some(1)), "{v}");
-    - path: crates/seikika-cli/tests/ratchet.rs
-      line: 1369
-      text: >-
-        fn portal_inventory_binds_an_included_card_and_feeds_the_same_report() {
-    - path: crates/seikika-cli/src/report.rs
-      line: 1934
-      text: fn every_connector_that_failed_is_named_at_once() {
-  - criterion: meaningful-oracles
-    revision: 2
-    verdict: pass
-    reason: >-
-      The expected messages, entities and record names are written in the
-      test, and the baseline is compared as bytes on disk. An invalid roster
-      makes coverage unknown, and an update must leave the file alone. A
-      complete roster does not hide a rule whose value is null. A writer that
-      advances after refusing, or a complete list taken for a pass, would
-      fail.
-    quotes:
+      line: 234
+      text: '"documented: + usage",'
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 236
       text: '"from: connector things, record thing thing:a"'
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 865
       text: assert_eq!(std::fs::read(baseline_file).unwrap(), before);
-    - path: crates/seikika-cli/tests/ratchet.rs
-      line: 1047
-      text: v["coverage"]["quality"]["unknown"],
-    - path: crates/seikika-cli/tests/ratchet.rs
-      line: 1421
-      text: 'gap("{}", "quality: inventory unavailable");'
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      Each case starts the built CLI on a portal in a temporary directory and
-      reads its exit status and verdict file, as CI does. All 23 tests passed
-      on this version. The records are fixtures, so a connector that returns
-      less than its source holds is noticed only where a scorecard has an
-      expected inventory. The ratchet has not changed since an earlier review.
-      What changed around it is how package suites count towards other checks.
+      The tests start the built CLI on a fixture portal with a persistent
+      baseline. Each call removes the previous verdict before reading the new
+      file and process status. This exercises the manifest loader and
+      comparison across separate invocations. Fixture records cannot prove
+      that a live connector returned its full inventory.
     quotes:
+    - path: crates/seikika-cli/src/report.rs
+      line: 1157
+      text: let src = crate::portal::with_schema(|| seikika_model::load::load(path))
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 53
+      text: let _ = std::fs::remove_file(&verdict);
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 54
+      text: let o = Command::new(env!("CARGO_BIN_EXE_seikika"))
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 64
       text: >-
         let v = std::fs::read_to_string(&verdict).expect("a verdict is always
         written");
-    - path: crates/seikika-cli/tests/ratchet.rs
-      line: 121
-      text: fn update_preserves_an_invalid_baseline() {
 summary: >-
-  A regression fails with the evidence that grew, and missing evidence
-  stays unknown. The tests run the built program as CI does.
+  The fixture tests distinguish new regressions, recorded debt, advisory
+  findings and skipped evidence. Verify live connector coverage
+  separately.

@@ -1,0 +1,87 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/meta-scoring
+rubric: maintainer-package-contract-review
+subjectHash: 3244d0e943a3
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:22Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      criteriaBudget selects the maximum rubric size. The criterion count
+      belongs to the review policy and survives a different inventory reader.
+    quotes:
+    - path: packages/meta-scoring/seikika-package.yaml
+      line: 42
+      text: 'criteriaBudget:'
+    - path: packages/meta-scoring/seikika-package.yaml
+      line: 45
+      text: 'description: Most criteria in one rubric (meta-rubric short).'
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds criteriaBudget to the maximum rubric size. Compare
+      that observable across implementations. The two CLIs each evaluated 118
+      assertions with no failures.
+    quotes:
+    - path: packages/meta-scoring/README.md
+      line: 22
+      text: '- package: packages/meta-scoring'
+    - path: packages/meta-scoring/README.md
+      line: 230
+      text: >-
+        Before changing the pin, compare `criteriaBudget` and the maximum rubric
+        size.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: fail
+    reason: >-
+      The default budgets cap rubric size and rule density. Several numeric
+      budgets have no tightening direction. The manifest permits a consumer to
+      weaken this policy without a tightening guard.
+    quotes:
+    - path: packages/meta-scoring/seikika-package.yaml
+      line: 44
+      text: 'default: 6'
+    suggestion: >-
+      Give each upper bound a tightening direction and test a consumer
+      attempting to raise it.
+    since: 2027-01-01
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to Seikika rule
+      and assessment records. Compare defaults and results before moving the
+      pin. The two CLIs each evaluated 118 assertions with no failures.
+    quotes:
+    - path: packages/meta-scoring/README.md
+      line: 229
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/meta-scoring/README.md
+      line: 231
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/meta-scoring/README.md
+      line: 222
+      text: This check covers a single direct field and a nonnegative integer
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for the maximum rubric size. A
+      documented rule with passing fixtures can still measure the wrong
+      behavior. Challenge it on a separate case.
+    quotes:
+    - path: packages/meta-scoring/README.md
+      line: 236
+      text: >-
+        A documented rule with passing fixtures can still measure the wrong
+        behavior. Challenge it on a separate case.
+summary: >-
+  Checked meta-scoring against both CLIs. The two CLIs each evaluated 118
+  assertions with no failures.

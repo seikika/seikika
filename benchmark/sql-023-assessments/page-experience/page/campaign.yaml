@@ -1,0 +1,94 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:campaign
+rubric: page-experience
+subjectHash: af023a12a146
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened Close open review findings on both screens. The selected
+      campaign section showed 55% against a 100% target and 46 of 83 meeting
+      the goal before I scrolled.
+    quotes:
+      - path: npm/report-ui/src/views/CampaignView.vue
+        line: 190
+        text: <div><h2 tabindex="-1">{{ view.heading }}</h2><div class="sub"><RoleMark v-if="role ===
+          'meta'" role="meta" />{{ view.c.status || "" }}<span v-if="view.track">{{ " · track "
+          }}<a :href="hrefTo(trackPath(data, view.c.track))">{{ view.track }}</a></span>{{
+          view.owner }}</div></div>
+      - path: npm/report-ui/src/views/CampaignView.vue
+        line: 198
+        text: · {{ view.plan.required }} required at current scope · {{ view.plan.total - view.plan.met
+          }} below goal
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the incomplete read warning and reconciled the campaign with
+      83 scorecards. Subtracting 46 gave the stated 37 below goal.
+    quotes:
+      - path: npm/report-ui/src/views/CampaignView.vue
+        line: 198
+        text: · {{ view.plan.required }} required at current scope · {{ view.plan.total - view.plan.met
+          }} below goal
+      - path: npm/report-ui/src/views/CampaignView.vue
+        line: 236
+        text: <summary>{{ "Show " + gaps.list.length + " entities below goal" }}</summary>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed Scorecards, reviewed by agents with a click and Enter. It
+      opened the standard for the outstanding reviews, with the failed
+      criteria and assessment advice.
+    quotes:
+      - path: npm/report-ui/src/views/CampaignView.vue
+        line: 211
+        text: <li v-for="(i, k) in view.c.includes || []" :key="k"><a :href="hrefTo('scorecard/' +
+          enc(i.scorecard))">{{ title(data, i.scorecard) }}</a><span v-if="i.atLeast">{{ " at "
+          }}<LevelBadge :level="i.atLeast" />{{ " or above" }}</span><span
+      - path: npm/report-ui/src/views/CampaignView.vue
+        line: 218
+        text: <a :href="hrefTo('scorecard/' + enc(row.p.name))">{{ row.p.title }}</a>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read “meet the goal”, “below goal” and the February 28 deadline. The
+      target and current share were labeled separately.
+    quotes:
+      - path: npm/report-ui/src/views/CampaignView.vue
+        line: 190
+        text: <div><h2 tabindex="-1">{{ view.heading }}</h2><div class="sub"><RoleMark v-if="role ===
+          'meta'" role="meta" />{{ view.c.status || "" }}<span v-if="view.track">{{ " · track "
+          }}<a :href="hrefTo(trackPath(data, view.c.track))">{{ view.track }}</a></span>{{
+          view.owner }}</div></div>
+      - path: npm/report-ui/src/views/CampaignView.vue
+        line: 198
+        text: · {{ view.plan.required }} required at current scope · {{ view.plan.total - view.plan.met
+          }} below goal
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      While the report was updating I opened the review scorecard and went
+      Back. The same review-scorecard link received focus in the campaign.
+    quotes:
+      - path: npm/report-ui/src/views/CampaignView.vue
+        line: 218
+        text: <a :href="hrefTo('scorecard/' + enc(row.p.name))">{{ row.p.title }}</a>
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: >-
+  The review campaign quantifies the remaining work and points to the
+  scorecard that can close the gap.

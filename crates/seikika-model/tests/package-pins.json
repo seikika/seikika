@@ -1,0 +1,125 @@
+{
+  "accepted": [
+    {
+      "name": "the smallest package",
+      "files": {
+        "seikika-package.yaml": "apiVersion: seikika.com/package/v0\nname: demo\nversion: 1.0.0\n"
+      },
+      "pin": "v2:sha256:4e16fafca472967875c4d1c19839ba18d0ac6a6a9374a4ecff458e0bd64199b0",
+      "old": "f68c6526720312d0344e7a434e5abf44c9be0dcbe6977e0b958aec1a32cba3e7"
+    },
+    {
+      "name": "one fragment",
+      "files": {
+        "seikika-package.yaml": "apiVersion: seikika.com/package/v0\nname: demo\nversion: 1.0.0\n",
+        "README.md": "Read me",
+        "fragments/a.yaml": "kinds: []\n"
+      },
+      "pin": "v2:sha256:f64adf249a7f1064ef0e61afa447973291e9b082b1cec5c6702647f14a86fead",
+      "old": "15810cf8aad3c2784cc9684a4d3cdbcb8e18da187d1d649a9e209bdc44a9113e"
+    },
+    {
+      "name": "the same bytes with the fragment moved into the README",
+      "files": {
+        "seikika-package.yaml": "apiVersion: seikika.com/package/v0\nname: demo\nversion: 1.0.0\n",
+        "README.md": "Read mefragments/a.yaml\u0000kinds: []\n"
+      },
+      "pin": "v2:sha256:6e901da001be351333f8761cf1f7cea1d75e6a67e6ba5c3e3a1195479354193f",
+      "old": "15810cf8aad3c2784cc9684a4d3cdbcb8e18da187d1d649a9e209bdc44a9113e"
+    },
+    {
+      "name": "the same bytes with the fragment moved out of its directory",
+      "files": {
+        "seikika-package.yaml": "apiVersion: seikika.com/package/v0\nname: demo\nversion: 1.0.0\n",
+        "README.md": "Read mefragments/",
+        "a.yaml": "kinds: []\n"
+      },
+      "pin": "v2:sha256:f5dff2f1fb9bd938972626219e3764dda9c8c80f519971c739402f8a55c5cab6",
+      "old": "15810cf8aad3c2784cc9684a4d3cdbcb8e18da187d1d649a9e209bdc44a9113e"
+    },
+    {
+      "name": "paths sort by byte, not by directory",
+      "files": {
+        "seikika-package.yaml": "apiVersion: seikika.com/package/v0\nname: demo\nversion: 1.0.0\n",
+        "a/b": "1",
+        "a-b": "2",
+        "a.b": "3",
+        "B": "4"
+      },
+      "pin": "v2:sha256:b0f0b1aecd96941815a303306943f749fb589199052d2e219df5bda823e82e00",
+      "old": "0c8898e87969a4cbb3a96641b637220403a4485688243a055435abc4a0207dfa"
+    },
+    {
+      "name": "names outside ASCII",
+      "files": {
+        "seikika-package.yaml": "apiVersion: seikika.com/package/v0\nname: demo\nversion: 1.0.0\n",
+        "docs/\u00e9t\u00e9.md": "x",
+        "docs/e\u0301.md": "y",
+        "\ud83d\ude00": "z"
+      },
+      "pin": "v2:sha256:2827f2af4684838d18d3b3a52b24cad0de7318e560519555245a2a3a7dc03e8d",
+      "old": "4d18a1cd83c355b6b2dd17a6628e5cf91d5adbfdd39821a91ed82d2b70399faf"
+    },
+    {
+      "name": "an empty file and a file without a last newline",
+      "files": {
+        "seikika-package.yaml": "apiVersion: seikika.com/package/v0\nname: demo\nversion: 1.0.0\n",
+        "empty": "",
+        "x": "no newline"
+      },
+      "pin": "v2:sha256:c56e9a47603c01d371b39fcd025266113d752f26046d1896774f68feb1d1553c",
+      "old": "fcf6e6ecfb48af2d7c92c643cc9e47fe09501e61722ba55ed63ee1b7e19e149f"
+    },
+    {
+      "name": "CRLF is content",
+      "files": {
+        "seikika-package.yaml": "apiVersion: seikika.com/package/v0\nname: demo\nversion: 1.0.0\n",
+        "x": "a\r\n"
+      },
+      "pin": "v2:sha256:b40c56a814a6e904b7a8f9dc265361710459ce7dbebc1b676bcfe06e5947351c",
+      "old": "79c3493132b47dba4343ab8c04ff8f1803978911abc6634dbf6e2ead042b7bfb"
+    },
+    {
+      "name": "Git's data at the root is left out",
+      "files": {
+        "seikika-package.yaml": "apiVersion: seikika.com/package/v0\nname: demo\nversion: 1.0.0\n",
+        ".git/config": "[core]\n"
+      },
+      "pin": "v2:sha256:4e16fafca472967875c4d1c19839ba18d0ac6a6a9374a4ecff458e0bd64199b0",
+      "old": "f68c6526720312d0344e7a434e5abf44c9be0dcbe6977e0b958aec1a32cba3e7"
+    },
+    {
+      "name": "other dot files count",
+      "files": {
+        "seikika-package.yaml": "apiVersion: seikika.com/package/v0\nname: demo\nversion: 1.0.0\n",
+        ".gitignore": "target\n",
+        ".github/x.yml": "on: push\n"
+      },
+      "pin": "v2:sha256:6a587253bc5fc4ed99f44bbdb9abdc775ae4a5ca5c0aec426d7c24b43da700d2",
+      "old": "36050285704a74a683e8c21bf164ae03e560b2176fde0922fb122b2081deeb1f"
+    }
+  ],
+  "refused": [
+    {
+      "name": "a nested Git repository",
+      "files": {
+        "seikika-package.yaml": "apiVersion: seikika.com/package/v0\nname: demo\nversion: 1.0.0\n",
+        "sub/.git/config": ""
+      }
+    },
+    {
+      "name": "a backslash in a name",
+      "files": {
+        "seikika-package.yaml": "apiVersion: seikika.com/package/v0\nname: demo\nversion: 1.0.0\n",
+        "a\\b": ""
+      }
+    },
+    {
+      "name": "a line break in a name",
+      "files": {
+        "seikika-package.yaml": "apiVersion: seikika.com/package/v0\nname: demo\nversion: 1.0.0\n",
+        "a\nb": ""
+      }
+    }
+  ]
+}

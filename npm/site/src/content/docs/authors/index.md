@@ -5,9 +5,11 @@ sidebar:
   order: 1
 ---
 
-Package a standard so another portal can reuse the same rules and tests. As a package author, you publish the configuration and its fixtures. An operator chooses where to apply it.
+Another team wants to adopt your check. What would they need to see before letting it block a pull request?
 
-Prove the rule on real software before sharing it. Include a case that passes, a failure someone can repair, and enough evidence for another team to judge whether the rule fits. [Project charter](/philosophy/)
+Put the rule, its configuration and its tests in a **standards package**. You publish the package. The operator of each portal decides where to apply it.
+
+Give adopters a passing case, a failure they can reproduce and a repair they can try. Check the result on real software so they can judge whether the advice fits their project. [Project charter](/philosophy/)
 
 ## Start from an existing package
 
@@ -105,4 +107,6 @@ Put a reviewed verification procedure beside the standard so operators can compi
 
 ## List a first-party package
 
-Name two decisions the package supports and the evidence a reader uses for each. Put both on the directory card and overview. Explain which connectors and native tools an operator supplies and which records or checks the package produces. Link a parameter reference generated from the shipped manifest. Then choose one use for a page labeled **Worked example**. Run its fixture and capture the result a reader should see. The [publishing standard](https://github.com/seikika/seikika/blob/main/docs/design/package-field-guides.md) includes the review criteria. [Browse the package directory](/packages/)
+Name two decisions the package supports and the evidence a reader uses for each. Put both on the directory card and overview. Explain which connectors and native tools an operator supplies and which records or checks the package produces. Link a parameter reference generated from the shipped manifest.
+
+Then choose one use for a page labeled **Worked example**. Run its fixture and capture the result a reader should see. The [publishing standard](https://github.com/seikika/seikika/blob/main/docs/design/package-field-guides.md) includes the review criteria. [Browse the package directory](/packages/)

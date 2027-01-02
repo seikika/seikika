@@ -7,7 +7,9 @@ template: splash
 import StandardsFlow from '../../../../components/StandardsFlow.astro';
 import StandardsPlayground from '../../../../components/StandardsPlayground.vue';
 
-Change `entity.lines <= 2` to `entity.lines <= 3` in `seikika.yaml`, then select **Compile outputs**. The three-line receipt fixture moves from **fail** to **pass**. Open **Agent skill** and **Review rules** to find the new expression in both files. The review checklist also asks whether the code still adds price and tax.
+The fixture contains a three-line receipt program. Its limit is two lines. Change `entity.lines <= 2` to `entity.lines <= 3` in `seikika.yaml` and select **Compile outputs**.
+
+The result changes from **fail** to **pass**. Find the new limit in both **Agent skill** and **Review rules**. One question still needs a reviewer. Does the program add the price and tax correctly?
 
 <StandardsPlayground client:load wasm={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/standards/seikika-standards.wasm`} />
 

@@ -2,9 +2,7 @@
 
 [Check shell scripts in a repository](https://seikika.com/packages/shell/).
 
-The package puts ShellCheck and shfmt results in Seikika's runner and ratchet. The
-tools also run independently. Bats runs directly in CI so contributors see which
-behavior test failed.
+You can run ShellCheck and shfmt separately while you edit. In Seikika, Runner collects their results so you can compare them with your baseline. Bats runs directly in CI to show contributors which behavior test failed.
 
 | Requirement | Command |
 | --- | --- |
@@ -106,3 +104,14 @@ checkout to exercise the adapter with the pinned tools and test the launcher.
 - [ShellCheck CLI and diagnostics](https://github.com/koalaman/shellcheck)
 - [shfmt and shell dialects](https://github.com/mvdan/sh)
 - [Bats test authoring](https://bats-core.readthedocs.io/en/stable/writing-tests.html)
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `files` and which shell sources to check.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/shell/tests` and inspect the 3 fixture checks.
+This check covers ShellCheck 0.11.0 and shfmt 3.12.0. Verify other provider versions separately.
+A clean lint result cannot establish safe cleanup. Exercise the script against a temporary checkout.

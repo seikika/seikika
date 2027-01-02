@@ -2,7 +2,7 @@
 
 [Add line counts to a language or unit](https://seikika.com/packages/languages/).
 
-This operator SDLC package is the box for language statistics. It adds tokei's line counts to the
+To compare the languages in a repository, include this package. It adds tokei's line counts to the
 reserved `Language` kind as `tokei.*` fields, and to the reserved `Unit` kind for each directory
 its `units` name. The core decides which languages a checkout has, with GitHub Linguist's rules
 ([file resolution](../../docs/design/file-resolution.md)); tokei counts their lines. The tool is
@@ -36,7 +36,7 @@ A group names the ecosystem of the core's units it counts: `cargo`, `npm`, `pyth
 `repository` for `.`. The counts for `services/api` in the `cargo` group then land on
 `unit:cargo/services/api`, the Unit the core found from its `Cargo.toml`. A directory the core has
 no unit for reaches no entity, because the package adds facts and never entities
-([D01M9G7X9HH856F7EC2M41ZZ1SE](../../docs/decisions/D01M9G7X9HH856F7EC2M41ZZ1SE.md)); `seikika
+([shared language and unit records](../../docs/decisions/D01M9G7X9HH856F7EC2M41ZZ1SE.md)); `seikika
 report` lists it among the orphans.
 
 | Parameter | Default | Meaning |
@@ -112,3 +112,14 @@ seikika connector drive --kinds language,code-unit --config "$config" -- seikika
 [Operator guide](https://seikika.com/connectors/tokei/) ·
 [Package page](https://seikika.com/packages/languages/) ·
 [Connector source](../../crates/seikika-connector-tokei/README.md)
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `hidden` and source counts by language.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/languages/tests` and inspect the 10 fixture checks.
+This check covers Tokei language counts. Verify other provider versions separately.
+A language absent from the result may be excluded or unrecognized. Check the selected units before reporting zero.

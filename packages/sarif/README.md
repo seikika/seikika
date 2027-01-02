@@ -2,9 +2,8 @@
 
 [Turn SARIF findings into a baseline](https://seikika.com/packages/sarif/).
 
-**Box or tool:** this package is the box's **SARIF slot as one include**
-([seikika-and-tools.md](../../docs/design/seikika-and-tools.md)). It carries an existing tool,
-any tool that prints SARIF 2.1.0, and gives it:
+If your tool prints SARIF 2.1.0, you can keep using it and [include it in your portal](../../docs/design/seikika-and-tools.md). The package adds three things.
+
 - a home: a connector, a record per file, and the tool pinned under `tools:` for `seikika doctor`;
 - a ratchet: a new finding, or a new file with findings, fails a pull request;
 - a campaign to zero, counted from the starting point saved in the baseline.
@@ -77,7 +76,7 @@ The example creates a disposable consumer, vendors the package and runs the ordi
 | ruff | `[ruff, check, --no-cache, --output-format, sarif, --exit-zero, "{files}"]` | Yes (0.14.0) |
 | semgrep | `[semgrep, --config, <rules>, --metrics=off, --disable-version-check, --sarif, --quiet, .]` | Yes (1.163.0); see also [`semgrep`](../semgrep/README.md) |
 | zizmor | `[zizmor, --offline, --no-exit-codes, --no-ignores, --format, sarif, .github/]` | Yes (1.32.0); see also [`github-actions`](../github-actions/README.md). Over the directory, so composite actions and `dependabot.yml` are covered; `--no-ignores` because zizmor drops ignored findings from its SARIF |
-| osv-scanner | `[osv-scanner, scan, source, --offline, --format, sarif, --lockfile, "{files}"]` | Yes (2.7.1), in Seikika for Seikika as `maintainer-advisories` against a pinned RustSec snapshot (D01M885GT32STM506V32XKPP37G); ignores live in `osv-scanner.toml`, which drops them from the SARIF |
+| osv-scanner | `[osv-scanner, scan, source, --offline, --format, sarif, --lockfile, "{files}"]` | Yes (2.7.1), in Seikika for Seikika as `maintainer-advisories` against a pinned RustSec snapshot ([pinned RustSec snapshot](../../docs/decisions/D01M885GT32STM506V32XKPP37G.md)); ignores live in `osv-scanner.toml`, which drops them from the SARIF |
 | gitleaks, ESLint with a SARIF formatter, Checkov, trivy | Their SARIF options | Not yet |
 
 ## Parameters
@@ -99,3 +98,14 @@ The example creates a disposable consumer, vendors the package and runs the ordi
 
 - [docs/reference/runner-connector.md](../../docs/reference/runner-connector.md): the SARIF slot and the record fields
 - [The box: SARIF slot](../../docs/research-log/2026-11-21-the-box-sarif-slot-take-it-out-and-the-boxs-friction.md) in the research log: ruff 0.14.0, semgrep 1.163.0 and zizmor 1.32.0 SARIF, checked
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `tool` and which tool produced findings.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/sarif/tests` and inspect the 5 fixture checks.
+This check covers SARIF 2.1.0. Verify other provider versions separately.
+An empty finding list alone cannot establish that every file was scanned. Check the expected inventory and suppressions.

@@ -1,0 +1,27 @@
+records:
+  - id: sql-adoption
+    title: Evaluate two release rules and replay the decision offline
+    question: >-
+      Can operators finish sooner without accepting partial observations or
+      dropping subjects?
+    layers: [operator]
+    stages: [operator/author]
+    hypotheses: [sql-adoption-correctness, sql-adoption-time]
+    rival: Node 24 builtins with the same two JSON inputs
+    repos:
+    - loganvolkers/valtio@c97e2aa95bea3803219fc0e347126ebe93fbc502
+    - loganvolkers/dependabot-proxy@5f186c538117cf00c0efad3d07dc14ed32dfa42c
+    - loganvolkers/graphify@48888a7c26a8f3eea7a7580cae60b15e49ed0eb9
+    status: designed
+    ran: ''
+    outcome: Only the grader controls have run. Independent trials remain open.
+    changed: []
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/sql-adoption/README.md
+    results: experiments/sql-adoption/RESULTS.md
+    protocol: 2
+    prompts: experiments/sql-adoption/prompts
+    runsPerArm: 3
+    measure: Exact decisions, exit status, offline replay and median completion time.
+    designer: Codex

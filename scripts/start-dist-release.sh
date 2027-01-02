@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Run scripts/start-dist-release.sh [COMMIT] from the release job. Requires RELEASE_TAG,
+# GITHUB_SHA, Git and authenticated gh. This can push a tag and dispatch a release. Success
+# exits 0. Other failures exit nonzero.
 # The registry smoke checks and image rehearsal have passed for this merge.
 set -euo pipefail
 [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]

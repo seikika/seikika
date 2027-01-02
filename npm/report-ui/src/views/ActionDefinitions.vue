@@ -15,15 +15,16 @@ function field(id: string, key: string) {
 <template>
   <section aria-labelledby="availability">
     <h3 id="availability">{{ connected ? "No requests offered here" : "Read-only report" }}</h3>
-    <p>No action can be submitted here. Open the running portal and select the target to check availability and permissions.</p>
+    <p v-if="connected">No action can be submitted here. Select a target in the catalog to check its available actions, or ask its owner about access.</p>
+    <p v-else>No action can be submitted here. Open the running portal and select the target to check availability and permissions.</p>
     <template v-if="ids.length">
       <p>These {{ plural(ids.length,"definition") }} describe actions. Listing a definition grants no access. Ask the owner for the portal link if needed.</p>
       <ul>
         <li v-for="id in ids.slice(0,8)" :key="id">
           <a :href="hrefTo('entity/' + encodeURIComponent(id))">{{ field(id,"name") || id }}</a>
           <p>{{ field(id,"description") }}</p>
-          <span v-if="field(id,'portal')">Portal · {{ field(id,"portal") }} </span>
-          <span v-if="field(id,'owner')">Owner · {{ field(id,"owner") }}</span>
+          <p v-if="field(id,'owner')">Owner · <a v-if="data.entities?.[field(id,'owner')]" :href="hrefTo('entity/' + encodeURIComponent(field(id,'owner')))">{{ field(id,"owner") }}</a><template v-else>{{ field(id,"owner") }}</template></p>
+          <p v-if="field(id,'portal')">Ask the operator of the {{ field(id,"portal") }} portal about access.</p>
         </li>
       </ul>
       <a :href="hrefTo('catalog/Action')">Browse all definitions →</a>
@@ -39,5 +40,4 @@ ul { list-style:none; padding:0; }
 li { padding:14px 0; border-top:1px solid var(--line); }
 p { margin:6px 0 14px; }
 a { display:inline-block; min-height:28px; font-weight:600; }
-span { display:inline-block; font-size:14px; color:var(--muted); margin-right:1rem; }
 </style>

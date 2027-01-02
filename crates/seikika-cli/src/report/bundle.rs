@@ -109,7 +109,11 @@ fn definition(node: &Node) -> Result<String, String> {
     let packages: Vec<_> = src
         .packages
         .iter()
-        .map(|dir| seikika_model::package::content_hash(dir))
+        .map(|dir| {
+            // A package in this repository may hold links, which have no pin.
+            seikika_model::package::pin::pin(dir)
+                .unwrap_or_else(|_| seikika_model::package::content_hash(dir))
+        })
         .collect();
     let grants: Vec<_> = node.manifest.review_sources.keys().collect();
     let bytes = serde_json::to_vec(&(files, packages, grants)).map_err(|e| e.to_string())?;

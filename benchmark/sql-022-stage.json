@@ -1,0 +1,105 @@
+{
+  "date": "2026-12-31",
+  "release": "0.22.0",
+  "cli_sha256": "1bb7fa1dfc283c229d06b7d4bdaf29045d9161bddb0600d9b4b62cfcf6d2ff62",
+  "image": "sha256:18f3dd75a58726df6958f4258b2027929b2511c86378182d7b826c31831dae20",
+  "workers": {
+    "full": "15ae8323-45fb-41d6-a9f1-bd57090de3bf",
+    "reader": "d17c6e91-21da-4e15-af4a-067cf08a9b0c"
+  },
+  "first": {
+    "reader": {
+      "first_ms": 6754,
+      "peak_bytes": 318074880,
+      "limit_bytes": 1073741824
+    },
+    "full": {
+      "first_ms": 5071,
+      "peak_bytes": 318541824,
+      "limit_bytes": 1073741824
+    }
+  },
+  "callers": 2,
+  "windows": [
+    {
+      "requests": 100,
+      "p50_ms": 299,
+      "p95_ms": 790,
+      "max_ms": 804,
+      "peak_bytes": 338202624,
+      "duration_ms": 22481.134198
+    },
+    {
+      "requests": 100,
+      "p50_ms": 724,
+      "p95_ms": 828,
+      "max_ms": 1004,
+      "peak_bytes": 340545536,
+      "duration_ms": 36387.309937
+    },
+    {
+      "requests": 100,
+      "p50_ms": 724,
+      "p95_ms": 908,
+      "max_ms": 1027,
+      "peak_bytes": 342016000,
+      "duration_ms": 36808.53467
+    },
+    {
+      "requests": 100,
+      "p50_ms": 737,
+      "p95_ms": 896,
+      "max_ms": 1113,
+      "peak_bytes": 342417408,
+      "duration_ms": 37252.306453
+    },
+    {
+      "requests": 100,
+      "p50_ms": 707,
+      "p95_ms": 854,
+      "max_ms": 909,
+      "peak_bytes": 342417408,
+      "duration_ms": 35901.398448
+    },
+    {
+      "requests": 100,
+      "p50_ms": 736,
+      "p95_ms": 841,
+      "max_ms": 1084,
+      "peak_bytes": 342417408,
+      "duration_ms": 37202.293684
+    },
+    {
+      "requests": 100,
+      "p50_ms": 730,
+      "p95_ms": 869,
+      "max_ms": 926,
+      "peak_bytes": 342417408,
+      "duration_ms": 37053.97148
+    },
+    {
+      "requests": 100,
+      "p50_ms": 716,
+      "p95_ms": 881,
+      "max_ms": 1004,
+      "peak_bytes": 342417408,
+      "duration_ms": 37082.341244
+    },
+    {
+      "requests": 100,
+      "p50_ms": 785,
+      "p95_ms": 898,
+      "max_ms": 991,
+      "peak_bytes": 342417408,
+      "duration_ms": 38805.881543
+    },
+    {
+      "requests": 100,
+      "p50_ms": 790,
+      "p95_ms": 895,
+      "max_ms": 930,
+      "peak_bytes": 343298048,
+      "duration_ms": 38571.550408
+    }
+  ]
+}

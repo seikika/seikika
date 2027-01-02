@@ -5,12 +5,15 @@ sidebar:
   order: 3
 ---
 
-A self-service action lets you request a change defined by a portal, such as proposing a file update. The portal validates the inputs and shows the effects before execution. Repo portals and parent portals can run actions through the CLI. A served portal also exposes HTTP and Model Context Protocol (MCP) operations. A repository checkout can preview an approval-gated action. Request it through its parent to collect approvals.
+A developer requests a file update. Before anyone changes the repository, the portal checks the inputs and shows what would change. This is a **self-service action**. The operator defines which changes people can request.
+
+You can run actions from a repo portal or parent portal with the CLI. A served portal also accepts HTTP and Model Context Protocol (MCP) requests. If the action needs approval, preview it in the checkout and submit the request through the parent portal.
 
 ## Try the action playground
 
-Use the simulated requester, reviewer and executor to follow a change from preview to observation.
-The journal comes from the same Rust lifecycle as the server. In the Git example, clear the finding independently and check whether the proposal earned credit. In the rollback example, change the effect before Bob approves and inspect the dispatch count.
+Try the Git example as the requester, reviewer and executor. Clear the finding yourself before the proposal takes effect. Does the proposal get credit?
+
+In the rollback example, change the proposed effect before Bob approves it. Check the dispatch count to see whether anything ran. The simulation uses the same Rust code as the server to record the sequence of events.
 
 <iframe title="Interactive self-service action playground" src="../../action-playground/index.html" loading="lazy" width="100%" height="740"></iframe>
 
@@ -40,7 +43,11 @@ The test runs approved and refused requests in scratch copies. Look for passing 
 
 In a portal with **Run history**, open **Create and request** or use the action link on the target's catalog page. Choose an action from the list, fill in its form, and select **Preview action**. Check your answers, the requested changes, approvers, and verification condition before submitting. **Change answers** takes you back to the form, which keeps what you entered. Then get a fresh preview.
 
-After submission, the page shows the steps from your request to the checked result, and who still has to approve it. It keeps itself up to date while it is open. Select **Open run details** for the full record. Use **Copy run link** to share the same record with an approver. **Run history** lets you return to it later. The detail shows the run's status and timeline. Recipients of a shared link see the fields their own account can access. When the portal checks a target condition, look for the observed snapshot under **Verification evidence**. If **Cancel run** is available, check the confirmation for what can continue in an external system.
+After submission, the page shows the steps from your request to the checked result, and who still has to approve it. It keeps itself up to date while it is open. Select **Open run details** for the full record. Use **Copy run link** to share the same record with an approver.
+
+**Run history** lets you return to it later. The detail shows the run's status and timeline. Recipients of a shared link see the fields their own account can access.
+
+When the portal checks a target condition, look for the observed snapshot under **Verification evidence**. If **Cancel run** is available, check the confirmation for what can continue in an external system.
 
 If submission returns an uncertain result, check **Run history** for an admitted run before repeating the request. If a run stopped while its effect was unknown, compare its requested changes and run ID with the target system's own records.
 

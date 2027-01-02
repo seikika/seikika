@@ -11,7 +11,9 @@ claim_sources:
   - https://github.com/seikika/seikika/blob/3a88a670163b89cfa2a4a38e8fb06dec5a289704/crates/seikika-model/schema/connector-messages.schema.json
 ---
 
-Seikika's connector protocol keeps a portal's catalog in step with a system and changes that system through previewed actions, in one session. This page compares it with eight protocols that solve part of that problem. Each has its own page with a row-by-row table, pinned sources, where it is stronger than Seikika, and a small evaluation you could run.
+A portal might need to discover every repository, refresh one of them on demand and ask a user to confirm a change. Seikika supports those operations in one connector session.
+
+Compare the eight approaches below by the operation you need. Each comparison includes a table, pinned sources, reasons to keep the alternative and a small evaluation you can run.
 
 No other protocol here combines these four Seikika features:
 

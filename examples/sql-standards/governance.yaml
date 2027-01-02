@@ -1,0 +1,15 @@
+name: organization-governance
+scope: >-
+  SELECT portal || '/' || id AS subject FROM federation.entities WHERE
+  kind = 'Repository' ORDER BY subject
+rules:
+  - name: approved-apps
+    rationale: An approval applies to one visible repository in one child snapshot.
+    fix: Review app grants with the child owner and renew any expired exception.
+    sql: >-
+      SELECT e.portal || '/' || e.id AS subject,
+        CASE WHEN a.level = 'bronze' THEN 1 WHEN a.level = 'none' THEN 0 END AS passed
+      FROM federation.entities e
+      LEFT JOIN federation.assessments a ON e.portal = a.portal AND e.id = a.subject
+        AND e.snapshot = a.snapshot AND a.standard = 'github-app-hygiene'
+      WHERE e.kind = 'Repository' ORDER BY subject

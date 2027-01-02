@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Install the Workspace connector and include `service-inventory` in your portal manifest. Use the source pin in the [parameter reference](/packages/service-inventory/reference/). The `root` parameter defaults to the directory where you run Seikika. [Pin and install a package](/packages/#pin-and-install)
+To look up a service by name and find the team responsible for it, install the Workspace connector and include `service-inventory` in your manifest. Copy the source pin from the [parameter reference](/packages/service-inventory/reference/). Unless you set `root`, the package starts in the directory where you run Seikika. [Pin and install a package](/packages/#pin-and-install)
 
 In that checkout, create `catalog/services.yaml` with a list of services.
 

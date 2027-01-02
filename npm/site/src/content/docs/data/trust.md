@@ -5,11 +5,9 @@ availability:
   requires: [distributed-inputs]
 ---
 
-As the portal operator, you can let Sales report the tier of `project:api`
-while keeping the project name under your control. Each publisher signs
-the digest of its dataset manifest and the terms for delivering it.
-You decide which publishers, records and fields to accept in a
-[local grant](/data/grants/) for each component, including the root.
+Sales can tell you the tier of `project:api`. Should it also be allowed to rename the project?
+
+Each publisher signs the digest of its dataset manifest and the delivery terms. As the operator, specify the publishers, records and fields you accept in a [local grant](/data/grants/) for each component, including the root.
 
 Protect the reporting job's command line, portal definitions and policy.
 Keep `--dataset-grants` mandatory on every read from independent publishers.

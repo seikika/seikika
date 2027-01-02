@@ -3,7 +3,7 @@ title: SDK reference
 description: Look up the Python, JavaScript, TypeScript, Go, and Rust connector APIs, package names, and callback behavior.
 ---
 
-If you are collecting records, start with the connector runtime your team already deploys. If you are presenting records that Seikika has already collected, look up the [UI or report package](#rust-and-ui-packages).
+To bring records into Seikika, choose an SDK for a runtime your team already deploys. To display records already in the catalog, choose a [UI or report package](#rust-and-ui-packages).
 
 ## Connector SDKs
 

@@ -6,11 +6,11 @@ sidebar:
   order: 3
 ---
 
-A maintainer reviews a module that already exceeds the team’s 800-line limit. They need to size the repair and decide whether this change adds to the existing debt.
+Your team agreed on an 800-line limit. A module already exceeds it. How many lines would you need to move out to bring it back under the team’s limit?
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/file-size/tests

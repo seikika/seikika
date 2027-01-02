@@ -6,11 +6,11 @@ sidebar:
   order: 3
 ---
 
-A design-system maintainer wants CI to reject accessibility violations. They first check whether the app has the Storybook configuration and test wiring the policy depends on.
+You want CI to block changes that introduce accessibility violations. First, check whether the app has the Storybook settings and test steps that would catch one.
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/storybook/tests

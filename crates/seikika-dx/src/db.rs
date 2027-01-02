@@ -49,8 +49,8 @@ pub struct Store {
     contract: Contract,
 }
 
-/// The URL with `sslmode=require` unless it names a mode: DX serves its database over TLS.
-/// Name `verify-full` to check the server's certificate as well, against the system's roots or
+/// Verify the DX server's identity by default, preserving an explicit connection mode.
+/// The default checks both hostname and certificate against the system's roots or
 /// an `sslrootcert` file. libpq's `sslrootcert=system` means the system's roots, which is what
 /// no `sslrootcert` means here, so it is dropped rather than read as a file named `system`.
 pub fn with_tls(url: &str) -> String {
@@ -68,11 +68,15 @@ pub fn with_tls(url: &str) -> String {
         }
         None => url.to_owned(),
     };
-    if url.contains("sslmode=") {
-        url
+    // A password or application name can contain the literal text "sslmode=".
+    // Fragments are not sent to PostgreSQL and must not swallow the appended mode.
+    let url = url.split('#').next().unwrap_or_default();
+    if reqwest::Url::parse(url).is_ok_and(|dsn| dsn.query_pairs().any(|(key, _)| key == "sslmode"))
+    {
+        url.to_owned()
     } else {
         format!(
-            "{url}{}sslmode=require",
+            "{url}{}sslmode=verify-full",
             if url.contains('?') { '&' } else { '?' }
         )
     }
@@ -657,14 +661,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn tls_is_required_unless_the_url_says_otherwise() {
+    fn verifies_server_identity_unless_the_url_says_otherwise() {
+        for url in [
+            "postgres://u:sslmode=disable@h/d",
+            "postgres://u@h/d?application_name=sslmode=disable",
+            "postgres://u@h/d#sslmode=disable",
+        ] {
+            let opts = PgConnectOptions::from_str(&with_tls(url)).unwrap();
+            assert!(matches!(opts.get_ssl_mode(), PgSslMode::VerifyFull));
+        }
         assert_eq!(
-            with_tls("postgres://u@h/d"),
+            with_tls("postgres://u@h/d?sslmode=require"),
             "postgres://u@h/d?sslmode=require"
         );
         assert_eq!(
+            with_tls("postgres://u@h/d"),
+            "postgres://u@h/d?sslmode=verify-full"
+        );
+        assert_eq!(
             with_tls("postgres://u@h/d?a=b"),
-            "postgres://u@h/d?a=b&sslmode=require"
+            "postgres://u@h/d?a=b&sslmode=verify-full"
         );
         assert_eq!(
             with_tls("postgres://u@h/d?sslmode=verify-full"),
@@ -676,7 +692,7 @@ mod tests {
         );
         assert_eq!(
             with_tls("postgres://u@h/d?sslrootcert=system"),
-            "postgres://u@h/d?sslmode=require"
+            "postgres://u@h/d?sslmode=verify-full"
         );
         assert_eq!(
             with_tls("postgres://u@h/d?sslrootcert=/ca.pem&sslmode=verify-ca"),

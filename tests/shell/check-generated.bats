@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/check-generated.bats from the checkout root with Bash and standard Unix
+# tools. The suite exercises bash, cargo, git, node, npm, pnpm, python3, ruff. Exit 0 means
+# every case passed. Inspect the named case on failure.
 
 setup() {
   checkout="$BATS_TEST_TMPDIR/checkout"
@@ -164,4 +167,47 @@ SH
   [[ "$output" == *'wrote   .seikika/results.json'*'crate:x: level "gold" → "none"'* ]]
   [[ "$output" != *crate:y* ]]
   [ "$(cat "$checkout/.seikika/results.json")" = updated ]
+}
+
+@test "a failed first write or missing backup never falls through to a passing check" {
+  mkdir "$checkout/.seikika"
+  run "$checkout/scripts/check-generated.sh" --write
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"could not back up"* ]]
+  echo original >"$checkout/.seikika/results.json"
+  cat >"$SEIKIKA_BIN_DIR/seikika" <<'SH'
+#!/bin/sh
+case " $* " in
+  *' --update '*) echo 'cannot write baseline' >&2; exit 7 ;;
+  *' --ci '*) exit 0 ;;
+esac
+SH
+  run "$checkout/scripts/check-generated.sh" --write
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"cannot write baseline"* ]]
+  [ "$(cat "$checkout/.seikika/results.json")" = original ]
+}
+
+@test "heartbeat reaches stderr before a failed report exits" {
+  export LOG="$BATS_TEST_TMPDIR/progress"
+  cat >"$SEIKIKA_BIN_DIR/seikika" <<'SH'
+#!/bin/sh
+case " $* " in
+  *' --ci '*)
+    echo 'ordinary detail'
+    echo 'seikika: still running connector test' >&2
+    for _ in $(seq 1 100); do
+      if grep -q 'still running connector test' "$LOG"; then
+        echo 'baseline: intentional failure' >&2
+        exit 1
+      fi
+      sleep 0.05
+    done
+    exit 2 ;;
+esac
+SH
+  run bash -c '"$1" 2>"$LOG"' _ "$checkout/scripts/check-generated.sh"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"baseline: intentional failure"* ]]
+  [[ "$output" != *"ordinary detail"* ]]
 }

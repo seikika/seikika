@@ -1,0 +1,84 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/image-rollback-acceptance.sh
+rubric: maintainer-shell-review
+subjectHash: b45519903137
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:05Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. Teardown removes only the named portal and database containers
+      created for this trial.
+    quotes:
+    - &id001
+      path: scripts/image-rollback-acceptance.sh
+      line: 11
+      text: set -euo pipefail
+    - path: scripts/image-rollback-acceptance.sh
+      line: 21
+      text: >-
+        docker rm --force --volumes "$name-portal" "$name-db" >/dev/null 2>&1 ||
+        true
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      Teardown removes only the named portal and database containers created
+      for this trial.
+    quotes:
+    - path: scripts/image-rollback-acceptance.sh
+      line: 25
+      text: trap cleanup EXIT
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke image-rollback-acceptance.sh and
+      which setup it requires. Needs Docker, curl and openssl. Everything it
+      starts is removed at the end.
+    quotes:
+    - path: scripts/image-rollback-acceptance.sh
+      line: 10
+      text: >-
+        # Needs Docker, curl and openssl. Everything it starts is removed at the
+        end.
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed image-rollback-acceptance.sh through image.bats. The passing
+      case checks “missing rollback image or unpinned dashboard image stops
+      before Docker”. This covers the local boundary only.
+    quotes:
+    - path: tests/shell/image.bats
+      line: 23
+      text: run bash scripts/image-rollback-acceptance.sh previous
+    - path: tests/shell/image.bats
+      line: 21
+      text: >-
+        @test "missing rollback image or unpinned dashboard image stops before
+        Docker" {
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 107 lines of image-rollback-acceptance.sh for disable
+      directives. None suppress a diagnostic. The maintained file list
+      includes this path in the warning-level check.
+    quotes:
+    - path: scripts/image-rollback-acceptance.sh
+      line: 2
+      text: >-
+        # Deploy a server image over the previous release's, on the same
+        database, and go back again.
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  Teardown removes only the named portal and database containers created
+  for this trial.

@@ -1,0 +1,96 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:catalog.detail
+rubric: page-experience
+subjectHash: 1590bd807ef4
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: I reopened Crate at 390 by 844 and at 1280. With the advanced expression form and the
+      level explanation collapsed on the phone, I could read the first crate name, seikika-api,
+      without scrolling. The list counted 45 crates.
+    quotes:
+      - path: npm/report-ui/src/ReportView.vue
+        line: 405
+        text: <summary v-if="workspace() || compactCatalog">Filter with an expression</summary>
+      - path: npm/report-ui/src/views/CatalogView.vue
+        line: 167
+        text: "<component :is=\"compact && !kind.decisions ? 'details' : 'div'\">"
+      - path: npm/report-ui/src/views/CatalogView.vue
+        line: 168
+        text: <summary v-if="compact && !kind.decisions">About this kind and its levels</summary>
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: I checked the startup warning and added the displayed levels. Thirteen at none, 22
+      bronze and ten gold matched the Rust crates scorecard total of 45. The legend marked
+      provisional results.
+    quotes:
+      - path: npm/report-ui/src/views/CatalogView.vue
+        line: 176
+        text: <p v-if="kind.combinesLevels" class="sub level-summary">Each {{ kind.singular }} counts
+          once at its lowest level across applicable scorecards.</p>
+      - path: npm/report-ui/src/views/CatalogView.vue
+        line: 178
+        text: <PartsLegend :parts="kind.levels" :href-for="levelHref" />
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: I followed seikika-api from the Crate results with a click and Enter. Its record opened
+      with 16 checks, including Bounded complexity.
+    quotes:
+      - path: npm/report-ui/src/views/CatalogView.vue
+        line: 190
+        text: <CatalogKindCollection :data="data" :kind="selected" :route="route" :q="q"
+          :catalog-ids="catalogIds" :worst="summary.worst" :worst-state="summary.worstState"
+          @search="search" />
+      - path: npm/report-ui/src/views/CatalogKindCollection.vue
+        line: 284
+        text: <CollectionView v-model:layout="layout" v-model:query="query" :noun="kindNoun(data, kind)"
+          :shown="matched.length" :keep-empty-grid="searched.length > 0" :total="rows.length"
+          :search-label="'Search ' + kindNoun(data, kind) + ' by name'">
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: I read “Search crates by name”, “45 crates” and the sentence about each crate counting
+      at its lowest level. I could distinguish names from rating levels.
+    quotes:
+      - path: npm/report-ui/src/views/CatalogView.vue
+        line: 165
+        text: <span v-if="!kind.decisions" class="sub">{{ kind.count }}</span>
+      - path: npm/report-ui/src/views/CatalogView.vue
+        line: 176
+        text: <p v-if="kind.combinesLevels" class="sub level-summary">Each {{ kind.singular }} counts
+          once at its lowest level across applicable scorecards.</p>
+      - path: npm/report-ui/src/views/CatalogKindCollection.vue
+        line: 284
+        text: <CollectionView v-model:layout="layout" v-model:query="query" :noun="kindNoun(data, kind)"
+          :shown="matched.length" :keep-empty-grid="searched.length > 0" :total="rows.length"
+          :search-label="'Search ' + kindNoun(data, kind) + ' by name'">
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: I typed seikika-api in Search crates by name while the report was incomplete. I pressed
+      Enter on the matching record. Back restored both the local filter and that record link.
+    quotes:
+      - path: npm/report-ui/src/views/CatalogKindCollection.vue
+        line: 284
+        text: <CollectionView v-model:layout="layout" v-model:query="query" :noun="kindNoun(data, kind)"
+          :shown="matched.length" :keep-empty-grid="searched.length > 0" :total="rows.length"
+          :search-label="'Search ' + kindNoun(data, kind) + ' by name'">
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: The Crate list now shows a real record on the phone alongside the count and search
+  field. Back keeps the chosen crate in the filtered list.

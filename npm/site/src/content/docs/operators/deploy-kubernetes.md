@@ -5,7 +5,7 @@ availability:
   requires: [helm-chart]
 ---
 
-The Helm chart runs a portal on two instances behind a Service. An upgrade starts each new instance before it stops an old one. The chart brings no database, so your data stays when you remove the portal.
+The Helm chart puts two portal instances behind a Kubernetes Service. During an upgrade it starts each replacement before stopping the old instance. You supply the database, so removing the chart leaves your data in place.
 
 You need:
 

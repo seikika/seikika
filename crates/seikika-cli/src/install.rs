@@ -12,6 +12,7 @@
 //! prints the `[tools]` section that installs them.
 
 use seikika_api::artifacts::{self, Spec};
+use seikika_model::package::{GitSpec, OciSpec, pin};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -35,19 +36,11 @@ fn read_lock(root: &Path) -> Result<Value, String> {
     let path = root.join(LOCK);
     let text = match std::fs::read_to_string(&path) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            return Ok(json!({"format": "seikika-lock/v1", "connectors": {}, "packages": {}}));
+            return Ok(json!({"format": pin::LOCK_FORMAT, "connectors": {}, "packages": {}}));
         }
         text => text.map_err(|e| format!("{}: {e}", path.display()))?,
     };
-    let lock = serde_json::from_str::<Value>(&text).map_err(|e| e.to_string());
-    lock.and_then(|lock| {
-        let pins = [&lock["connectors"], &lock["packages"]];
-        match lock.is_object() && pins.iter().all(|p| p.is_null() || p.is_object()) {
-            true => Ok(lock),
-            false => Err("it holds no maps of pins".into()),
-        }
-    })
-    .map_err(|e| {
+    pin::parse_lock(&text).map_err(|e| {
         format!(
             "{}: {e}. The pins cannot be read, so nothing is installed. Restore the file from git, or delete it to pin what is served now",
             path.display()
@@ -288,10 +281,15 @@ fn install_programs(
     Ok(changed)
 }
 
+/// Keep a package's bytes as they were committed. Git for Windows converts line endings by default,
+/// which would give the package another pin there.
+const AS_COMMITTED: [&str; 2] = ["-c", "core.autocrlf=false"];
+
 /// `git clone --branch` for a tag or branch name.
 fn clone_named(url: &str, checkout: &Path, name: &str) -> Result<(), String> {
     let ok = std::process::Command::new("git")
         .args(["-c", "advice.detachedHead=false"])
+        .args(AS_COMMITTED)
         .args(["clone", "-q", "--depth", "1", "--branch", name, url])
         .arg(checkout)
         .status()
@@ -309,6 +307,7 @@ fn clone_commit(url: &str, checkout: &Path, sha: &str) -> Result<(), String> {
     let path = checkout.to_str().ok_or("checkout path is not UTF-8")?;
     let run = |args: &[&str]| -> Result<(), String> {
         let st = std::process::Command::new("git")
+            .args(AS_COMMITTED)
             .args(args)
             .status()
             .map_err(|e| format!("git: {e}"))?;
@@ -365,9 +364,112 @@ fn unpinned(what: &str) -> String {
     )
 }
 
-/// Fetch each package into the cache and check or record its content hash: a `github:` package
-/// by cloning it (or, with SEIKIKA_PACKAGE_MIRROR, pulling it from that registry), an `oci://`
-/// package by pulling it.
+/// Where `seikika install` gets a package from.
+enum Origin {
+    Git(GitSpec),
+    Oci(OciSpec),
+    /// `SEIKIKA_PACKAGE_MIRROR`, which may serve only what the lock pins.
+    Mirror(OciSpec),
+}
+
+impl Origin {
+    /// The origin of the include `spec`; `None` for a directory in this repository.
+    fn of(spec: &str, mirror: Option<&str>) -> Result<Option<Self>, String> {
+        if let Some(oci) = seikika_model::package::parse_oci(spec) {
+            return Ok(Some(Origin::Oci(oci?)));
+        }
+        let Some(git) = seikika_model::package::parse_git(spec) else {
+            return Ok(None);
+        };
+        Ok(Some(match mirror {
+            Some(m) => Origin::Mirror(
+                crate::oci::mirror_spec(m, &git).map_err(|e| format!("{spec}: {e}"))?,
+            ),
+            None => Origin::Git(git),
+        }))
+    }
+
+    /// Put the package at `to`, which must not exist yet; returns what to print about it. A git
+    /// package lands there as its whole repository.
+    fn fetch(&self, spec: &str, to: &Path, rt: &tokio::runtime::Runtime) -> Result<String, String> {
+        match self {
+            Origin::Oci(oci) => {
+                let p = rt.block_on(crate::oci::pull(oci, to))?;
+                Ok(format!(" ({})", p.digest))
+            }
+            Origin::Mirror(oci) => {
+                let p = rt
+                    .block_on(crate::oci::pull(oci, to))
+                    .map_err(|e| format!("{spec} from SEIKIKA_PACKAGE_MIRROR: {e}"))?;
+                Ok(format!(" (mirror {})", p.digest))
+            }
+            Origin::Git(g) => {
+                let base = std::env::var("SEIKIKA_GIT_URL");
+                let base = base.unwrap_or_else(|_| "https://github.com".into());
+                let url = format!("{}/{}/{}.git", base.trim_end_matches('/'), g.owner, g.repo);
+                clone_whole(&url, to, &g.version).map_err(|e| format!("{spec}: {e}"))?;
+                Ok(String::new())
+            }
+        }
+    }
+
+    /// Where [`Origin::fetch`] puts the package so that it is found at `dir`.
+    fn checkout(&self, dir: &Path) -> PathBuf {
+        match self {
+            Origin::Git(g) => g.checkout(),
+            Origin::Oci(_) | Origin::Mirror(_) => dir.to_path_buf(),
+        }
+    }
+}
+
+/// The current pin for a package whose old pin matches, or why the old one has to stay. Other
+/// packages can match an old pin too, so the copy in the cache is compared with a new one from the
+/// origin: `Err` when they differ. `fetched` says that `dir` is such a new copy already.
+fn renewed(
+    spec: &str,
+    origin: &Origin,
+    dir: &Path,
+    old: &str,
+    fetched: bool,
+    rt: &tokio::runtime::Runtime,
+) -> Result<Result<String, String>, String> {
+    if matches!(origin, Origin::Mirror(_)) {
+        return Ok(Err(
+            "a mirror cannot renew it; run seikika install with SEIKIKA_PACKAGE_MIRROR unset"
+                .into(),
+        ));
+    }
+    let cached = match pin::pin(dir) {
+        Ok(pin) => pin,
+        Err(why) => return Ok(Err(why)),
+    };
+    if fetched {
+        return Ok(Ok(cached));
+    }
+    let temp = tempfile::tempdir().map_err(|e| e.to_string())?;
+    let new = temp.path().join("package");
+    if let Err(why) = origin.fetch(spec, &new, rt) {
+        return Ok(Err(why));
+    }
+    let new = match origin {
+        Origin::Git(GitSpec {
+            subdir: Some(sub), ..
+        }) => new.join(sub),
+        _ => new,
+    };
+    pin::check(&new, old).map_err(|e| format!("{spec}: {e}"))?;
+    if pin::pin(&new).as_ref() != Ok(&cached) {
+        return Err(format!(
+            "{spec}: the copy in {} and the one served now are different packages, and both match the old pin in {LOCK}. Find out which one you reviewed. To accept the one served now, delete that directory and run seikika install again",
+            dir.display()
+        ));
+    }
+    Ok(Ok(cached))
+}
+
+/// Fetch each package into the cache and check or record its pin: a `github:` package by cloning
+/// it (or, with SEIKIKA_PACKAGE_MIRROR, pulling it from that registry), an `oci://` package by
+/// pulling it. A pin in the old format is replaced, except with `--frozen`.
 fn install_packages(
     root: &Path,
     manifest_file: &str,
@@ -375,10 +477,8 @@ fn install_packages(
     frozen: bool,
     rt: &tokio::runtime::Runtime,
 ) -> Result<bool, String> {
-    use seikika_model::package::{locate, parse_git, parse_oci};
     let text = std::fs::read_to_string(root.join(manifest_file)).map_err(|e| e.to_string())?;
     let doc: Value = serde_norway::from_str(&text).map_err(|e| e.to_string())?;
-    let base = std::env::var("SEIKIKA_GIT_URL").unwrap_or_else(|_| "https://github.com".into());
     let mirror = std::env::var("SEIKIKA_PACKAGE_MIRROR")
         .ok()
         .filter(|m| !m.is_empty());
@@ -389,56 +489,67 @@ fn install_packages(
         .flatten()
         .filter_map(|i| i["package"].as_str())
     {
-        let dir = locate(root, spec);
-        let mut pulled = String::new();
-        if let Some(oci) = parse_oci(spec) {
-            let oci = oci?;
-            if !dir.is_dir() {
-                let p = rt.block_on(crate::oci::pull(&oci, &dir))?;
-                pulled = format!(" ({})", p.digest);
-            }
-        } else if let Some(g) = parse_git(spec) {
-            if let Some(m) = &mirror {
-                // The mirror is untrusted: it may only serve what seikika.lock already pins.
-                if lock["packages"][spec].as_str().is_none() {
-                    return Err(format!(
-                        "{spec}: not pinned in {LOCK}; SEIKIKA_PACKAGE_MIRROR serves only pinned packages, so pin it from git first (unset the variable and run seikika install)"
-                    ));
-                }
-                if !dir.is_dir() {
-                    let o = crate::oci::mirror_spec(m, &g).map_err(|e| format!("{spec}: {e}"))?;
-                    let p = rt
-                        .block_on(crate::oci::pull(&o, &dir))
-                        .map_err(|e| format!("{spec} from SEIKIKA_PACKAGE_MIRROR: {e}"))?;
-                    pulled = format!(" (mirror {})", p.digest);
-                }
-            } else {
-                let checkout = g.checkout();
-                if !checkout.is_dir() {
-                    let url = format!("{}/{}/{}.git", base.trim_end_matches('/'), g.owner, g.repo);
-                    clone_whole(&url, &checkout, &g.version).map_err(|e| format!("{spec}: {e}"))?;
-                }
-            }
-        } else {
+        let Some(origin) = Origin::of(spec, mirror.as_deref())? else {
             continue; // a directory in this repository: nothing to fetch
+        };
+        let pinned = lock["packages"][spec].as_str().map(str::to_owned);
+        if matches!(origin, Origin::Mirror(_)) && pinned.is_none() {
+            return Err(format!(
+                "{spec}: not pinned in {LOCK}; SEIKIKA_PACKAGE_MIRROR serves only pinned packages, so pin it from git first (unset the variable and run seikika install)"
+            ));
         }
-        let got = seikika_model::package::content_hash(&dir);
-        match lock["packages"][spec].as_str() {
-            Some(p) if p != got => {
-                return Err(format!(
-                    "{spec}: content {got} doesn't match seikika.lock ({p})"
-                ));
-            }
-            Some(_) => {}
+        let dir = seikika_model::package::locate(root, spec);
+        let checkout = origin.checkout(&dir);
+        let fetched = !checkout.is_dir();
+        let pulled = if fetched {
+            origin.fetch(spec, &checkout, rt)?
+        } else {
+            String::new()
+        };
+        let record = match pinned {
+            Some(p) => match pin::check(&dir, &p).map_err(|e| format!("{spec}: {e}"))? {
+                pin::Format::Current => None,
+                pin::Format::Old if frozen => {
+                    old_pin(
+                        spec,
+                        "run seikika install without --frozen, then commit the lock",
+                    );
+                    None
+                }
+                pin::Format::Old => match renewed(spec, &origin, &dir, &p, fetched, rt)? {
+                    Ok(new) => Some(new),
+                    Err(why) => {
+                        old_pin(spec, &why);
+                        None
+                    }
+                },
+            },
             None if frozen => return Err(unpinned(spec)),
-            None => {
-                lock["packages"][spec] = json!(got);
-                changed = true;
-            }
+            None => Some(pin::pin(&dir).map_err(|e| format!("{spec}: {e}"))?),
+        };
+        if let Some(new) = record {
+            lock["packages"][spec] = json!(new);
+            changed = true;
         }
         println!("package {spec} → {}{pulled}", dir.display());
     }
     Ok(changed)
+}
+
+/// Say that `spec` keeps a pin in the old format, and `why` or what to do.
+fn old_pin(spec: &str, why: &str) {
+    eprintln!(
+        "warning: {spec}: {LOCK} pins it in the old format, which a rearranged package can match: {why}"
+    );
+}
+
+/// A line for each package that the lock at `root` pins in the old format.
+fn old_pins(root: &Path) -> Vec<String> {
+    let lock = read_lock(root).unwrap_or_default();
+    let pins = lock["packages"].as_object().into_iter().flatten();
+    pins.filter(|(_, pin)| pin.as_str().is_some_and(|p| !p.contains(':')))
+        .map(|(spec, _)| format!("OLD PIN package {spec}: run seikika install, then commit {LOCK}"))
+        .collect()
 }
 
 /// `seikika install`: fetch git packages, released connectors and the programs this machine lacks,
@@ -754,6 +865,9 @@ pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
     if m.authz.is_some() {
         println!("{}", openfga_line());
     }
+    for line in old_pins(&root) {
+        println!("{line}");
+    }
     for (_, status) in tool_pins(&m) {
         match status {
             Ok(line) => println!("{line}"),
@@ -879,7 +993,7 @@ pub fn vendor(spec: &str, portal: &Path) -> ExitCode {
         let record = serde_json::json!({
             "source": portable_source(spec, &dir, &root),
             "version": meta["version"],
-            "contentHash": seikika_model::package::content_hash(&to),
+            "contentHash": pin::pin(&to)?,
         });
         std::fs::write(
             to.join("VENDORED.json"),

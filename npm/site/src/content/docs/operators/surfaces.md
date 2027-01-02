@@ -5,7 +5,9 @@ sidebar:
   order: 13
 ---
 
-A **surface** answers another product's API from your portal. Tools written for that product then read Seikika without a change. A Backstage frontend or `@backstage/catalog-client`, for example, reads the portal through the [Backstage surface](/connectors/backstage/surface/). Each surface is its own program. `seikika serve` starts it and serves it under `/x/<name>/`. The core server contains no code for the other product's API.
+If your team uses `@backstage/catalog-client`, you can keep the client and point it at the [Backstage surface](/connectors/backstage/surface/). A **surface** implements another product's API over your Seikika catalog.
+
+Each surface runs in a separate program. `seikika serve` starts it and routes requests under `/x/<name>/`. The other product's API stays outside the core server.
 
 This page is for operators who run `seikika serve`. Surfaces are available since 0.7. The release archives include `seikika-surface-backstage`. [Install it](/start/install/#install-a-connector) beside `seikika`.
 
@@ -64,7 +66,13 @@ A surface is any program that reads four variables, listens on a loopback port a
 | `SEIKIKA_SURFACE_KEY` | A key that the server sends with every request |
 | `SEIKIKA_API_URL` | Where to read `/v1` |
 
-**Refuse a request whose `seikika-surface-key` header differs from `SEIKIKA_SURFACE_KEY`.** Without this check, any program on the machine can call the surface. Read `/v1` with the request's own `authorization` header, which acts as the caller. The caller's ID is in `seikika-user`. If the caller used a limited token, `seikika-scope` has its scope, such as `read`: refuse to change your own data for it. To know whether the caller owns an entity, read `caller.seesOwnerFacet` in `GET /v1/entities/{id}`. For a team's own page, that needs [`can_view_details` on `type group`](/operators/access/#let-members-own-their-teams-page) in the policy. A member of a team counts as a member of its parent teams too, so check each team before you add up their data. The server removes `/x/<name>` from the path. The program does not get the portal's other environment variables, so pass each setting through `config`. For a password or token, write `${secret:NAME}` there and set `SEIKIKA_SECRET_NAME` for the server, or use a [secret manager](/operators/secrets/). A name without a value leaves its key out of `config`, and the log says so.
+**Refuse a request whose `seikika-surface-key` header differs from `SEIKIKA_SURFACE_KEY`.** Without this check, any program on the machine can call the surface.
+
+Use the incoming `authorization` header when you call `/v1` so you act as the caller. You’ll find their ID in `seikika-user`. Check `seikika-scope` for limits on the token. A token scoped to `read` must never change the surface’s own data.
+
+To know whether the caller owns an entity, read `caller.seesOwnerFacet` in `GET /v1/entities/{id}`. For a team's own page, that needs [`can_view_details` on `type group`](/operators/access/#let-members-own-their-teams-page) in the policy. A member of a team counts as a member of its parent teams too, so check each team before you add up their data.
+
+The server removes `/x/<name>` from the path. The program does not get the portal's other environment variables, so pass each setting through `config`. For a password or token, write `${secret:NAME}` there and set `SEIKIKA_SECRET_NAME` for the server, or use a [secret manager](/operators/secrets/). A name without a value leaves its key out of `config`, and the log says so.
 
 In Rust, the [`seikika-surface` crate](https://github.com/seikika/seikika/tree/main/crates/seikika-surface) does this and reads `/v1` as the caller. The [surfaces design](https://github.com/seikika/seikika/blob/main/docs/design/surfaces.md) describes the protocol and the request headers.
 

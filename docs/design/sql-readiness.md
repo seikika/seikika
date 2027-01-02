@@ -62,6 +62,25 @@ Expect two passes and exit 0. Exercise the gate without `--live` by replacing
 `sql:absent`. Only the healthy fixture should pass. The last three should
 exit 1. An execution error exits 2. Stop on either nonzero status.
 
+For a source build with `--checks`, compare each rule directly against
+the [shadow definition](../../.seikika/sql/shadow.yaml). Keep the native
+job as the decision maker. Review the plan first, then record all six
+outcomes. Missing grant flags identify the command-line inputs still
+needed. They do not validate credentials or upstream visibility.
+
+```sh
+seikika sql --portal .seikika/sql --live --budget 0 \
+  --checks .seikika/sql/shadow.yaml --explain
+seikika sql --portal .seikika/sql --live --budget 0 \
+  --checks .seikika/sql/shadow.yaml --metrics
+```
+
+Expect one subject, six passes and no direct HTTP reads. The fixture run
+without `--live` has 18 decisions including failures and exits 1. Check
+the metric's `decisions` object for pass, fail, unknown and missing counts.
+Missing is a subset of unknown. Check `incomplete` for empty scope or
+incomplete evidence. An execution error can occur before any decisions.
+
 Review federation and capacity separately. Start from a fresh brief.
 
 ```sh
@@ -73,6 +92,65 @@ it at the specified path and rerun `seikika assess check .seikika/sql`.
 Read both verdicts. A fresh assessment can still say `unsure`. Hold promotion
 on any missing, stale, failing or uncertain criterion. Recheck on changes to
 the build, limits, credentials or inputs, even when the digest is unchanged.
+
+## Enforce the Linux size and compatibility budgets
+
+Run `mise run check:release-build` with the embedded UI built. It compiles
+each CLI with Cargo's locked `dist` profile, executes the selected engines
+and tests the gate with boundary cases. The GNU Linux x86-64 budgets
+use decimal bytes.
+
+| Artifact | Maximum bytes |
+| --- | ---: |
+| Query-only executable | 30,000,000 |
+| Standard executable | 52,000,000 |
+| Complete executable with both engines | 100,000,000 |
+| Standard tar.xz including documentation and license | 15,000,000 |
+
+The [standard binary profile](../research-log/2027-01-01-standard-size.md)
+breaks down the linked bytes and compares full LTO with ThinLTO. Allow
+extra link time for distribution builds. Test the exact archive you plan
+to ship because a small download can still contain an oversized executable.
+
+The release-build job runs for relevant pull requests, merge groups and
+main. Its pinned 0.22.0 executable supplies the command and MCP contracts,
+fixture results and original capture for comparison. A changed answer,
+missing argument or missing tool blocks the check. The timing check also
+blocks a slowdown over both 20% and 2 ms in at least 36 of 48 paired
+launches on any measured command. This catches sustained losses while
+tolerating isolated pauses. Inspect smaller changes and throughput on
+an idle release host before attributing a slowdown to a change. Follow
+the [paired procedure](../../experiments/sql-adoption/README.md#decide-what-to-install)
+to repeat it. To use the same comparison locally, export
+`SEIKIKA_BASELINE_022` as the path to the verified official executable.
+The Node harness independently checks its SHA-256.
+
+The release workflow checks the actual GNU Linux archive before attestation,
+including an archive restored from a preparation job. Test a downloaded
+artifact with `bash scripts/check-cli-size.sh archive FILE.tar.xz`. Other
+architectures need their own measurements. For a private symbol build,
+use the same revision, locked toolchain and features, set
+`CARGO_PROFILE_DIST_STRIP=none` and run the dist-profile build. Save
+`objcopy --only-keep-debug target/dist/seikika seikika.debug` output with
+the matching binary and build ID in restricted storage. Verify build IDs
+before using symbols for a crash. Do not put symbol files in the download.
+
+Exercise both planners and check cross-engine replay before promotion.
+
+```sh
+cargo test --locked -p seikika-cli --no-default-features --test sql_core
+cargo test --locked -p seikika-cli --features datafusion-engine --test sql_core --test sql
+SEIKIKA_SQL_ENGINE=datafusion cargo test --locked -p seikika-cli \
+  --features datafusion-engine --bin seikika --test sql
+```
+
+The compact engine uses bundled SQLite through rusqlite 0.43.0 for
+authorizers, scalar functions and deadline checks. SQLite is in the
+public domain. The rusqlite and libsqlite3-sys MIT grants permit
+redistribution with their notices. The two fallible iterator dependencies
+also offer MIT terms. The shared parser is the already locked Apache-2.0
+sqlparser 0.63 used by DataFusion. Keep its upstream license and notices
+when distributing. See the [CLI notices](../../crates/seikika-cli/README.md#sqlite-notices).
 
 ## Test the boundaries
 
@@ -160,6 +238,8 @@ child fields. Both can produce false passes in that build.
 
 ## Sources
 
+- [Compact distributions compared with published 0.22](../research-log/2027-01-01-sql-size.md)
+- [Published 0.22 staging results and adoption controls](../research-log/2026-12-31-sql-adoption.md)
 - [Release and staging evidence](../research-log/2026-12-31-sql-staging.md)
 - [Test record and scope](../research-log/2026-12-31-sql-rollout.md)
 - [Scorecards and rollout rubric](../../.seikika/sql/standards.yaml)

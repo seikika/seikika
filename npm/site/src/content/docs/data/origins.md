@@ -5,11 +5,9 @@ availability:
   requires: [distributed-inputs]
 ---
 
-`--dataset DIR` reads an export containing `dataset.json`. Add
-`--dataset-origin FILE` and `DIR` becomes a private
-[dataset retrieval cache](#cache-behavior). The origin file tells the
-reader where to fetch missing [dataset v1 files](/data/formats/).
-An existing `dataset.json` in the cache stops the read.
+With `--dataset DIR`, the reader expects an export that already contains `dataset.json`. Add `--dataset-origin FILE` and the same directory serves a different purpose. It's now a private [retrieval cache](#cache-behavior). An existing `dataset.json` there stops the read.
+
+The origin file tells the reader where to fetch missing [dataset v1 files](/data/formats/).
 
 The origin settings and cache layout are specific to the CLI. Check
 `seikika report --help` for `--dataset-origin` in your build.

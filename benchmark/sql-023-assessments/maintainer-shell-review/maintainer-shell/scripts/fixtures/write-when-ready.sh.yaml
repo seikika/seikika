@@ -1,0 +1,81 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/fixtures/write-when-ready.sh
+rubric: maintainer-shell-review
+subjectHash: 415ed3154426
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:05Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      This helper returns a status to its caller. Only a known readiness
+      refusal justifies retrying a write. Other statuses preserve the original
+      failure.
+    quotes:
+    - &id001
+      path: scripts/fixtures/write-when-ready.sh
+      line: 2
+      text: >-
+        # Source with Bash and curl. WRITE_READY_SECONDS caps retries. A
+        terminal failure returns
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      Only a known readiness refusal justifies retrying a write. Other
+      statuses preserve the original failure.
+    quotes:
+    - path: scripts/fixtures/write-when-ready.sh
+      line: 2
+      text: >-
+        # Source with Bash and curl. WRITE_READY_SECONDS caps retries. A
+        terminal failure returns
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke write-when-ready.sh and which
+      setup it requires. Source with Bash and curl. WRITE_READY_SECONDS caps
+      retries. A terminal failure returns
+    quotes:
+    - path: scripts/fixtures/write-when-ready.sh
+      line: 2
+      text: >-
+        # Source with Bash and curl. WRITE_READY_SECONDS caps retries. A
+        terminal failure returns
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed write-when-ready.sh through write-when-ready.bats. The
+      passing case checks “a write refused while the snapshot is published is
+      sent again”. This covers the local boundary only.
+    quotes:
+    - path: tests/shell/write-when-ready.bats
+      line: 25
+      text: source "$repo/scripts/fixtures/write-when-ready.sh"
+    - path: tests/shell/write-when-ready.bats
+      line: 31
+      text: '@test "a write refused while the snapshot is published is sent again" {'
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 31 lines of write-when-ready.sh for disable directives.
+      None suppress a diagnostic. The maintained file list includes this path
+      in the warning-level check.
+    quotes:
+    - path: scripts/fixtures/write-when-ready.sh
+      line: 2
+      text: >-
+        # Source with Bash and curl. WRITE_READY_SECONDS caps retries. A
+        terminal failure returns
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  Only a known readiness refusal justifies retrying a write. Other
+  statuses preserve the original failure.

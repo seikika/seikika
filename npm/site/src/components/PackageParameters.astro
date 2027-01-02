@@ -5,7 +5,7 @@ const { profile, manifest } = standardPackage(slug);
 const params = Object.entries(manifest.parameters ?? {});
 const base = '/packages/' + slug + '/';
 ---
-<p>Set these keys under <code>include[].with</code> for <code>{slug}</code>. The table describes the package manifest at the source pin below. <a href={base}>Setup and verification</a> · <a href={base + 'example/'}>Worked example</a></p>
+<p>Check that your portal uses the revision shown below. {params.length ? <>Set these options under <code>include[].with</code> in the entry for <code>{slug}</code>.</> : <>The <code>{slug}</code> package takes no options.</>} <a href={base}>Setup and verification</a> · <a href={base + 'example/'}>Worked example</a></p>
 <dl>
   <dt>Package version</dt><dd>{manifest.version} · maintained by Seikika</dd>
   <dt>Source pin</dt><dd><a href={packageSource(slug)}><code>{packageRevision}</code></a> · <a href="/packages/#pin-and-install">Pin and lock an include</a></dd>
@@ -18,8 +18,8 @@ const base = '/packages/' + slug + '/';
     {params.map(([key, param]) => <tr><th scope="row"><code>{key}</code></th><td>{param.type}</td>
       <td>{!Object.hasOwn(param,'default') ? <strong>Required</strong> : <code>{JSON.stringify(param.default)}</code>}</td><td>{param.description}{param.tighten && <small>Overrides may only {param.tighten === "lower" ? "lower" : "raise"} the default threshold.</small>}{param.deprecated && <small><strong>Deprecated:</strong> {param.deprecated}</small>}</td></tr>)}
   </tbody></table>
-</div> : <p>This package declares no include parameters. Configure its input connector in the adopting portal.</p>}
-<p>Use the <a href={packageSource(slug).replace('/tree/', '/blob/') + '/tests/seikika.yaml'}>fixture manifest</a> to see how a consumer includes this package. <a href={base}>Return to the package guide</a>.</p>
+</div> : <p>Configure the input connector in your portal.</p>}
+<p>Use the <a href={packageSource(slug).replace('/tree/', '/blob/') + '/tests/seikika.yaml'}>fixture manifest</a> as a working example of the include. <a href={base}>Return to the package guide</a>.</p>
 <style>
   dl { padding: .9rem 1rem; border-inline-start: 3px solid var(--sl-color-text-accent); }
   dt { font-weight: 650; } dd { margin: 0 0 .6rem; } dd:last-child { margin: 0; }

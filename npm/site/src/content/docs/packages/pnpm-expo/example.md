@@ -6,11 +6,11 @@ sidebar:
   order: 3
 ---
 
-A mobile maintainer is deciding which build configuration to keep in a monorepo. The operator has selected the Expo app locations in the workspace connector.
+You’ve found more than one build configuration in the monorepo. Before you remove one, check which Expo apps the workspace connector includes.
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/pnpm-expo/tests

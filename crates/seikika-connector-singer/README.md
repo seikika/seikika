@@ -2,11 +2,11 @@
 
 [Read records from a Singer tap](https://seikika.com/connectors/singer/).
 
-A tool in the box: the standard slot for Singer output, as SARIF is for findings. It runs an
+Keep using your existing [Singer](https://github.com/singer-io/getting-started) tap. The connector runs it as a subprocess and translates its output into Seikika messages. The tap handles extraction. The adapter checks the record stream before Seikika accepts a complete snapshot. See [connector adapters](../../docs/design/connector-adapters.md) A tool in the box: the standard slot for Singer output, as SARIF is for findings. It runs an
 unmodified [Singer](https://github.com/singer-io/getting-started) tap as a subprocess and
 translates what the tap prints into Seikika connector messages. Extraction stays the tap's; the
 adapter keeps Seikika's guarantees whatever the tap prints. The design is
-[connector-adapters.md](../../docs/design/connector-adapters.md) §3.
+[connector-adapters.md](../../docs/design/connector-adapters.md) §3.3.
 
 It only reads. It never declares `actions` or an `external_ids` refresh, so an action whose
 verification needs a lookup by id needs a first-party connector (§3.6).

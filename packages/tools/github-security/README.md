@@ -1,6 +1,7 @@
 # GitHub security on a component’s page
 
-Shows a repository’s open Dependabot and code scanning alerts to the component’s owners. It holds settings and no code or standards. Portal operators can use it without writing a connector.
+Use this panel to see a repository’s open Dependabot and code scanning alerts to the component’s owners. The package contains only settings. You can add the panel without writing a connector.
+
 [Set up tool panels](https://seikika.com/next/operators/tool-panels/)
 
 1. Store `github-security-token`, a token that can read Dependabot alerts and code scanning alerts, in your [secret store](https://seikika.com/operators/secrets/).
@@ -25,3 +26,16 @@ metadata:
 The manifest describes [every setting](seikika-package.yaml). [`tests/`](tests/seikika.yaml) is the smallest
 portal that can include the package: check it with `seikika test packages/tools/github-security/tests`.
 [`examples/tool-panels`](../../../examples/tool-panels/README.md) runs it against a stand-in of the tool.
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `select` and open repository security alerts.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika validate packages/tools/github-security/tests` to check the include.
+Run `scripts/tool-panels-acceptance.sh` for behavior. The include alone has no assertions.
+This check covers GitHub OpenAPI security alert fixtures. Verify other provider versions separately.
+Limited token scopes can hide alerts. Confirm both feeds and permissions before reporting zero.
+A failed request leaves the panel state unknown. Check credentials and the entity selector before treating an empty result as healthy.

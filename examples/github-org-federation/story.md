@@ -8,7 +8,9 @@ evidence:
   url: https://seikika.com/demo/organization/
 ---
 
-An organization administrator can inventory workflows before individual repositories have a Seikika portal. The workspace connector lists repositories, resolves their default branch commits and reads workflow blobs through GitHub's Git Database API. The operator runs zizmor offline against the retrieved files. Each workflow carries its source repository, commit, findings and audit status.
+Which GitHub Actions workflows need a security fix? You can find out before any repository sets up its own portal.
+
+The Federation connector lists the repositories, finds each default branch’s commit and reads workflow files through GitHub’s Git Database API. The operator runs zizmor offline on those files. Each result names the repository, commit and workflow, along with the audit status and any findings.
 
 ## Trace a finding
 

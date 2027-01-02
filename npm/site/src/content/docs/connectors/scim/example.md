@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-Bob is rotating off the checkout team. Before changing access, the portal operator needs to know which system supplies Bob’s membership, and the team lead needs a way to check the result after provisioning.
+Bob is leaving the checkout team. Where should you remove his membership? Once the identity provider sends its update, the team lead can check that the change reached the portal.
 
 ## What the operator connects
 
@@ -14,7 +14,7 @@ The operator declares the remote `idp` connector and maps SCIM `group` records t
 
 ## Read the result
 
-From a Seikika source checkout, run the CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Install Seikika](/start/install/)
+[Install Seikika](/start/install/) and run this command from the root of the Seikika source checkout. It builds an HTML report from local samples, so you can follow along without a provider account.
 
 ```sh
 seikika report examples/reference-portal --fixtures -o html --out scim-report.html

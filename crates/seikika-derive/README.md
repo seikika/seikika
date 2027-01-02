@@ -5,9 +5,6 @@
 Turns a consistent snapshot of raw inputs into catalog entities, relations, and scores. It
 also compares derived states for plans and checks manifest fixtures.
 
-This Rust crate is part of the Seikika framework. Use it when maintaining Seikika's
-internals.
-
 ## Where to start
 
 Start with the catalog guide to follow a record through the pipeline. The reference portal

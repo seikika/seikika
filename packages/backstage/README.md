@@ -2,9 +2,7 @@
 
 [Map a Backstage entity to a Seikika kind](https://seikika.com/packages/backstage/).
 
-This operator SDLC package is a tool: it maps Backstage's software catalog into Seikika's kinds,
-so one portal can hold the catalogs of several Backstage deployments, such as those of companies
-an organization acquired, and apply one set of standards to all of them. It reads only what
+After an acquisition, each company can keep its Backstage deployment. The package maps their catalogs into Seikika kinds so you can apply one set of standards across the group. It reads only what
 [`seikika-connector-backstage`](../../crates/seikika-connector-backstage/README.md) reads
 through Backstage's Catalog REST API, and loads no Backstage code.
 [Design](../../docs/design/backstage-compatibility.md)
@@ -89,3 +87,14 @@ and three hand-written components with Kubernetes annotations;
 run `seikika test packages/backstage/tests`.
 The [three-company example](../../examples/backstage-federation/README.md) and
 `scripts/backstage-acceptance.sh` read them live through the connector.
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `aliases` and merged catalog identifiers.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/backstage/tests` and inspect the 18 fixture checks.
+This check covers Backstage Catalog REST API, fixture server 4.0.6. Verify other provider versions separately.
+A stale deployment can hide a newer catalog change. Check the snapshot time for each deployment.

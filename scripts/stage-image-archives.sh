@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Use Bash, tar and a checksum utility. An omitted image directory exits 2 unless listing
+# archives. Success exits 0. Other failures exit nonzero.
 # Stage the checksummed cargo-dist archives for the Seikika image.
 #   stage-image-archives.sh ARCHIVE_DIR IMAGE_DIR [RELEASE_TAG]
 #   stage-image-archives.sh --list "" [RELEASE_TAG]    only name the image's programs

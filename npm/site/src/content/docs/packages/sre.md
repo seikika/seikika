@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Use the site reliability engineering (SRE) package to review production readiness for one critical journey, such as checkout. It scores evidence for the service objective, paging, recovery, and incident response. A served portal can also show a read-only health observation.
+Start with a journey your customers depend on, such as checkout. If it stops working, who gets paged and how will they restore service? The site reliability engineering (SRE) package scores the evidence for your service objective, paging, recovery and incident response. A served portal can also show a read-only health observation.
 
 ## Connect a readiness command
 

@@ -6,11 +6,13 @@ sidebar:
   order: 3
 ---
 
-Acme’s identity team plans a breaking change to the `identity` API. Acme acquired Initech, whose Backstage catalogued Acme’s identity API as a stub of its own, `acme-identity`. Which components, in any company, consume the API? The operator includes the package over three deployments, Acme first, and lists Initech’s stub in `aliases` as `api:initech/acme-identity: api:acme/identity`.
+Acme plans a breaking change to its `identity` API. A search for `identity` alone could miss consumers at Initech, which registered the same API as `acme-identity`. How do you find everyone who needs advance notice?
+
+The operator includes three Backstage deployments, lists Acme first and adds `api:initech/acme-identity: api:acme/identity` to `aliases`.
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). The first command checks the fixture assertions. The second builds a report from the same records, which the Backstage connector read from three catalogs served with responses captured from `@backstage/plugin-catalog-backend` 4.0.6.
+[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records, which the Backstage connector read from three catalogs served with responses captured from `@backstage/plugin-catalog-backend` 4.0.6.
 
 ```sh
 seikika test packages/backstage/tests

@@ -5,7 +5,9 @@ availability:
   requires: [connector:kubernetes]
 ---
 
-A component’s page can list what the component runs in your clusters: each workload with its state, replicas and pods, and what is wrong with it. Someone who opens a workload also gets its events, its CPU and memory use and, if you allow it, its logs. If your catalog files have the annotations of Backstage’s Kubernetes plugin, you do not need to change them.
+A developer sees fewer replicas than expected. From the component page they can inspect the workload, its pods and recent events. They can also check CPU and memory use and, if you permit it, read the logs.
+
+The portal understands the annotations used by Backstage’s Kubernetes plugin. Keep those annotations if your catalog already has them.
 
 ![The Workloads section of a component page: one of three workloads needs attention, a deployment whose container keeps exiting with code 3](/operators/kubernetes-workloads.png)
 

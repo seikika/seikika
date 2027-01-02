@@ -5,9 +5,9 @@ availability:
   requires: [distributed-inputs]
 ---
 
-Derivation turns a complete snapshot into entities, relationships,
-scores and desired permissions. An incremental calculation reuses
-earlier results when the inputs to a group of expressions still match.
+After a refresh, the portal turns a complete snapshot into entities, relationships, scores and the permissions that should apply. This is **derivation**.
+
+If a group of expressions still has the same inputs, an incremental calculation can reuse its last results. The distinction matters when a small change triggers a costly refresh.
 
 Only the [server snapshot loop](https://github.com/seikika/seikika/blob/main/crates/seikika-api/src/state.rs)
 reads `SEIKIKA_DERIVATION`. Restart to change modes.

@@ -14,14 +14,29 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
-      - run: scripts/ci-tools.sh "$RUNNER_TEMP/tools" osv-scanner
-      - name: >-
-          Check the shipped Cargo lockfile and maintained npm lockfiles against
-          live OSV
+      - run: scripts/ci-tools.sh "$RUNNER_TEMP/tools" osv-scanner rustsec-osv
+      - name: Identify the exact inputs to both scans
+        id: inputs
         shell: bash
         run: |
           git ls-files -z -- ':(glob)**/pnpm-lock.yaml' ':(glob)**/package-lock.json' \
             ':(exclude)experiments/**' > "$RUNNER_TEMP/npm-lockfiles"
+          npm_lockfiles=()
+          mapfile -d '' -t npm_lockfiles < "$RUNNER_TEMP/npm-lockfiles"
+          test "${#npm_lockfiles[@]}" -gt 0
+          receipt="$RUNNER_TEMP/advisory-inputs"
+          sha256sum -- Cargo.lock "${npm_lockfiles[@]}" osv-scanner.toml scripts/ci-tools.sh > "$receipt"
+      - name: Scan Cargo against pinned RustSec
+        id: pinned
+        shell: bash
+        run: |
+          export OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/osv-scanner" scan source --offline --no-resolve --format gh-annotations --lockfile Cargo.lock
+      - name: Scan Cargo and maintained npm locks against live OSV
+        id: live
+        if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
+        shell: bash
+        run: |
           npm_lockfiles=()
           mapfile -d '' -t npm_lockfiles < "$RUNNER_TEMP/npm-lockfiles"
           test "${#npm_lockfiles[@]}" -gt 0
@@ -30,6 +45,30 @@ jobs:
             lockfiles+=(--lockfile "$path")
           done
           "$RUNNER_TEMP/tools/osv-scanner" scan source --no-resolve --format gh-annotations "${lockfiles[@]}"
+      - name: Verify scan inputs and record both outcomes
+        if: ${{ !cancelled() && steps.inputs.outcome == 'success' }}
+        env:
+          PINNED: ${{ steps.pinned.outcome }}
+          LIVE: ${{ steps.live.outcome }}
+        shell: bash
+        run: |
+          receipt="$RUNNER_TEMP/advisory-inputs"
+          sha256sum --check --strict "$receipt"
+          tools="$RUNNER_TEMP/tools"
+          {
+            echo "### Dependency comparison for $GITHUB_SHA"
+            date -u '+Scanned at %FT%TZ'
+            echo '~~~'
+            "$tools/osv-scanner" --version
+            cat "$receipt"
+            sha256sum "$tools/osv-scalibr/crates.io/all.zip"
+            echo '~~~'
+            echo "Pinned RustSec (Cargo) $PINNED. Live OSV (Cargo and npm) $LIVE."
+            if [[ "$PINNED" != success || "$LIVE" != success ]]; then
+              echo "Hold release. The release owner must record each finding and rerun both scans after remediation."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          [[ "$PINNED" == success && "$LIVE" == success ]]
 
   action-advisories:
     runs-on: ubuntu-latest

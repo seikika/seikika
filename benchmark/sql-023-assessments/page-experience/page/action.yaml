@@ -1,0 +1,101 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:action
+rubric: page-experience
+subjectHash: 76c1ab1a290d
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: unsure
+    reason: >-
+      At both widths I saw the request availability message. Opening
+      install-approved-app in the updated client offered its definition, but
+      no target or preview was available.
+    quotes:
+    - path: npm/report-ui/src/ReportActions.vue
+      line: 329
+      text: >-
+        <p v-else-if="id && !action && data.kinds?.Action?.reserved &&
+        data.catalog.Action?.includes(id)" class="sub">
+    - path: npm/report-ui/src/ReportActions.vue
+      line: 330
+      text: >-
+        This action is unavailable for requests here. <a :href="hrefTo('entity/'
+        + encodeURIComponent(id))">Read the action definition</a>
+    suggestion: >-
+      Check a permitted target in a portal offering this operation and compare
+      its identity with the preview before confirming anything.
+    since: 2027-01-01
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I compared the source warning at startup and the later unavailable
+      message with the list of two definitions. Neither operation could be
+      requested here.
+    quotes:
+      - path: npm/report-ui/src/ReportActions.vue
+        line: 330
+        text: >-
+          This action is unavailable for requests here. <a :href="hrefTo('entity/'
+          + encodeURIComponent(id))">Read the action definition</a>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I used Run history and then opened Read the action definition. It led to
+      install-approved-app and described adding a repository to an approved
+      GitHub App.
+    quotes:
+    - path: npm/report-ui/src/ReportActions.vue
+      line: 322
+      text: >-
+        <a v-if="request" :href="actionRunHref(undefined, entity,
+        historyTarget)">Run history</a>
+    - path: npm/report-ui/src/ReportActions.vue
+      line: 330
+      text: >-
+        This action is unavailable for requests here. <a :href="hrefTo('entity/'
+        + encodeURIComponent(id))">Read the action definition</a>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read the revised message and link. “Unavailable for requests here”
+      explains the limitation and “Read the action definition” says what is
+      still possible.
+    quotes:
+      - path: npm/report-ui/src/ReportActions.vue
+        line: 320
+        text: '<h2>{{ onOwnPage && action ? title(action) : workspace() ? "Create and request" :
+          "Actions" }}</h2>'
+      - path: npm/report-ui/src/ReportActions.vue
+        line: 330
+        text: >-
+          This action is unavailable for requests here. <a :href="hrefTo('entity/'
+          + encodeURIComponent(id))">Read the action definition</a>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed Run history by keyboard and pointer while the report was
+      loading. Back put the focus on Run history on the action page.
+    quotes:
+    - path: npm/report-ui/src/ReportActions.vue
+      line: 322
+      text: >-
+        <a v-if="request" :href="actionRunHref(undefined, entity,
+        historyTarget)">Run history</a>
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
+summary: >-
+  The selected operation links to its definition. No target in this portal
+  offers a preview.

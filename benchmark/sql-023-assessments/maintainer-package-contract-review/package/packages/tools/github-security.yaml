@@ -1,0 +1,93 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/tools/github-security
+rubric: maintainer-package-contract-review
+subjectHash: c97d52d1d08a
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:23Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      select selects open repository security alerts. A repository identity
+      selects alerts independently of API flags.
+    quotes:
+    - &id001
+      path: packages/tools/github-security/seikika-package.yaml
+      line: 24
+      text: 'type: string'
+    - path: packages/tools/github-security/seikika-package.yaml
+      line: 26
+      text: has(entity.annotations) && 'github.com/project-slug' in
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds select to open repository security alerts. Compare
+      that observable across implementations. Both CLIs loaded the minimal
+      include. There are no fixture assertions here. Use the panel acceptance
+      suite to check requests.
+    quotes:
+    - path: packages/tools/github-security/README.md
+      line: 12
+      text: >-
+        - package:
+        github:seikika/seikika/packages/tools/github-security@REVISION
+    - path: packages/tools/github-security/README.md
+      line: 33
+      text: >-
+        Before changing the pin, compare `select` and open repository security
+        alerts.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The panel starts on Component entities. Its owner facet controls access
+      within the visible catalog. Review this against the upstream account’s
+      permissions.
+    quotes:
+    - path: packages/tools/github-security/seikika-package.yaml
+      line: 43
+      text: 'type: string'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to GitHub
+      OpenAPI security alert fixtures. Compare defaults and results before
+      moving the pin. Both CLIs loaded the minimal include. There are no
+      fixture assertions here. Use the panel acceptance suite to check
+      requests.
+    quotes:
+    - path: packages/tools/github-security/README.md
+      line: 32
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/tools/github-security/README.md
+      line: 34
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/tools/github-security/README.md
+      line: 39
+      text: >-
+        This check covers GitHub OpenAPI security alert fixtures. Verify other
+        provider versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for open repository security
+      alerts. Limited token scopes can hide alerts. Confirm both feeds and
+      permissions before reporting zero.
+    quotes:
+    - path: packages/tools/github-security/README.md
+      line: 40
+      text: >-
+        Limited token scopes can hide alerts. Confirm both feeds and permissions
+        before reporting zero.
+summary: >-
+  Checked github-security against both CLIs. Both CLIs loaded the minimal
+  include. There are no fixture assertions here. Use the panel acceptance
+  suite to check requests.

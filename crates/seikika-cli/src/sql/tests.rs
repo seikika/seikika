@@ -56,7 +56,7 @@ fn evaluate(
     offline: bool,
 ) -> Result<Vec<Value>> {
     let sql = o.query.as_ref().unwrap();
-    let mut db = engine::Database::new(snapshot)?;
+    let mut db = backend::open(snapshot, o)?;
     let plan = db.plan(sql)?;
     if !offline {
         sources::collect(o, &plan, reads, snapshot)?;
@@ -396,7 +396,9 @@ fn a_redacted_child_cannot_make_a_standard_pass() {
 }
 
 #[test]
+#[cfg(feature = "datafusion-engine")]
 fn checkout_column_spans_batches_and_binds_only_once() {
+    use super::backend::Backend;
     let mut snapshot = Snapshot::default();
     let mut db = engine::Database::new(&snapshot).unwrap();
     let query = "SELECT count(*) AS n, max(path) AS last FROM workspace.files";
@@ -410,6 +412,28 @@ fn checkout_column_spans_batches_and_binds_only_once() {
         db.evaluate(query, &plan, &mut snapshot, &reads).unwrap(),
         vec![json!({"n":8193, "last":"z\nfile"})]
     );
+}
+
+#[test]
+fn sqlite_checkout_binds_full_groups_and_tail_once() {
+    use super::backend::Backend;
+    let query = "SELECT count(*) AS n, max(path) AS last FROM workspace.files";
+    let reads = live::Reads::new(&options(&[query]), true).unwrap();
+    for n in [0, 1, 127, 128, 129, 256, 257] {
+        let mut db = sqlite::Database::new().unwrap();
+        let mut snapshot = Snapshot::default();
+        let files = (0..n).map(|i| format!("path-{i:03}'\n?\0")).collect();
+        snapshot.checkout = Some(files);
+        snapshot.tables.insert("workspace.files".into(), vec![]);
+        let last = (n > 0).then(|| format!("path-{:03}'\n?", n - 1));
+        for _ in 0..2 {
+            let plan = db.plan(query).unwrap();
+            assert_eq!(
+                db.evaluate(query, &plan, &mut snapshot, &reads).unwrap(),
+                vec![json!({"n":n, "last":last})]
+            );
+        }
+    }
 }
 
 #[test]

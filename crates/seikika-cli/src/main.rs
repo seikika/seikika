@@ -1,4 +1,4 @@
-//! The `seikika` binary (docs/v1-spec.md §7.7).
+// The `seikika` binary (docs/v1-spec.md §7.7).
 
 mod action_tests;
 mod assess;
@@ -70,7 +70,7 @@ struct SqlCli {
 
 #[derive(Subcommand)]
 enum SqlCommand {
-    /// Join catalog data and live resources with a read-only DataFusion query.
+    /// Join catalog data and live resources with a read-only SQL query.
     Sql(Box<sql::Options>),
 }
 
@@ -396,7 +396,7 @@ enum Command {
     /// Fetch the portal's packages (`github:` from git, `oci://` from a registry with your Docker
     /// credentials, or `github:` from SEIKIKA_PACKAGE_MIRROR) and its released executable
     /// connectors for this platform, verify them against seikika.lock (pinning them the first
-    /// time), and unpack them into the cache. It also fetches the first-party connectors this
+    /// time, and renewing a package pin in the old format), and unpack them into the cache. It also fetches the first-party connectors this
     /// machine lacks from the release of this CLI, and the OpenFGA server when the portal has
     /// permissions.
     Install {
@@ -1350,7 +1350,7 @@ fn validate(path: &std::path::Path, format: Format, tree: bool) -> ExitCode {
     if tree {
         return report::tree::validate(path, format);
     }
-    let report = match seikika_model::validate_portal(path) {
+    let report = match portal::with_schema(|| seikika_model::validate_portal(path)) {
         Ok(r) => r,
         Err(e) => {
             match format {

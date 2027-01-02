@@ -5,7 +5,9 @@ sidebar:
   order: 6
 ---
 
-Authentication identifies the caller. Authorization controls what that caller can see and do. Configure both before you expose a portal to a team.
+Someone signs in to your portal. Can they see a private repository? Can they approve a deployment?
+
+**Authentication** identifies the caller. **Authorization** determines what that caller can see and do. Configure both before sharing a portal.
 
 :::caution
 Development mode accepts the caller's claimed identity. Keep it on a loopback address and leave `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK` unset on shared deployments. Shared authentication modes require an authorization model at startup. Set `SEIKIKA_ALLOW_UNRESTRICTED=1` only on a portal where every authenticated caller should have administrator access.
@@ -25,7 +27,15 @@ Set `SEIKIKA_AUTH_MODE` explicitly for a shared portal. The default is `dev` on 
 
 The `oidc` mode accepts bearer tokens, for the API and agents. Seikika also [signs people in from the browser](/operators/browser-sign-in/) with the same provider, or with GitHub in the `github` mode.
 
-The default subject claim is `email`. Exactly one catalog User must have that email. Uppercase and lowercase ASCII letters count as the same, unless the catalog holds emails that differ only in case; then the claim must match one of them exactly. Missing and duplicate matches receive HTTP 403. Choose a trusted issuer that verifies email ownership. When OIDC uses email as the subject, the portal checks `email_verified`. If present, it must be the boolean value `true`. The portal accepts tokens without this claim and logs a warning the first time it sees one. A custom login claim must contain the exact bare login of an existing catalog User. For example, the claim for `user:alice` must be `alice`. From release 0.21, a claim that never changes can match an entry in a User's `externalIds` instead. [Match people when they sign in](/operators/provisioning/#4-match-people-when-they-sign-in). Confirm the mapped portal identity with `GET /v1/me` before granting access. Keep the portal behind HTTPS and prevent clients from bypassing the access proxy. See the [authentication implementation](https://github.com/seikika/seikika/blob/main/crates/seikika-authz/src/authn.rs) for exact header names and token validation.
+An email must identify exactly one catalog User. By default, Seikika looks up the token’s `email` claim and ignores case for ASCII letters. If two addresses differ only in case, the claim must match one exactly. No match or more than one match returns HTTP 403.
+
+Use an issuer that verifies who owns the address. When OIDC uses email as the subject, the portal checks `email_verified`. If present, it must be the boolean value `true`. The portal accepts tokens without this claim and logs a warning the first time it sees one.
+
+A custom login claim must contain the exact bare login of an existing catalog User. For example, the claim for `user:alice` must be `alice`.
+
+From release 0.21, a claim that never changes can match an entry in a User's `externalIds` instead. [Match people when they sign in](/operators/provisioning/#4-match-people-when-they-sign-in).
+
+Confirm the mapped portal identity with `GET /v1/me` before granting access. Keep the portal behind HTTPS and prevent clients from bypassing the access proxy. See the [authentication implementation](https://github.com/seikika/seikika/blob/main/crates/seikika-authz/src/authn.rs) for exact header names and token validation.
 
 Apply authentication changes on every replica. Drain instances using the old issuer, audience, subject claim or static token configuration before relying on a revocation. These settings belong to the serving process and are separate from the catalog policy digest.
 
@@ -134,7 +144,11 @@ A `report:read` token can make `GET` requests to `/v1/views/report` and `/v1/vie
 
 A `read` token can make `GET` and `HEAD` requests to `/v1`, except connector commands, and ask for a refresh with `POST /v1/entities/{id}/refresh`. It can't ingest, run actions or use MCP. Those requests get HTTP 403 `insufficient-scope`. It can also call a [surface](/operators/surfaces/) with any method, which 0.19 refused. The surface then reads the catalog as that person and can't write to Seikika, but it can change data of its own unless it checks the token's scope.
 
-Responses to an expiring token carry a `seikika-token-expires` header. The parent shows that time as `tokenExpires` on the source and adds a `warning` once expiry is seven days away. Issue a new token before then. Store it in the environment variable that the source's `token` field refers to. A portal without Postgres takes the same limits in `SEIKIKA_PATS`, for example `division=<token>;scope=report:read;expires=2027-03-01T00:00:00Z`. Make each token yourself as `tbx_` and a random value, such as `echo "tbx_$(openssl rand -hex 24)"`. A token that does not start with `tbx_` gets HTTP 401. Separate several entries with commas.
+Responses to an expiring token carry a `seikika-token-expires` header. The parent shows that time as `tokenExpires` on the source and adds a `warning` once expiry is seven days away.
+
+Issue a new token before then. Store it in the environment variable that the source's `token` field refers to. A portal without Postgres takes the same limits in `SEIKIKA_PATS`, for example `division=<token>;scope=report:read;expires=2027-03-01T00:00:00Z`.
+
+Make each token yourself as `tbx_` and a random value, such as `echo "tbx_$(openssl rand -hex 24)"`. A token that does not start with `tbx_` gets HTTP 401. Separate several entries with commas.
 
 Keep [connector secrets](/operators/secrets/) separate from user credentials. For vulnerability reporting, follow the [security policy](https://github.com/seikika/seikika/security/policy).
 

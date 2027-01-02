@@ -6,7 +6,9 @@ sidebar:
   order: 1
 ---
 
-Use this standard before a team relies on [Open Code Review](https://github.com/alibaba/open-code-review) (OCR) as an AI reviewer. It shows the languages, test files and generated files OCR would skip or review against only its generic checklist. It also checks whether each rule in `.opencodereview/rule.json` matches files, keeps OCR's built-in language checklist and comes from the team's standards. To see how OCR would review each file, the package runs `ocr scan --preview` and `ocr delegate rule`. It does not call a model.
+Before you rely on an approval from [Open Code Review](https://github.com/alibaba/open-code-review) (OCR), find out which files it would skip and which would get only a generic review. Check the results by language and look for tests and generated files.
+
+For each rule in `.opencodereview/rule.json`, the package checks whether it matches files, preserves the built-in language checklist and comes from your team’s standards. It runs `ocr scan --preview` and `ocr delegate rule` without calling a model.
 
 ## Configure the package
 

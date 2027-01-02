@@ -1,0 +1,89 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/service-catalog
+rubric: maintainer-package-contract-review
+subjectHash: e43684060948
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:23Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      grafana selects the dashboards associated with services. The caller
+      supplies service integrations. Dashboard membership has a meaning
+      independent of the scanner.
+    quotes:
+    - &id002
+      path: packages/service-catalog/seikika-package.yaml
+      line: 16
+      text: 'grafana:'
+    - path: packages/service-catalog/seikika-package.yaml
+      line: 19
+      text: >-
+        description: Grafana connector configuration. Omit for a
+        declaration-only catalog.
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds grafana to the dashboards associated with services.
+      Compare that observable across implementations. The two CLIs each
+      evaluated 4 assertions with no failures.
+    quotes:
+    - &id001
+      path: packages/service-catalog/README.md
+      line: 19
+      text: >-
+        Before changing the pin, compare `grafana` and the dashboards associated
+        with services.
+    - *id001
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The local root and empty integration maps avoid guessing remote
+      accounts.
+    quotes:
+    - path: packages/service-catalog/seikika-package.yaml
+      line: 18
+      text: 'default: {}'
+    - *id002
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to service
+      definitions and integration mappings. Compare defaults and results
+      before moving the pin. The two CLIs each evaluated 4 assertions with no
+      failures.
+    quotes:
+    - path: packages/service-catalog/README.md
+      line: 18
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/service-catalog/README.md
+      line: 20
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/service-catalog/README.md
+      line: 24
+      text: >-
+        This check covers service definitions and integration mappings. Verify
+        other provider versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for the dashboards associated
+      with services. Without an integration mapping a service can lack a
+      dashboard link even when the dashboard exists.
+    quotes:
+    - path: packages/service-catalog/README.md
+      line: 25
+      text: >-
+        Without an integration mapping a service can lack a dashboard link even
+        when the dashboard exists.
+summary: >-
+  Checked service-catalog against both CLIs. The two CLIs each evaluated 4
+  assertions with no failures.

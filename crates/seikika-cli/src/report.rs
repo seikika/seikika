@@ -922,14 +922,31 @@ fn standard(o: &Options, m: &seikika_model::Manifest) -> String {
     s
 }
 
+// A portal-only extension build can leave the stock report templates behind.
+// When the API supplies no shared bytes, both templates must be full exports.
+// Only the lengths of the materialized files are needed at compile time.
+const _: () = assert!(
+    (!seikika_api::ui::REPORT_BODY.is_empty() && !seikika_api::ui::REPORT_CSS.is_empty())
+        || (include_bytes!("../report-dist/embedded.js").len()
+            == include_bytes!("../report-dist/seikika-report.js").len()
+            && include_bytes!("../report-dist/embedded.html").len()
+                == include_bytes!("../report-dist/report.html").len()),
+    "Incompatible portal and report builds. Run pnpm build at the workspace root."
+);
+
+// The standard build reuses the portal's script and scoped styles. An extension
+// build supplies the whole offline client because its imports must work on file://.
+fn report_client() -> String {
+    include_str!("../report-dist/embedded.js")
+        .replace("/*REPORT_BODY*/", seikika_api::ui::REPORT_BODY)
+}
+
 /// A self-contained page built from the same Astro integration used by GitHub Pages.
 fn html_page(data_json: &str) -> String {
     let embedded = data_json.replace('<', "\\u003c");
-    include_str!("../report-dist/report.html")
-        .replace(
-            "/*CLIENT*/",
-            include_str!("../report-dist/seikika-report.js"),
-        )
+    include_str!("../report-dist/embedded.html")
+        .replace("/*REPORT_CSS*/", seikika_api::ui::REPORT_CSS)
+        .replace("/*CLIENT*/", &report_client())
         .replace("/*DATA*/", &embedded)
 }
 
@@ -953,10 +970,7 @@ pub(crate) fn write_web_parts(dir: &std::path::Path, data_json: &str) -> Result<
         let path = dir.join(name);
         std::fs::write(&path, body).map_err(|e| format!("{}: {e}", path.display()))
     };
-    write(
-        "seikika-report.js",
-        include_str!("../report-dist/seikika-report.js"),
-    )?;
+    write("seikika-report.js", &report_client())?;
     write("report.json", data_json)?;
     write("index.html", &html_page(data_json))?;
     Ok(())
@@ -1154,7 +1168,8 @@ pub(crate) fn live_inputs_skipping(
     ),
     EvaluationError,
 > {
-    let src = seikika_model::load::load(path).map_err(|e| EvaluationError::at("manifest", e))?;
+    let src = crate::portal::with_schema(|| seikika_model::load::load(path))
+        .map_err(|e| EvaluationError::at("manifest", e))?;
     let manifest =
         crate::portal::manifest_from(&src).map_err(|e| EvaluationError::at("manifest", e))?;
     let skip = skip(&manifest);
@@ -2134,6 +2149,13 @@ kinds:
         let page = html_page(data);
         assert!(page.contains("id=\"seikika-report-root\""));
         assert!(page.contains(data));
+        let expected = include_str!("../report-dist/report.html")
+            .replace(
+                "/*CLIENT*/",
+                include_str!("../report-dist/seikika-report.js"),
+            )
+            .replace("/*DATA*/", data);
+        assert!(page == expected, "CLI export differs from the Astro report");
         assert!(!page.contains("/*CLIENT*/"));
         assert!(!page.contains("/*DATA*/"));
         assert!(!page.contains("src=\"/_astro/"));

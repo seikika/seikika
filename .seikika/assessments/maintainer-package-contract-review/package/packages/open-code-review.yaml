@@ -1,0 +1,89 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/open-code-review
+rubric: maintainer-package-contract-review
+subjectHash: c78bee7410cb
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:22Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      minCode selects which languages need review rules. A code threshold
+      selects the assessed population without naming the scanner internals.
+    quotes:
+    - path: packages/open-code-review/seikika-package.yaml
+      line: 25
+      text: 'minCode:'
+    - path: packages/open-code-review/seikika-package.yaml
+      line: 29
+      text: Languages with fewer lines of code than this are not scored, so a stray
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds minCode to which languages need review rules. Compare
+      that observable across implementations. The two CLIs each evaluated 20
+      assertions with no failures.
+    quotes:
+    - path: packages/open-code-review/README.md
+      line: 91
+      text: '- package: github:seikika/seikika/packages/open-code-review@<ref>'
+    - path: packages/open-code-review/README.md
+      line: 179
+      text: >-
+        Before changing the pin, compare `minCode` and which languages need
+        review rules.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: fail
+    reason: >-
+      A single line is enough to enter scope. The default skip list excludes
+      no languages. The manifest permits a consumer to weaken this policy
+      without a tightening guard.
+    quotes:
+    - path: packages/open-code-review/seikika-package.yaml
+      line: 27
+      text: 'default: 1'
+    suggestion: >-
+      Protect the minimum population threshold against weaker downstream
+      overrides and test the boundary.
+    since: 2027-01-01
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to Open Code
+      Review rule mappings. Compare defaults and results before moving the
+      pin. The two CLIs each evaluated 20 assertions with no failures.
+    quotes:
+    - path: packages/open-code-review/README.md
+      line: 178
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/open-code-review/README.md
+      line: 180
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/open-code-review/README.md
+      line: 184
+      text: >-
+        This check covers Open Code Review rule mappings. Verify other provider
+        versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for which languages need
+      review rules. A matched glob cannot prove a review actually ran. Inspect
+      the workflow and the review result.
+    quotes:
+    - path: packages/open-code-review/README.md
+      line: 185
+      text: >-
+        A matched glob cannot prove a review actually ran. Inspect the workflow
+        and the review result.
+summary: >-
+  Checked open-code-review against both CLIs. The two CLIs each evaluated
+  20 assertions with no failures.

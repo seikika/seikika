@@ -1,0 +1,67 @@
+{
+  "candidate": "0.23 standard, SQLite",
+  "cli_sha256": "38dd1c81049f155ac1ad02daabb0cb31498c41bd4ca38d9ca628e1990108d323",
+  "image": "sha256:24ad8f8ae866a537746816fd2b878d502765ff1db58b20b71ae38a9067d6e9de",
+  "workers": {
+    "full": "5c16f84e-03b4-4aaf-acc6-c6265feafebb",
+    "reader": "5041469f-72cc-4190-99ac-bcea42db33e3"
+  },
+  "first": {
+    "reader": {
+      "first_ms": 5545,
+      "peak_bytes": 187006976,
+      "limit_bytes": 1073741824
+    },
+    "full": {
+      "first_ms": 1556,
+      "peak_bytes": 187265024,
+      "limit_bytes": 1073741824
+    }
+  },
+  "warm": {
+    "callers": 2,
+    "requests": 100,
+    "p50_ms": 275,
+    "p95_ms": 905,
+    "max_ms": 1205,
+    "peak_bytes": 204861440,
+    "failures": 0,
+    "elapsed_ms": 0.743539
+  },
+  "federation": {
+    "identity": "distinct bearer grants by alias",
+    "full_subjects": 5,
+    "reader_subjects": 2,
+    "requests": 4,
+    "offline_replay_requests": 0,
+    "denied_reader_status": 401,
+    "retired_grant_status": [
+      401,
+      401
+    ]
+  },
+  "date": "2027-01-01",
+  "repeat": {
+    "callers": 2,
+    "requests": 100,
+    "p50_ms": 807,
+    "p95_ms": 1011,
+    "max_ms": 1192,
+    "peak_bytes": 204861440,
+    "failures": 0,
+    "elapsed_ms": 0.593914
+  },
+  "method": "Cloudflare staging test.mjs via the environment HTTP proxy. First is the first successful check per alias. The two complete runs reused the same credentials and image.",
+  "initial_reader_failure": {
+    "path": "/v1/checks?sql=select",
+    "expected": 404,
+    "actual": 401,
+    "subsequent_runs": [
+      404,
+      404
+    ]
+  },
+  "source_tree": "4702c7eec34a6111cda1749eb89a1f6cef59bcb2",
+  "cli_bytes": 45991056,
+  "archive_bytes": 14027792
+}

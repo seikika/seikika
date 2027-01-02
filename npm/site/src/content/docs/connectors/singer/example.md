@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-A team keeps its services in a CSV file: a name, an owner, a tier, an on-call rotation and a runbook link. Before the platform team moves the list into the catalog, a platform engineer wants to know which services nobody could page tonight. Can they read the file as it is, without writing a connector?
+Your service directory is a CSV file. Each row has room for an owner, a tier, an on-call rotation and a runbook link. Which services would leave you with nobody to page? Try answering that question with the file you already have.
 
 ## What the operator connects
 

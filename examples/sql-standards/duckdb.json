@@ -1,0 +1,15 @@
+{
+  "command": [
+    "duckdb",
+    "-json",
+    ":memory:",
+    "SELECT 'fixture' AS id, 1 AS healthy"
+  ],
+  "env": [
+    "HOME"
+  ],
+  "columns": {
+    "id": "text",
+    "healthy": "integer"
+  }
+}

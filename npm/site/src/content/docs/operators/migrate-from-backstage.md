@@ -7,7 +7,9 @@ sidebar:
   order: 14
 ---
 
-This guide is for a platform engineer who runs one Backstage deployment and wants Seikika to serve its catalog. You run both products side by side, compare them, and move readers when the comparison is clean. Backstage stays the source of the catalog until the last section, so you can stop at any step.
+Keep Backstage serving your catalog while you try Seikika alongside it. Compare what a reader can find, what they can see and which tasks they can complete. You can stop at any step before the final switch because Backstage remains the source of the catalog.
+
+This guide walks a platform engineer through moving one Backstage deployment.
 
 To see the whole move as a sequence first, open [How Seikika works and how you switch](/operators/how-it-works/).
 
@@ -341,7 +343,11 @@ authz:
     - {kind: Resource, emit: *owned}
 ```
 
-Set `SEIKIKA_OPENFGA_BIN` to the path of the OpenFGA program and restart the server. Its log line includes `authorization: OpenFGA`. Then read one resource as two people, using their email addresses. The owner and an administrator get `200`. Anyone else gets `404`. The resource's name can still show to them, on a component that lists it under `dependsOn`. Someone with an email that has no User entity gets `403`. A person who is not an administrator also sees `{"redacted":true}` in place of people's emails.
+Set `SEIKIKA_OPENFGA_BIN` to the path of the OpenFGA program and restart the server. Its log line includes `authorization: OpenFGA`.
+
+Then read one resource as two people, using their email addresses. The owner and an administrator get `200`. Anyone else gets `404`.
+
+The resource's name can still show to them, on a component that lists it under `dependsOn`. Someone with an email that has no User entity gets `403`. A person who is not an administrator also sees `{"redacted":true}` in place of people's emails.
 
 ```sh
 entity=resource:default%2FYOUR-RESOURCE

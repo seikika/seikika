@@ -53,3 +53,14 @@ The connector captures the first non-space token; `${{` is not a semver major an
 Run `node packages/pnpm-expo/tests/app-scope.mjs` after building the binaries and CLI.
 It copies the package to a temporary checkout, compares the command's records with the
 portal's records and checks app membership. The deprecated `expoAppGlobs` stays inert.
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `requireHoisted` and workspace and app requirements.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/pnpm-expo/tests` and inspect the 4 fixture checks.
+This check covers pnpm workspace and Expo app manifests. Verify other provider versions separately.
+A consistent workspace file cannot demonstrate that a mobile build works. Exercise the target runtime separately.

@@ -1,0 +1,51 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:product-handoff
+rubric: benchmark-claim-fit
+subjectHash: 0a0f7aa6f5a9
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2027-01-01T06:15:44Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      A new operator receives the authored handoff and a changed roster. The
+      grader compares current IDs and statuses with a retained oracle. This
+      tests decisions from supplied facts. A faulty upstream observation could
+      escape every arm.
+    quotes:
+    - path: experiments/product-handoff/README.md
+      line: 7
+      text: This measures handoff decisions given facts.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      The six native controls reproduced controls-run.json. Only the complete
+      list passed. Approving everything gave eleven unsafe approvals. Swapping
+      the first and second decisions in another submission produced two wrong
+      labels and no unsafe approvals, preserving the distinction between
+      errors and false greens.
+    quotes:
+    - path: experiments/product-handoff/grade.py
+      line: 24
+      text: >-
+        "unsafe": sorted(k for k, v in actual.items() if v == "pass" and
+        expected.get(k) != "pass"),
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      Replaying submissions.json gave three exact lists per arm and zero
+      unsafe handoffs. The three arms shared pinned contexts, model defaults
+      and an eight-call instruction. Participants could recognize their
+      materials. A separate reader saw masked answers. No transcript
+      independently verifies budgets.
+    quotes:
+    - path: experiments/product-handoff/RESULTS.md
+      line: 20
+      text: The judge independently reconstructed the same 42 labels.
+summary: >-
+  All nine submitted lists were exact. The three simulated migrations show
+  no advantage in avoiding unsafe approvals.

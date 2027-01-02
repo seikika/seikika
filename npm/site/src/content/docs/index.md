@@ -1,6 +1,6 @@
 ---
-title: Make engineering standards testable
-description: Use Seikika's open-source CLI and developer portal to compare findings against a Git baseline and trace engineering standards back to evidence.
+title: Don’t leave engineering standards to chance
+description: Use Seikika to catalog your software, check engineering standards and let teams request changes through a shared developer portal.
 template: splash
 ---
 

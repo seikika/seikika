@@ -3,13 +3,15 @@ title: Documentation
 description: Find the Seikika guides, examples, and reference for your task.
 ---
 
-Seikika helps a team decide whether a change meets its engineering standards. In one repository, the command-line interface (CLI) compares new findings with a baseline saved in Git. In a shared portal, people can trace a score or ownership claim back to the records behind it. [Read the project charter](/philosophy/)
+Read the comments on a recently merged pull request. Did a reviewer ask the author to change something that your automated checks missed? You may have found an unwritten standard.
 
-Turn a lesson from a review into a check the next contributor can run. Keep an example of the mistake, show how to fix it and explain when someone still needs to review the change.
+With Seikika, you can turn that advice into a check the next contributor can run. Keep an example of the mistake, explain the fix and tell reviewers where they still need to use their judgment. [Why we start with a review](/philosophy/)
 
 ## Start with one task
 
-**Share a testing standard across Python and Rust.** [Try OpenClauseSpec](/start/openclausespec/) with two archived test runs, then write a local rule and share it with another team. Browse [Seikika’s standards handbook](/standards/handbook.html) for worked examples and exceptions.
+[Apply the same release rule to Python and Rust test results](/start/openclausespec/). Raise the minimum from one passing test to twelve. Which run still meets the requirement? Then write a rule for your own tests and share it with another team.
+
+Browse [Seikika’s standards handbook](/standards/handbook.html) for worked examples and exceptions.
 
 <ul class="task-choices">
 <li><strong>Audit CI across an organization</strong>Start with a group inventory, share a local report, and trace a failing project through remediation.<br><a href="/examples/">Explore the operator examples</a></li>

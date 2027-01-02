@@ -1,0 +1,89 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/tools/tech-insights
+rubric: maintainer-package-contract-review
+subjectHash: 380e78d8264a
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:24Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      retrievers selects the latest facts per entity. Retriever names select
+      what the operator wants to score.
+    quotes:
+    - &id001
+      path: packages/tools/tech-insights/seikika-package.yaml
+      line: 23
+      text: 'retrievers:'
+    - path: packages/tools/tech-insights/seikika-package.yaml
+      line: 25
+      text: >-
+        description: The ids of the fact retrievers to read, with commas between
+        them.
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds retrievers to the latest facts per entity. Compare
+      that observable across implementations. The two CLIs each evaluated 3
+      assertions with no failures.
+    quotes:
+    - path: packages/tools/tech-insights/README.md
+      line: 13
+      text: '- package: github:seikika/seikika/packages/tools/tech-insights@REVISION'
+    - path: packages/tools/tech-insights/README.md
+      line: 30
+      text: >-
+        Before changing the pin, compare `retrievers` and the latest facts per
+        entity.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The kind starts at Component. Callers must identify their own service
+      and retrievers.
+    quotes:
+    - path: packages/tools/tech-insights/seikika-package.yaml
+      line: 28
+      text: 'default: kind=component'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to Tech
+      Insights backend 3.4.0 fixture. Compare defaults and results before
+      moving the pin. The two CLIs each evaluated 3 assertions with no
+      failures.
+    quotes:
+    - path: packages/tools/tech-insights/README.md
+      line: 29
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/tools/tech-insights/README.md
+      line: 31
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/tools/tech-insights/README.md
+      line: 35
+      text: >-
+        This check covers Tech Insights backend 3.4.0 fixture. Verify other
+        provider versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for the latest facts per
+      entity. A missing retriever result cannot establish compliance. Inspect
+      the observation time.
+    quotes:
+    - path: packages/tools/tech-insights/README.md
+      line: 36
+      text: >-
+        A missing retriever result cannot establish compliance. Inspect the
+        observation time.
+summary: >-
+  Checked tech-insights against both CLIs. The two CLIs each evaluated 3
+  assertions with no failures.

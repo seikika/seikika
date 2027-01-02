@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Use the HTTP API to read the same catalog that the CLI and Model Context Protocol (MCP) expose. The portal applies the caller's permissions before returning fields and scorecard details.
+The HTTP API reads the same catalog as the CLI and Model Context Protocol (MCP). If a field is missing from the response, check which identity made the request. The portal applies that caller's permissions to fields and scorecard details.
 
 ## Make a request
 

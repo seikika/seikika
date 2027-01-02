@@ -1,0 +1,108 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:scorecard
+rubric: page-experience
+subjectHash: 1f6622026ae7
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: I opened Rust crates at 1280 and 390. The page showed the 45 entities and a route to
+      what holds them back. The results identified Has tests as a blocker for bronze.
+    quotes:
+      - path: npm/report-ui/src/views/ScorecardBody.vue
+        line: 336
+        text: ":style=\"p.hollow || p.unrun ? { '--seg': fill(p.level) } : { background: fill(p.level)
+          }\"></span><b>{{ fmt(p.n) }}</b>{{ \" \" + p.level + (p.hollow ? \" not assessed\" :
+          p.unrun ? \" ◌ provisional\" : \"\") }}</template>"
+      - path: npm/report-ui/src/views/ScorecardBody.vue
+        line: 362
+        text: <div class="next" style="margin:0 0 10px"><b>Most common blocker</b><br><RuleLink
+          :card="active" :rule="lever.rule" />{{ " " }}<BasisBadge :basis="basisOf((sc.rules ||
+          {})[lever.rule])" />{{ " keeps " + plural(lever.n, "entity", "entities") + " below " +
+          lever.up + ". " }}<RichText
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: I compared the startup warning and Crate catalog with the 45 results here. Clippy clean
+      and Tests pass were listed as not run for all 45. They did not appear as successes.
+    quotes:
+      - path: npm/report-ui/src/views/ScorecardBody.vue
+        line: 339
+        text: "<span v-if=\"split.some(p => p.unrun)\"><span class=\"dot dots\" :style=\"{ '--seg':
+          fill('silver') }\"></span>{{ sc.trait ? \"◌ dotted: provisional, unknown outcomes\" :
+          \"◌ dotted: provisional, checks not run\" }}</span>"
+      - path: npm/report-ui/src/views/ScorecardBody.vue
+        line: 360
+        text: "<p v-if=\"failCounts.provisional\" class=\"sub\" style=\"margin:6px 0 0\"><b
+          class=\"provisional\">Provisional: </b>{{ plural(failCounts.provisional, \"entity's
+          level rests\", \"entities' levels rest\") + (sc.trait ? \" on checks with unknown
+          outcomes\" : \" on checks not run in this build\") + \" (drawn dotted in the bar above
+          and the list below). \" }}<span>They hold only if those checks pass.</span></p>"
+      - path: npm/report-ui/src/views/ScorecardBody.vue
+        line: 375
+        text: '<p v-if="failCounts.unrunNames.length" class="sub unrun-note"><b class="provisional">{{
+          sc.trait ? "Unknown outcomes: " : "Not run in this build: " }}</b><span v-for="(n, i)
+          in failCounts.unrunNames" :key="n" class="nr">{{ i ? ", " : "" }}<RuleLink
+          :card="active" :rule="n" />{{ " " }}<BasisBadge'
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: I followed Has tests with Enter and a click. It opened the specific rule and its
+      results. I could also see three entities failing Bounded complexity.
+    quotes:
+      - path: npm/report-ui/src/views/ScorecardBody.vue
+        line: 362
+        text: <div class="next" style="margin:0 0 10px"><b>Most common blocker</b><br><RuleLink
+          :card="active" :rule="lever.rule" />{{ " " }}<BasisBadge :basis="basisOf((sc.rules ||
+          {})[lever.rule])" />{{ " keeps " + plural(lever.n, "entity", "entities") + " below " +
+          lever.up + ". " }}<RichText
+      - path: npm/report-ui/src/views/ScorecardBody.vue
+        line: 406
+        text: <li v-for="n in nd.names" :key="n"><span style="display:inline-flex;flex-wrap:wrap;gap:4px
+          6px;align-items:center"><b><RuleLink :card="active" :rule="n" shown /></b><BasisBadge
+          v-if="!nd.shared" :basis="basisOf(sc.rules[n])" mini="tip" /></span><WhyFirst
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: I read the updated “keeps 1 entity below bronze” beside Has tests. The message now
+      explains the consequence in words and the unrun list names the missing checks separately.
+    quotes:
+      - path: npm/report-ui/src/views/ScorecardBody.vue
+        line: 362
+        text: <div class="next" style="margin:0 0 10px"><b>Most common blocker</b><br><RuleLink
+          :card="active" :rule="lever.rule" />{{ " " }}<BasisBadge :basis="basisOf((sc.rules ||
+          {})[lever.rule])" />{{ " keeps " + plural(lever.n, "entity", "entities") + " below " +
+          lever.up + ". " }}<RichText
+      - path: npm/report-ui/src/views/ScorecardBody.vue
+        line: 375
+        text: '<p v-if="failCounts.unrunNames.length" class="sub unrun-note"><b class="provisional">{{
+          sc.trait ? "Unknown outcomes: " : "Not run in this build: " }}</b><span v-for="(n, i)
+          in failCounts.unrunNames" :key="n" class="nr">{{ i ? ", " : "" }}<RuleLink
+          :card="active" :rule="n" />{{ " " }}<BasisBadge'
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: I opened Has tests while sources were loading and Back restored that link. Typing
+      seikika-api into the entity filter retained the input and put the query in the scorecard
+      address.
+    quotes:
+      - path: npm/report-ui/src/views/ScorecardBody.vue
+        line: 382
+        text: <input v-if="rows.length" v-model="search" type="search" placeholder="Filter by entity or
+          rule…" aria-label="Filter entities" @input="draw">
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: Rust crates identifies the next requirement and distinguishes failed checks from tests
+  that were never run.

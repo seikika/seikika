@@ -1,14 +1,10 @@
 # Federated actions
 
-Self-service actions declared in each repository and offered, approved and run from one org portal
-([federated-actions.md](../../docs/design/federated-actions.md),
-[D01M86BY3YQX3SA1W99QXF1QA1H](../../docs/decisions/D01M86BY3YQX3SA1W99QXF1QA1H.md),
-[D01M86J769VGE6K5FJJQ76EP4AA](../../docs/decisions/D01M86J769VGE6K5FJJQ76EP4AA.md); on GitLab and
-mixed hosts, [forges.md](../../docs/design/forges.md),
-[D01M87AXG095Q0Z0DGGTKYYAM7Y](../../docs/decisions/D01M87AXG095Q0Z0DGGTKYYAM7Y.md)). This is about
-the box: Seikika carries the action, validates its inputs, previews it, holds the approval, runs it
-in the repository's own clone and records what it observed. The effect itself is a shell command
-you write.
+Let teams define actions in their own repositories. Give everyone one place to request, approve and run them in the organization portal.
+
+You write the shell command. Seikika validates the inputs, shows a preview, records approval, runs the command in a clone of the owning repository and records what happened.
+
+Read the [federated actions design](../../docs/design/federated-actions.md) to see [where actions run](../../docs/decisions/D01M86BY3YQX3SA1W99QXF1QA1H.md) and [how parents discover repositories](../../docs/decisions/D01M86J769VGE6K5FJJQ76EP4AA.md). For GitLab or a mix of hosts, see the [forge design](../../docs/design/forges.md) and [forge capabilities](../../docs/decisions/D01M87AXG095Q0Z0DGGTKYYAM7Y.md).
 
 | Directory | What it shows |
 |---|---|
@@ -18,7 +14,7 @@ you write.
 | [`org/`](org/seikika.yaml) | An org portal over sibling checkouts on disk, with its own fleet actions |
 | [`gitlab-org/`](gitlab-org/seikika.yaml) | An org portal over projects on a self-managed GitLab, subgroups included |
 | [`gitlab-repo/`](gitlab-repo/.seikika/seikika.yaml) | A GitLab project whose federated runs go to its own pipeline ([`.gitlab-ci.yml`](gitlab-repo/.gitlab-ci.yml)) |
-| [`hybrid-org/`](hybrid-org/seikika.yaml) | One org portal over github.com, an Enterprise Server, gitlab.com, a self-managed GitLab and a bare repository; the Enterprise Server's repositories build on Buildkite through an executor-protocol bridge declared under `ci:` (D01M87T16JRH53YV6VVWM8PH169) |
+| [`hybrid-org/`](hybrid-org/seikika.yaml) | One org portal over github.com, an Enterprise Server, gitlab.com, a self-managed GitLab and a bare repository; the Enterprise Server's repositories build on Buildkite through an executor-protocol bridge declared under `ci:` ([separate CI hosts](../../docs/decisions/D01M87T16JRH53YV6VVWM8PH169.md)) |
 
 ## The shortest path
 

@@ -8,7 +8,11 @@ use std::{
     process::Stdio,
     time::Duration,
 };
-use tokio::{io::AsyncReadExt, process::Command, time::timeout};
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    process::Command,
+    time::timeout,
+};
 
 #[derive(Serialize, Deserialize, Clone, Copy)]
 #[serde(rename_all = "lowercase")]
@@ -106,6 +110,16 @@ async fn run(source: &Source, remaining: Duration) -> Result<Vec<u8>> {
             cmd.env(key, value);
         }
     }
+    exchange(cmd, None, remaining).await
+}
+
+// Drain stdout while writing stdin. Killing the process group also closes
+// any pipes inherited by descendants on Unix.
+pub(super) async fn exchange(
+    mut cmd: Command,
+    input: Option<&[u8]>,
+    remaining: Duration,
+) -> Result<Vec<u8>> {
     #[cfg(unix)]
     cmd.process_group(0);
     let mut child = cmd.spawn().map_err(|_| "cannot start source command")?;
@@ -114,13 +128,15 @@ async fn run(source: &Source, remaining: Duration) -> Result<Vec<u8>> {
     let result = timeout(remaining.min(Duration::from_secs(60)), async {
         const LIMIT: u64 = 16 * 1024 * 1024;
         let mut bytes = vec![];
-        child
-            .stdout
-            .take()
-            .ok_or("missing stdout")?
-            .take(LIMIT + 1)
-            .read_to_end(&mut bytes)
-            .await?;
+        let stdin = child.stdin.take();
+        let mut stdout = child.stdout.take().ok_or("missing stdout")?.take(LIMIT + 1);
+        let send = async move {
+            if let (Some(mut pipe), Some(data)) = (stdin, input) {
+                pipe.write_all(data).await?;
+            }
+            Ok::<_, std::io::Error>(())
+        };
+        tokio::try_join!(send, stdout.read_to_end(&mut bytes))?;
         if bytes.len() as u64 > LIMIT {
             return Err("source result exceeds 16 MiB".into());
         }
@@ -140,10 +156,15 @@ async fn run(source: &Source, remaining: Duration) -> Result<Vec<u8>> {
     result.map_err(|_| "source command timed out")?
 }
 
-fn decode(bytes: &[u8], columns: &Columns) -> Result<Vec<Vec<Value>>> {
-    let mut data: Value = serde_json::from_slice(bytes).map_err(|_| "invalid source JSON")?;
+fn check_envelope(data: &Value) -> Result<()> {
     if data.get("error").is_some_and(|v| !v.is_null())
         || data.get("incomplete").is_some_and(|v| v != false)
+        || ["success", "complete"]
+            .iter()
+            .any(|k| data.get(*k).is_some_and(|v| v != true))
+        || ["has_more", "hasMore", "truncated"]
+            .iter()
+            .any(|k| data.get(*k).is_some_and(|v| v != false))
         || data.get("ok").is_some_and(|v| v != true)
         || data
             .get("errors")
@@ -151,9 +172,14 @@ fn decode(bytes: &[u8], columns: &Columns) -> Result<Vec<Vec<Value>>> {
     {
         return Err("source reported incomplete data".into());
     }
-    if ["next_cursor", "nextCursor", "nextPageToken"]
-        .iter()
-        .any(|k| data.get(*k).is_some_and(|v| !v.is_null() && v != ""))
+    if [
+        "next_cursor",
+        "nextCursor",
+        "nextPageToken",
+        "next_page_token",
+    ]
+    .iter()
+    .any(|k| data.get(*k).is_some_and(|v| !v.is_null() && v != ""))
     {
         return Err("source result still has another page".into());
     }
@@ -166,6 +192,12 @@ fn decode(bytes: &[u8], columns: &Columns) -> Result<Vec<Vec<Value>>> {
     {
         return Err("incomplete source row count".into());
     }
+    Ok(())
+}
+
+fn decode(bytes: &[u8], columns: &Columns) -> Result<Vec<Vec<Value>>> {
+    let mut data: Value = serde_json::from_slice(bytes).map_err(|_| "invalid source JSON")?;
+    check_envelope(&data)?;
     let rows = if data.is_object() {
         &mut data["rows"]
     } else {

@@ -11,7 +11,7 @@ claim_sources:
   - https://github.com/seikika/seikika/blob/main/docs/research.md
 ---
 
-OpsLevel provides a hosted software catalog, quality checks, and campaigns. Seikika provides a catalog you configure in Git and scorecards you can run locally or in CI.
+Who should operate the catalog? OpsLevel hosts the catalog, quality checks and campaigns. In Seikika you configure the catalog in Git and can run the scorecards locally or in CI. Try one requirement on the same service before comparing adoption across teams.
 
 | Area | OpsLevel | Seikika |
 |---|---|---|

@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Use `pnpm-expo` to check a monorepo's package manager pin, lockfile, linker, and Expo configuration. It reads workspace files and continuous integration (CI) workflows to check how the project is set up.
+Check whether the monorepo and continuous integration (CI) agree on how to install and build your Expo apps. The package reads workspace files and workflows to check the package manager pin, lockfile, linker and Expo settings.
 
 ## Add the workspace checks
 

@@ -1,0 +1,85 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/check-cli-size.sh
+rubric: maintainer-shell-review
+subjectHash: a350fc427a90
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T13:24:32Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      The checker rejects links and directories before measuring. The same
+      52,000,000-byte ceiling applies to the executable inside the archive.
+    quotes:
+    - path: scripts/check-cli-size.sh
+      line: 43
+      text: standard) limit=52000000 ;;
+    - path: scripts/check-cli-size.sh
+      line: 63
+      text: check_bytes standard "$bytes"
+    - &id002
+      path: scripts/check-cli-size.sh
+      line: 34
+      text: regular "$2" || return 1
+    - &id001
+      path: tests/shell/check-cli-size.bats
+      line: 108
+      text: '@test "a directory or link cannot masquerade as a small executable" {'
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The checks use an isolated work directory and remove temporary artifacts
+      on exit. An explicit trials directory retains the measurements in a new
+      file even when a comparison fails.
+    quotes:
+    - path: scripts/check-cli-size.sh
+      line: 132
+      text: trap 'rm -rf "$work"' EXIT
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The header specifies invocation, tool expectations and the
+      caller-visible failure contract.
+    quotes:
+    - &id003
+      path: scripts/check-cli-size.sh
+      line: 13
+      text: '# Supply regular files directly. Links and directories are rejected.'
+    - path: scripts/check-cli-size.sh
+      line: 3
+      text: "# build (default) replaces Cargo's target/dist/seikika for each variant."
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I verified the passing Bats regression for “a directory or link cannot
+      masquerade as a small executable”. It challenges the failure path as
+      well as the ordinary run. The release task also runs the lite test
+      targets before building the standard binary.
+    quotes:
+    - *id001
+    - *id002
+    - path: scripts/check-cli-size.sh
+      line: 141
+      text: >-
+        cargo test --locked --profile dist -p seikika-cli --no-default-features
+        --tests
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      No suppression directive occurs in this entry point. It passed the
+      maintained warning-level check.
+    quotes:
+    - *id003
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  The six Bats cases passed with a private executable for the control
+  archive. This removes the assumption that /bin/true is a regular file
+  and still rejects symbolic links. ShellCheck and shfmt passed.

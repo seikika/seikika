@@ -1,0 +1,14 @@
+{
+  "command": [
+    "node",
+    "-e",
+    "process.stdout.write(process.argv[1])",
+    "[{\"id\":\"repository:checkout-web\",\"synced\":0,\"ready\":1,\"desired\":2},{\"id\":\"repository:ledger\",\"synced\":1,\"ready\":3,\"desired\":3},{\"id\":\"repository:payments-api\",\"synced\":1,\"ready\":2,\"desired\":2}]"
+  ],
+  "columns": {
+    "id": "text",
+    "synced": "integer",
+    "ready": "integer",
+    "desired": "integer"
+  }
+}

@@ -1,4 +1,5 @@
 //! Run the public command, including authorization, replay and failure paths.
+#![cfg(feature = "portal")]
 use serde_json::{Value, json};
 use std::process::Command;
 
@@ -391,7 +392,7 @@ fn restricted_child_fields_can_be_listed_but_cannot_decide_a_standard_or_preview
 }
 
 #[test]
-fn datafusion_plans_before_loading_any_source() {
+fn engine_plans_before_loading_any_source() {
     let plan = run(
         &[
             "--explain",
@@ -404,11 +405,15 @@ fn datafusion_plans_before_loading_any_source() {
         json!(["catalog.entities", "github.repo_keys"])
     );
     let text = plan["plan"].as_str().unwrap();
-    assert!(
-        text.contains("TableScan: github.branch_protection projection=[full_name]"),
-        "{text}"
-    );
-    assert!(text.contains("protection_required_approvals"), "{text}");
+    if plan["engine"] == "datafusion" {
+        assert!(
+            text.contains("TableScan: github.branch_protection projection=[full_name]"),
+            "{text}"
+        );
+        assert!(text.contains("protection_required_approvals"), "{text}");
+    } else {
+        assert!(text.contains("SCAN"), "{text}");
+    }
     let empty = run(&["SELECT id FROM federation.entities WHERE false"], 0);
     assert_eq!(empty["rows"], json!([]));
 }
@@ -530,6 +535,17 @@ fn external_scans_reject_partial_and_mistyped_results() {
     check(json!([{}]), 2);
     check(json!([{"ready":"yes"}]), 2);
     check(json!({"rows":[],"incomplete":true}), 2);
+    for field in ["has_more", "hasMore", "truncated"] {
+        check(json!({"rows":[], (field):true}), 2);
+    }
+    for field in ["success", "complete"] {
+        check(json!({"rows":[], (field):false}), 2);
+    }
+    check(json!({"rows":[],"next_page_token":"another"}), 2);
+    check(
+        json!({"rows":[],"success":true,"complete":true,"has_more":false}),
+        0,
+    );
     check(json!({"rows":[],"error":"failed"}), 2);
     check(json!({"rows":[],"count":1}), 2);
     check(json!({"rows":[],"next_cursor":"more"}), 2);
@@ -643,6 +659,12 @@ printf '[{"n":7}]'"#;
     run_list(json!([sql, "DROP TABLE byo.numbers"]), 2);
     run_list(json!([]), 2);
     run_list(json!(vec![sql; 33]), 2);
+    let spec = pack(
+        "SELECT 'x' AS subject FROM byo.numbers",
+        "DELETE FROM byo.numbers",
+    );
+    std::fs::write(path, spec.to_string()).unwrap();
+    run(&["--checks", path, "--source", &alias], 2);
     assert!(!calls.exists());
     let doc = run_list(json!([sql, "SELECT n+1 AS x FROM byo.numbers", sql]), 0);
     assert_eq!(doc["results"], json!([[{"n":7}],[{"x":8}],[{"n":7}]]));
@@ -790,4 +812,382 @@ fn invalid_json_paths_are_not_missing_evidence() {
         );
         run(&["--standard", "active", &sql], status);
     }
+}
+
+fn pack(scope: &str, query: &str) -> Value {
+    json!({"name":"rollout","scope":scope,"rules":[
+        {"name":"reviewed","sql":query,"rationale":"Never omit an asset.","fix":"Restore the grant."}
+    ]})
+}
+
+#[test]
+fn checks_cover_the_declared_scope_and_replay_the_exact_decision() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("checks.yaml");
+    let capture = dir.path().join("capture.json");
+    let args = ["--checks", path.to_str().unwrap(), "--budget", "0"];
+    let all = "SELECT 'a' AS subject UNION ALL SELECT 'b' ORDER BY subject";
+    let mut spec = pack(all, "SELECT 'a' AS subject, 1 AS passed");
+    std::fs::write(&path, spec.to_string()).unwrap();
+    let cap = capture.to_str().unwrap();
+    let result = run(&[args.as_slice(), &["--capture", cap]].concat(), 1);
+    assert_eq!(result["incomplete"], true);
+    assert_eq!(result["rows"][0]["outcome"], "pass");
+    assert_eq!(
+        result["rows"][1],
+        json!({"subject":"b","rule":"reviewed","standard":"rollout","outcome":"unknown","missing":true})
+    );
+    spec["rules"][0]["sql"] =
+        json!("SELECT 'a' AS subject, 1 AS passed UNION ALL SELECT 'b', 1 ORDER BY subject");
+    std::fs::write(&path, spec.to_string()).unwrap();
+    let fixed = run(&[args.as_slice(), &["--from", cap]].concat(), 0);
+    assert_eq!(fixed["http_reads"], 0);
+    assert_eq!(fixed["ok"], true);
+    let replay = run(&["--replay", cap], 1);
+    assert_eq!(replay["rows"], result["rows"]);
+    assert_eq!(replay["offline"], true);
+    run(
+        &[
+            "--migrate",
+            cap,
+            "--capture",
+            path.to_str().unwrap(),
+            "SELECT 1",
+        ],
+        2,
+    );
+    let mut envelope: Value = serde_json::from_slice(&std::fs::read(&capture).unwrap()).unwrap();
+    envelope["capture"]["checks"]["rules"][0]["sql"] = json!("SELECT 1");
+    std::fs::write(&capture, envelope.to_string()).unwrap();
+    run(&["--replay", cap], 2);
+}
+
+#[test]
+fn checks_reject_ambiguous_decisions_and_never_grant_access() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("checks.yaml");
+    let evaluate = |spec: Value, code| {
+        std::fs::write(&path, spec.to_string()).unwrap();
+        run(&["--checks", path.to_str().unwrap()], code)
+    };
+    let scope = "SELECT 'a' AS subject";
+    let ok = "SELECT 'a' AS subject, 1 AS passed";
+    let dup = "SELECT 'a' AS subject,1 AS passed UNION ALL SELECT 'a',1";
+    evaluate(pack(dup, ok), 2);
+    evaluate(pack(scope, dup), 2);
+    evaluate(pack(scope, "SELECT 'b' AS subject, 1 AS passed"), 2);
+    evaluate(pack(scope, "SELECT 'a' AS subject, 2 AS passed"), 2);
+    evaluate(pack(scope, "SELECT 'a' AS subject"), 2);
+    let unknown = evaluate(pack(scope, "SELECT 'a' AS subject, NULL AS passed"), 1);
+    assert_eq!(unknown["rows"][0]["outcome"], "unknown");
+    let empty = evaluate(
+        pack(
+            "SELECT 'a' AS subject WHERE false",
+            "SELECT 'a' AS subject,1 AS passed WHERE false",
+        ),
+        1,
+    );
+    assert_eq!(empty["incomplete"], true);
+    let mut spec = pack(scope, ok);
+    spec["source"] = json!("arbitrary command");
+    evaluate(spec, 2);
+    let mut spec = pack(scope, ok);
+    let rule = spec["rules"][0].clone();
+    spec["rules"] = json!([rule, rule]);
+    evaluate(spec, 2);
+    evaluate(pack(scope, "DELETE FROM catalog.entities"), 2);
+    evaluate(
+        pack(
+            scope,
+            "SELECT path AS subject,1 AS passed FROM workspace.files",
+        ),
+        2,
+    );
+}
+
+#[test]
+fn sql_shadow_matches_six_native_rules_on_all_three_query_engines() {
+    let args = ["--portal", ".seikika/sql", "--budget", "0"];
+    let native = run(
+        &[
+            args.as_slice(),
+            &["SELECT subject,rule,outcome FROM standards.assessments"],
+        ]
+        .concat(),
+        0,
+    );
+    let shadow = run(
+        &[args.as_slice(), &["--checks", ".seikika/sql/shadow.yaml"]].concat(),
+        1,
+    );
+    assert_eq!(shadow["incomplete"], false);
+    assert_eq!(shadow["http_reads"], 0);
+    let rows = shadow["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 18);
+    let expected = native["rows"].as_array().unwrap();
+    assert_eq!(expected.len(), rows.len());
+    for e in expected {
+        assert!(
+            rows.iter()
+                .any(|r| ["subject", "rule", "outcome"].iter().all(|&k| r[k] == e[k])),
+            "missing {e}"
+        );
+    }
+}
+
+#[test]
+fn explained_checks_disclose_the_required_grants_without_running_them() {
+    let path = "examples/sql-standards/production.yaml";
+    let dir = tempfile::tempdir().unwrap();
+    let manifest = dir.path().join("source.json");
+    std::fs::write(
+        &manifest,
+        json!({"command":["does-not-exist"],"columns":{
+        "id":"text","synced":"integer","ready":"integer","desired":"integer"}})
+        .to_string(),
+    )
+    .unwrap();
+    let doc = run(
+        &[
+            "--checks",
+            path,
+            "--source",
+            &format!("deployments={}", manifest.display()),
+            "--explain",
+            "--budget",
+            "0",
+        ],
+        0,
+    );
+    assert_eq!(doc["grants"], json!(["--portal", "--source"]));
+    assert_eq!(doc["missing_grants"], json!(["--portal"]));
+    assert_eq!(doc["external_commands"], 1);
+    assert_eq!(doc["checks"]["rules"][1]["name"], "deployed");
+    assert_eq!(
+        doc["checks"]["rules"][1]["tables"],
+        json!(["byo.deployments", "catalog.entities"])
+    );
+    assert_eq!(doc["plan"].as_array().unwrap().len(), 3);
+}
+
+#[test]
+fn checks_disclose_only_aggregate_decisions_in_metrics() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("sensitive_marker.yaml");
+    let spec = pack(
+        "SELECT 'sensitive_marker' AS subject UNION ALL SELECT 'b' ORDER BY subject",
+        "SELECT 'b' AS subject, 0 AS passed",
+    );
+    std::fs::write(&path, spec.to_string()).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .args(["sql", "--metrics", "--checks"])
+        .arg(path)
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    let metric: Value = serde_json::from_slice(&out.stderr).unwrap();
+    assert!(!metric.to_string().contains("sensitive_marker"));
+    assert_eq!(metric["mode"], "checks");
+    assert_eq!(metric["status"], "failed");
+    assert_eq!(metric["output_rows"], 2);
+    assert_eq!(
+        metric["decisions"],
+        json!({
+            "pass":0, "fail":1, "unknown":1, "missing":1, "incomplete":true, "offline":false
+        })
+    );
+}
+
+#[test]
+fn explain_shows_federation_dependencies_without_network_access() {
+    let plan = run(
+        &[
+            "--explain",
+            "--checks",
+            "examples/sql-standards/governance.yaml",
+        ],
+        0,
+    );
+    assert_eq!(plan["missing_grants"], json!(["--child", "--scorecard"]));
+    let panel = run(&["--explain", "SELECT * FROM federation.panels"], 0);
+    assert_eq!(panel["grants"], json!(["--child", "--panel"]));
+}
+
+#[test]
+fn empty_aggregate_still_requires_subquery_evidence() {
+    for predicate in ["FALSE", "1=0"] {
+        let sql = format!(
+            "SELECT 'all' AS subject, count(*)=0 AND NOT EXISTS (SELECT 1 FROM federation.assessments WHERE level='none') AS passed WHERE {predicate}"
+        );
+        run(&["--budget", "0", "--standard", "probe", &sql], 2);
+        let plan = run(&["--explain", &sql], 0);
+        assert_eq!(plan["missing_grants"], json!(["--child", "--scorecard"]));
+        assert_eq!(plan["tables"], json!(["federation.assessments"]));
+    }
+    let rows = run(
+        &[
+            "--portal",
+            PORTAL,
+            "--standard",
+            "probe",
+            "SELECT 'gate' AS subject, (SELECT count(*) FROM catalog.entities)=0 AS passed, count(*) AS n WHERE FALSE",
+        ],
+        1,
+    );
+    assert_eq!(rows["rows"][0]["outcome"], "fail");
+}
+
+#[test]
+fn comparisons_respect_view_and_registered_column_types() {
+    for zero in ["0", "'0'"] {
+        let sql = format!(
+            "SELECT id AS subject, tier > {zero} OR owner IS NOT NULL AS passed FROM catalog.services WHERE lifecycle='production' ORDER BY id"
+        );
+        let result = run(&["--portal", PORTAL, "--standard", "probe", &sql], 1);
+        assert_eq!(result["rows"][1]["subject"], "repository:ledger");
+        assert_eq!(result["rows"][1]["outcome"], "fail");
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("source.json");
+    for (n, status) in [(15, 1), (1, 0)] {
+        std::fs::write(&path,json!({"command":["printf","%s",json!([{"id":"a","n":n}]).to_string()],"columns":{"id":"text","n":"integer"}}).to_string()).unwrap();
+        let result = run(
+            &[
+                "--source",
+                &format!("t={}", path.display()),
+                "--standard",
+                "probe",
+                "SELECT id AS subject, n < '5' AS passed FROM byo.t",
+            ],
+            status,
+        );
+        assert_eq!(result["ok"], status == 0);
+    }
+}
+
+#[test]
+fn expression_comparisons_cannot_clear_a_failing_gate_by_storage_class() {
+    let gate = |expr: &str, status| {
+        let sql = format!("SELECT 'probe' AS subject, {expr} AS passed");
+        run(&["--standard", "types", &sql], status)
+    };
+    for expr in [
+        "json_extract('{\"n\":10}', 'n') < 5",
+        "5 > json_extract('{\"n\":10}', 'n')",
+        "json_extract('{\"n\":10}', 'n') BETWEEN 0 AND 5",
+        "json_extract('{\"n\":10}', 'n') < (2 + 3)",
+        "count(*) < '1'",
+        "coalesce(NULL, '0') > 0",
+    ] {
+        assert_eq!(gate(expr, 1)["rows"][0]["outcome"], "fail", "{expr}");
+    }
+    gate("json_extract('{\"n\":\"invalid\"}', 'n') > 0", 2);
+    gate("coalesce(NULL,'10') >= 5", 0);
+    gate("coalesce(NULL,'10') < '5'", 0);
+    let cte = "WITH failures AS (SELECT count(*) AS n FROM catalog.services
+        WHERE owner IS NULL AND lifecycle='production')
+        SELECT 'prod' AS subject, n AS failures, n < '1' AS passed FROM failures";
+    let doc = run(&["--portal", PORTAL, "--standard", "ownership", cte], 1);
+    assert_eq!(doc["rows"][0]["failures"], 1);
+    let sql = "SELECT id AS subject, coalesce(tier,'0') > 0 OR owner IS NOT NULL AS passed
+        FROM catalog.services WHERE lifecycle='production' ORDER BY id";
+    let doc = run(&["--portal", PORTAL, "--standard", "ownership", sql], 1);
+    assert_eq!(doc["rows"][1]["subject"], "repository:ledger");
+    assert_eq!(doc["rows"][1]["outcome"], "fail");
+}
+
+#[test]
+fn count_and_exists_on_ctes_preserve_physical_read_grants() {
+    let sql = "WITH t AS (SELECT DISTINCT id FROM catalog.entities) SELECT count(*) AS n FROM t";
+    let plan = run(&["--explain", sql], 0);
+    assert_eq!(plan["tables"], json!(["catalog.entities"]));
+    run(&[sql], 2);
+    assert_eq!(run(&["--portal", PORTAL, sql], 0)["rows"][0]["n"], 21);
+    let exists = "WITH tmp AS (SELECT 1 AS n) SELECT 1 AS ok WHERE EXISTS(SELECT 1 FROM tmp)";
+    assert_eq!(run(&[exists], 0)["rows"][0]["ok"], 1);
+    run(
+        &["WITH t AS (SELECT 1 AS n) SELECT count(*) FROM sqlite_schema"],
+        2,
+    );
+}
+
+#[test]
+fn github_org_explain_discloses_live_connectors() {
+    let plan = run(
+        &[
+            "--explain",
+            "--portal",
+            PORTAL,
+            "--live",
+            "--github-org",
+            "fixture",
+            "SELECT full_name FROM github.repositories",
+        ],
+        0,
+    );
+    let grants = plan["grants"].as_array().unwrap();
+    assert!(grants.contains(&json!("--portal --live")));
+    assert!(grants.contains(&json!("--github-org")));
+}
+
+#[test]
+fn corrupted_counts_cannot_become_a_clean_check() {
+    for (value, status) in [
+        ("unknown", 2),
+        ("0oops", 2),
+        ("99999999999999999999999", 2),
+        ("0", 0),
+        ("2", 1),
+    ] {
+        let sql = format!(
+            "WITH counts AS (SELECT 'repo' AS id, '{value}' AS critical) SELECT id AS subject, CASE WHEN CAST(critical AS INTEGER)=0 THEN 1 ELSE 0 END AS passed FROM counts"
+        );
+        let result = run(&["--standard", "probe", &sql], status);
+        if status != 2 {
+            assert_eq!(result["ok"], status == 0);
+        }
+    }
+}
+
+#[test]
+fn checks_capture_exposes_every_standard_to_downstream_queries() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("capture.json");
+    let file = path.to_str().unwrap();
+    let decisions = run(
+        &[
+            "--portal",
+            PORTAL,
+            "--budget",
+            "0",
+            "--source",
+            "deployments=examples/sql-standards/deployments.json",
+            "--checks",
+            "examples/sql-standards/production.yaml",
+            "--capture",
+            file,
+        ],
+        1,
+    );
+    assert_eq!(decisions["rows"].as_array().unwrap().len(), 6);
+    let result = run(
+        &[
+            "--from",
+            file,
+            "--standard",
+            "audit",
+            "SELECT 'all' AS subject, count(*)=0 AS passed, count(*) AS failures FROM evidence.results WHERE standard='production-readiness' AND result->>'outcome'<>'pass'",
+        ],
+        1,
+    );
+    assert_eq!(result["rows"][0]["failures"], 2);
+    let rows = run(
+        &[
+            "--from",
+            file,
+            "SELECT count(*) AS n FROM evidence.results WHERE standard=result->>'standard'",
+        ],
+        0,
+    );
+    assert_eq!(rows["rows"][0]["n"], 6);
 }

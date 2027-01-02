@@ -1,0 +1,87 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/capability-coverage
+rubric: maintainer-package-contract-review
+subjectHash: ce95a69bc28a
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:22Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      evidenceCommand selects files covered by each requirement. The command
+      is a producer of versioned run records. The policy compares paths and
+      requirement IDs.
+    quotes:
+    - &id001
+      path: packages/capability-coverage/seikika-package.yaml
+      line: 6
+      text: 'evidenceCommand:'
+    - path: packages/capability-coverage/seikika-package.yaml
+      line: 8
+      text: 'default: [seikika, tools, coverage, runs, --format, ndjson]'
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds evidenceCommand to files covered by each requirement.
+      Compare that observable across implementations. The two CLIs each
+      evaluated 3 assertions with no failures.
+    quotes:
+    - path: packages/capability-coverage/README.md
+      line: 86
+      text: '- package: ../packages/capability-coverage'
+    - path: packages/capability-coverage/README.md
+      line: 118
+      text: >-
+        Before changing the pin, compare `evidenceCommand` and files covered by
+        each requirement.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The default asks the local CLI for evidence and requires a declared
+      capability set.
+    quotes:
+    - path: packages/capability-coverage/seikika-package.yaml
+      line: 8
+      text: 'default: [seikika, tools, coverage, runs, --format, ndjson]'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to
+      seikika-check-runs/v1. Compare defaults and results before moving the
+      pin. The two CLIs each evaluated 3 assertions with no failures.
+    quotes:
+    - path: packages/capability-coverage/README.md
+      line: 117
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/capability-coverage/README.md
+      line: 119
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/capability-coverage/README.md
+      line: 123
+      text: >-
+        This check covers seikika-check-runs/v1. Verify other provider versions
+        separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for files covered by each
+      requirement. A completed run can still report findings. Treat missing or
+      stale run IDs as a gap in coverage.
+    quotes:
+    - path: packages/capability-coverage/README.md
+      line: 124
+      text: >-
+        A completed run can still report findings. Treat missing or stale run
+        IDs as a gap in coverage.
+summary: >-
+  Checked capability-coverage against both CLIs. The two CLIs each
+  evaluated 3 assertions with no failures.

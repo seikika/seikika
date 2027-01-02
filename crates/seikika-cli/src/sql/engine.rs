@@ -31,71 +31,7 @@ use std::{
     sync::{Arc, Mutex, OnceLock},
 };
 
-const TABLES: &[(&str, &str)] = &[
-    (
-        "evidence.observations",
-        "resource observed_at cached data error",
-    ),
-    ("evidence.results", "standard result"),
-    (
-        "catalog.entities",
-        "id kind fields provenance snapshot github_repository",
-    ),
-    ("catalog.relations", "source relation target"),
-    (
-        "catalog.records",
-        "connector kind external_id data observed_at",
-    ),
-    (
-        "standards.assessments",
-        "standard subject level rule outcome",
-    ),
-    ("workspace.files", "path"),
-    ("federation.entities", "portal snapshot id kind fields"),
-    (
-        "federation.assessments",
-        "portal snapshot standard subject level failing",
-    ),
-    ("federation.levels", "portal snapshot standard level total"),
-    (
-        "federation.panels",
-        "portal subject panel live title status url sources",
-    ),
-    ("github.repositories", "full_name default_branch archived"),
-    (
-        "github.branch_protection",
-        "full_name required_approvals requires_reviews",
-    ),
-    ("argocd.applications", "name health_status sync_status"),
-];
-
-const SERVICES:&str="SELECT id, coalesce(json_extract(fields,'title'),json_extract(fields,'name'),id) AS name,
-    coalesce(json_extract(fields,'$.ownership.owner'),json_extract(fields,'owner')) AS owner,
-    json_extract(fields,'tier') AS tier,json_extract(fields,'lifecycle') AS lifecycle,
-    coalesce(github_repository,json_extract(fields,'fullName'),json_extract(fields,'repository')) AS repository,
-    json_extract(fields,'argocdApplication') AS argocd_application, fields, provenance, snapshot
-    FROM catalog.entities WHERE kind IN ('Repository','Service','Component')";
-
-pub(super) fn schema() -> Value {
-    let mut schema = json!({});
-    for (name, cols) in TABLES {
-        schema[*name] = json!(cols.split_whitespace().collect::<Vec<_>>());
-    }
-    schema["catalog.services"] = json!([
-        "id",
-        "name",
-        "owner",
-        "tier",
-        "lifecycle",
-        "repository",
-        "argocd_application",
-        "fields",
-        "provenance",
-        "snapshot"
-    ]);
-    schema
-}
-
+use super::backend::{Backend, SERVICES, TABLES};
 // The wire names also identify v1 captures made by the SQLite CLI.
 fn physical(name: &str) -> &str {
     match name {
@@ -378,8 +314,9 @@ impl Database {
         }
         Ok(())
     }
-
-    pub(super) fn register(&self, name: &str, columns: &BTreeMap<String, Kind>) -> Result<()> {
+}
+impl Backend for Database {
+    fn register(&self, name: &str, columns: &BTreeMap<String, Kind>) -> Result<()> {
         external::validate(name, columns)?;
         let catalog = self.ctx.catalog("datafusion").ok_or("missing catalog")?;
         if catalog.schema("byo").is_none() {
@@ -406,8 +343,9 @@ impl Database {
         Ok(())
     }
 
-    pub(super) fn plan(&mut self, sql: &str) -> Result<BTreeSet<String>> {
-        let (statement, relations) = planner::parse(sql)?;
+    fn plan(&mut self, sql: &str) -> Result<BTreeSet<String>> {
+        let (statement, relations) = super::grammar::parse(sql)?;
+        let statement = datafusion::sql::parser::Statement::Statement(Box::new(statement));
         self.register_inputs(&relations)?;
         if relations.contains("services") && !self.ctx.table_exist("catalog.services")? {
             let view = self.rt.block_on(self.ctx.sql(SERVICES))?;
@@ -443,7 +381,7 @@ impl Database {
         Ok(tables)
     }
 
-    pub(super) fn explain(&self) -> Result<String> {
+    fn explain(&self) -> Result<String> {
         Ok(self
             .plans
             .back()
@@ -452,7 +390,7 @@ impl Database {
             .to_string())
     }
 
-    pub(super) fn evaluate(
+    fn evaluate(
         &mut self,
         sql: &str,
         plan: &BTreeSet<String>,

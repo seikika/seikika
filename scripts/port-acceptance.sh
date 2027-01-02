@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Run scripts/port-acceptance.sh with Cargo and built connectors. SEIKIKA_BIN_DIR selects the
+# CLI. The conformance mode takes a binary directory and portal path. Success exits 0. Other
+# failures exit nonzero.
 # Verify the Port fixtures and contracts with the workspace binaries already built.
 set -euo pipefail
 cd "$(dirname "$0")/.."
