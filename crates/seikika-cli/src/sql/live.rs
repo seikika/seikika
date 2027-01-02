@@ -147,7 +147,7 @@ impl Reads {
         self.count.load(Ordering::Relaxed)
     }
 
-    #[cfg(feature = "portal")]
+    #[cfg(feature = "local")]
     pub(super) fn map_repository(&mut self, org: &str, slug: &str) -> Result<String> {
         if !valid_part(org) || !valid_part(slug) {
             return Err("invalid organization or repository slug".into());

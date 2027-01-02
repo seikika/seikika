@@ -114,3 +114,33 @@ STUB
     [[ "$output" == *"$invalid"* ]]
   done
 }
+
+@test "role staging rejects oversized, duplicate and linked programs before running them" {
+  local role
+  export SENTINEL="$BATS_TEST_TMPDIR/executed"
+  local source="$BATS_TEST_TMPDIR/inputs" dest="$BATS_TEST_TMPDIR/new release"
+  printf '#!/bin/bash\ntouch %q\n' "$SENTINEL" >"$PROGRAM"
+  for role in lite client packages server local standard complete; do
+    mkdir -p "$source/$role"
+    cp "$PROGRAM" "$source/$role/seikika"
+  done
+  truncate -s 9000001 "$source/client/seikika"
+  run bash "$tool" stage "$source" "$dest"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"oversized client"* ]]
+  cp "$PROGRAM" "$source/client/seikika"
+  run bash "$tool" stage "$source" "$dest"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"duplicate executable"* ]]
+  [ ! -e "$SENTINEL" ]
+  [ ! -e "$dest" ]
+  ln -sf "$PROGRAM" "$source/client/seikika"
+  run bash "$tool" stage "$source" "$dest"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"regular file"* ]]
+  mkdir "$dest"
+  run bash "$tool" stage "$source" "$dest"
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"new output directory"* ]]
+  [ ! -e "$SENTINEL" ]
+}

@@ -12,7 +12,9 @@
 //! prints the `[tools]` section that installs them.
 
 use seikika_api::artifacts::{self, Spec};
-use seikika_model::package::{GitSpec, OciSpec, pin};
+use seikika_model::package::pin;
+#[cfg(feature = "packages")]
+use seikika_model::package::{GitSpec, OciSpec};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -26,7 +28,7 @@ pub(crate) fn fail(m: impl std::fmt::Display) -> ExitCode {
 
 pub(crate) fn manifest(portal: &Path) -> Result<(PathBuf, seikika_model::Manifest), String> {
     let src = seikika_model::load::load(portal).map_err(|e| e.to_string())?;
-    let m = crate::portal::manifest_from(&src)?;
+    let m = seikika_serve::manifest::manifest_from(&src)?;
     Ok((src.root, m))
 }
 
@@ -49,6 +51,7 @@ fn read_lock(root: &Path) -> Result<Value, String> {
 }
 
 /// A reader finds the old file or the new one, never a part.
+#[cfg(feature = "packages")]
 fn write_lock(root: &Path, lock: &Value) -> Result<(), String> {
     let path = root.join(LOCK);
     let new = root.join(format!("{LOCK}.new"));
@@ -121,6 +124,7 @@ async fn install_one(
 
 /// The program of a first-party connector: the one this machine has, or else the one of this
 /// `seikika`'s release, fetched once and checked against the release's checksum.
+#[cfg(feature = "local")]
 pub(crate) fn first_party_connector(name: &str) -> Result<String, String> {
     let program = seikika_api::connectors::program_for(name, "seikika-connector-");
     if Path::new(&program).is_file() || which(&program) {
@@ -179,6 +183,7 @@ fn unpack(url: &str, archive: &[u8], want: &str, source: &str, dest: &Path) -> R
 }
 
 /// Fetch OpenFGA, which answers the portal's permission checks, unless this machine has it.
+#[cfg(feature = "packages")]
 async fn install_openfga(client: &reqwest::Client) -> Result<(), Failure> {
     let configured = std::env::var_os("SEIKIKA_OPENFGA_BIN").is_some();
     if configured || Path::new(&seikika_authz::openfga::binary()).is_file() {
@@ -201,6 +206,7 @@ async fn install_openfga(client: &reqwest::Client) -> Result<(), Failure> {
 /// `github:` one with its package as the lock's key, and each `builtin:` one that this machine
 /// lacks. `true` marks the second kind. Inside a Seikika checkout that builds the program, a
 /// released copy would hide that the build is missing, so it is left out.
+#[cfg(feature = "packages")]
 fn released(root: &Path, m: &seikika_model::Manifest) -> Vec<(String, String, Spec, bool)> {
     let connectors = m
         .connectors
@@ -237,6 +243,7 @@ fn released(root: &Path, m: &seikika_model::Manifest) -> Vec<(String, String, Sp
 /// gained a pin. What a portal could do without before stays a warning: a `builtin:` program or
 /// OpenFGA that cannot be fetched, such as offline or for a build that was never released. With
 /// `--frozen`, a program that is pinned has to be there.
+#[cfg(feature = "packages")]
 fn install_programs(
     root: &Path,
     m: &seikika_model::Manifest,
@@ -283,9 +290,11 @@ fn install_programs(
 
 /// Keep a package's bytes as they were committed. Git for Windows converts line endings by default,
 /// which would give the package another pin there.
+#[cfg(feature = "packages")]
 const AS_COMMITTED: [&str; 2] = ["-c", "core.autocrlf=false"];
 
 /// `git clone --branch` for a tag or branch name.
+#[cfg(feature = "packages")]
 fn clone_named(url: &str, checkout: &Path, name: &str) -> Result<(), String> {
     let ok = std::process::Command::new("git")
         .args(["-c", "advice.detachedHead=false"])
@@ -303,6 +312,7 @@ fn clone_named(url: &str, checkout: &Path, name: &str) -> Result<(), String> {
 }
 
 /// Shallow-fetch a commit SHA into a new checkout (no `--branch v<sha>` mistake).
+#[cfg(feature = "packages")]
 fn clone_commit(url: &str, checkout: &Path, sha: &str) -> Result<(), String> {
     let path = checkout.to_str().ok_or("checkout path is not UTF-8")?;
     let run = |args: &[&str]| -> Result<(), String> {
@@ -333,6 +343,7 @@ fn clone_commit(url: &str, checkout: &Path, sha: &str) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(feature = "packages")]
 fn clone_package(url: &str, checkout: &Path, version: &str) -> Result<(), String> {
     use seikika_model::package::GitRef;
     match seikika_model::package::git_ref(version) {
@@ -343,6 +354,7 @@ fn clone_package(url: &str, checkout: &Path, version: &str) -> Result<(), String
 
 /// Clone beside `checkout` and move it there, so that an interrupted clone is not taken for the
 /// package.
+#[cfg(feature = "packages")]
 fn clone_whole(url: &str, checkout: &Path, version: &str) -> Result<(), String> {
     let cache = checkout.parent().ok_or("no cache directory")?;
     let said = |e: std::io::Error| format!("{}: {e}", cache.display());
@@ -358,6 +370,7 @@ fn clone_whole(url: &str, checkout: &Path, version: &str) -> Result<(), String> 
 }
 
 /// Why `--frozen` refuses `what`, and the way to pin it.
+#[cfg(feature = "packages")]
 fn unpinned(what: &str) -> String {
     format!(
         "{what}: not pinned in {LOCK}, and --frozen adds no pins; run seikika install without --frozen, then commit {LOCK}"
@@ -365,6 +378,7 @@ fn unpinned(what: &str) -> String {
 }
 
 /// Where `seikika install` gets a package from.
+#[cfg(feature = "packages")]
 enum Origin {
     Git(GitSpec),
     Oci(OciSpec),
@@ -372,6 +386,7 @@ enum Origin {
     Mirror(OciSpec),
 }
 
+#[cfg(feature = "packages")]
 impl Origin {
     /// The origin of the include `spec`; `None` for a directory in this repository.
     fn of(spec: &str, mirror: Option<&str>) -> Result<Option<Self>, String> {
@@ -425,6 +440,7 @@ impl Origin {
 /// The current pin for a package whose old pin matches, or why the old one has to stay. Other
 /// packages can match an old pin too, so the copy in the cache is compared with a new one from the
 /// origin: `Err` when they differ. `fetched` says that `dir` is such a new copy already.
+#[cfg(feature = "packages")]
 fn renewed(
     spec: &str,
     origin: &Origin,
@@ -470,6 +486,7 @@ fn renewed(
 /// Fetch each package into the cache and check or record its pin: a `github:` package by cloning
 /// it (or, with SEIKIKA_PACKAGE_MIRROR, pulling it from that registry), an `oci://` package by
 /// pulling it. A pin in the old format is replaced, except with `--frozen`.
+#[cfg(feature = "packages")]
 fn install_packages(
     root: &Path,
     manifest_file: &str,
@@ -537,6 +554,7 @@ fn install_packages(
 }
 
 /// Say that `spec` keeps a pin in the old format, and `why` or what to do.
+#[cfg(feature = "packages")]
 fn old_pin(spec: &str, why: &str) {
     eprintln!(
         "warning: {spec}: {LOCK} pins it in the old format, which a rearranged package can match: {why}"
@@ -544,6 +562,7 @@ fn old_pin(spec: &str, why: &str) {
 }
 
 /// A line for each package that the lock at `root` pins in the old format.
+#[cfg(feature = "local")]
 fn old_pins(root: &Path) -> Vec<String> {
     let lock = read_lock(root).unwrap_or_default();
     let pins = lock["packages"].as_object().into_iter().flatten();
@@ -554,6 +573,7 @@ fn old_pins(root: &Path) -> Vec<String> {
 
 /// `seikika install`: fetch git packages, released connectors and the programs this machine lacks,
 /// verify them against seikika.lock, and pin new ones.
+#[cfg(feature = "packages")]
 pub fn install(portal: &Path, frozen: bool) -> ExitCode {
     let (root, manifest_file) = match seikika_model::load::resolve(portal) {
         Ok(x) => x,
@@ -588,6 +608,7 @@ pub fn install(portal: &Path, frozen: bool) -> ExitCode {
 /// The version line a tool prints for its version arguments, if it runs (see `version_line`).
 /// Each declared tool and whether this host has it at its pinned version: `Ok` with an `ok` line,
 /// or `Err` with a `WRONG` or `MISSING` line saying what to do.
+#[cfg(feature = "local")]
 pub(crate) fn tool_pins(m: &seikika_model::Manifest) -> Vec<(String, Result<String, String>)> {
     m.tools
         .iter()
@@ -609,6 +630,7 @@ pub(crate) fn tool_pins(m: &seikika_model::Manifest) -> Vec<(String, Result<Stri
         .collect()
 }
 
+#[cfg(feature = "local")]
 pub(crate) fn tool_version(name: &str, args: &[String]) -> Option<String> {
     let out = std::process::Command::new(name).args(args).output().ok()?;
     let text = format!(
@@ -621,6 +643,7 @@ pub(crate) fn tool_version(name: &str, args: &[String]) -> Option<String> {
 
 /// The first line with a digit in it, else the first line. Some tools print a banner or their
 /// name before the version (`scorecard version` opens with ASCII art, then `GitVersion: v5.7.0`).
+#[cfg(feature = "local")]
 fn version_line(text: &str) -> String {
     text.lines()
         .find(|l| l.bytes().any(|b| b.is_ascii_digit()))
@@ -633,6 +656,7 @@ fn version_line(text: &str) -> String {
 /// Whether this host would confine in-image connectors, under `SEIKIKA_CONNECTOR_CONFINEMENT`.
 /// Only `required` without Landlock (or a bad value) is a problem; `best-effort` without it is
 /// said, not failed (D01M88668MR8K559A1NYSNQQTX0).
+#[cfg(feature = "local")]
 fn confinement_line(
     landlock: bool,
     setting: Result<seikika_api::confine::Confinement, String>,
@@ -662,6 +686,7 @@ fn confinement_line(
 }
 
 /// Print the confinement line when the portal has in-image connectors; 1 if it is a problem.
+#[cfg(feature = "local")]
 fn doctor_confinement(m: &seikika_model::Manifest) -> usize {
     if !m.connectors.iter().any(|c| c.runtime == "in-image") {
         return 0;
@@ -676,6 +701,7 @@ fn doctor_confinement(m: &seikika_model::Manifest) -> usize {
 
 /// The runner jobs that name a `check` command: (job name, argv). `seikika doctor` runs each one;
 /// the connector itself ignores it (#489).
+#[cfg(feature = "local")]
 fn check_jobs(config: &Value) -> Vec<(String, Vec<String>)> {
     let jobs = config["jobs"].as_array().into_iter().flatten();
     jobs.filter_map(|job| {
@@ -692,6 +718,7 @@ fn check_jobs(config: &Value) -> Vec<(String, Vec<String>)> {
 
 /// Run one `check` command in `root`: `Err` with what it printed (stdout, else stderr) when it
 /// exits non-zero or cannot start.
+#[cfg(feature = "local")]
 fn run_check(root: &Path, argv: &[String]) -> Result<(), String> {
     let out = std::process::Command::new(&argv[0])
         .args(&argv[1..])
@@ -716,6 +743,7 @@ fn run_check(root: &Path, argv: &[String]) -> Result<(), String> {
 }
 
 /// Print each in-image connector job's `check` result; the names of connectors whose check failed.
+#[cfg(feature = "local")]
 fn doctor_checks(m: &seikika_model::Manifest) -> Vec<String> {
     let mut failed = Vec::new();
     for c in m.connectors.iter().filter(|c| c.runtime == "in-image") {
@@ -749,6 +777,7 @@ fn doctor_checks(m: &seikika_model::Manifest) -> Vec<String> {
 
 /// Why an in-image connector cannot start, when its program is missing: the program, how to get
 /// it, and how to leave the connector out (#435). `None` when the program is there.
+#[cfg(feature = "local")]
 pub(crate) fn missing_connector(
     root: &Path,
     c: &seikika_model::manifest::Connector,
@@ -764,6 +793,7 @@ pub(crate) fn missing_connector(
     ))
 }
 
+#[cfg(feature = "local")]
 fn connector_install_hint(root: &Path, c: &seikika_model::manifest::Connector) -> String {
     if c.resolved_package.is_some() {
         "check the path relative to the file that declares the connector".into()
@@ -788,6 +818,7 @@ fn checkout_of(root: &Path, program: &str) -> Option<PathBuf> {
 
 /// How to get a missing `builtin:` connector binary: the cargo build in a Seikika checkout (found
 /// from the portal upward), otherwise `seikika install` or `SEIKIKA_CONNECTORS_DIR`.
+#[cfg(feature = "local")]
 fn build_hint(root: &Path, package: &str) -> String {
     let built = package.strip_prefix("builtin:").and_then(|name| {
         let name = format!("seikika-connector-{name}");
@@ -804,6 +835,7 @@ fn build_hint(root: &Path, package: &str) -> String {
 }
 
 /// Whether this host has the OpenFGA server. Only serving needs it, so it is not a problem here.
+#[cfg(feature = "local")]
 fn openfga_line() -> String {
     let program = seikika_authz::openfga::binary();
     if Path::new(&program).is_file() {
@@ -813,6 +845,7 @@ fn openfga_line() -> String {
 }
 
 /// `seikika doctor`: report connectors and tools (exit 1 on problems), or print the mise config.
+#[cfg(feature = "local")]
 pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
     let (root, m) = match manifest(portal) {
         Ok(x) => x,
@@ -885,6 +918,7 @@ pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
 }
 
 /// Print whether the program of each surface is there; how many are not.
+#[cfg(feature = "local")]
 fn doctor_surfaces(m: &seikika_model::Manifest) -> usize {
     let mut missing = 0;
     for surface in &m.surfaces {
@@ -906,6 +940,7 @@ fn doctor_surfaces(m: &seikika_model::Manifest) -> usize {
     missing
 }
 
+#[cfg(feature = "local")]
 fn which(bin: &str) -> bool {
     std::env::var_os("PATH")
         .map(|p| std::env::split_paths(&p).any(|d| d.join(bin).is_file()))
@@ -913,6 +948,7 @@ fn which(bin: &str) -> bool {
 }
 
 /// Copy a directory tree, leaving out `skip` names (such as `.git`) at any depth.
+#[cfg(feature = "packages")]
 fn copy_tree(from: &Path, to: &Path, skip: &[&str]) -> Result<(), String> {
     std::fs::create_dir_all(to).map_err(|e| format!("{}: {e}", to.display()))?;
     for e in std::fs::read_dir(from).map_err(|e| format!("{}: {e}", from.display()))? {
@@ -934,6 +970,7 @@ fn copy_tree(from: &Path, to: &Path, skip: &[&str]) -> Result<(), String> {
 /// Where a vendored package came from, without the machine's layout: a `github:` spec as given,
 /// a local path relative to the portal (`../seikika/packages/sarif`), else the package directory's
 /// name. `VENDORED.json` is committed, and an absolute `/home/<user>/...` doesn't belong there.
+#[cfg(feature = "packages")]
 fn portable_source(spec: &str, dir: &Path, portal: &Path) -> String {
     if spec.contains(':') && !Path::new(spec).exists() {
         return spec.to_owned();
@@ -965,6 +1002,7 @@ fn portable_source(spec: &str, dir: &Path, portal: &Path) -> String {
 /// network and its definitions keep the evidence the package ships
 /// (D01M99N8QYMHMHDV1N7H97AV9EZ). Writes `VENDORED.json` (where it came from, its version and
 /// content hash) and prints the `include` entry to use.
+#[cfg(feature = "packages")]
 pub fn vendor(spec: &str, portal: &Path) -> ExitCode {
     let run = || -> Result<String, String> {
         let here = std::env::current_dir().map_err(|e| e.to_string())?;
@@ -1015,6 +1053,7 @@ pub fn vendor(spec: &str, portal: &Path) -> ExitCode {
     }
 }
 
+#[cfg(feature = "portal")]
 #[cfg(test)]
 mod tests {
     #[test]

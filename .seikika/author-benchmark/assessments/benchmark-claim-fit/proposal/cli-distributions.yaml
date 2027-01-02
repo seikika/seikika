@@ -1,0 +1,36 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:cli-distributions
+rubric: benchmark-claim-fit
+subjectHash: c56c9297a855
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2027-01-02T03:22:55Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The seven Linux profiles expose the stated commands. The review matched
+      Standard's inventory to e086ee859 and verified the Lite, Standard and
+      Complete byte caps against that revision. Template import, validation,
+      served reads and the bridge exercise the boundaries outside timing.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      The reviewer reproduced the controls, checked the duplicate-executable
+      sentinel and ran a DataFusion query without HTTP reads. Staging checks
+      the workspace version. The earlier help-only probes could have passed an
+      implementation unable to run a query or import a template.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      The reviewer matched the reference digests and confirmed the unpacked
+      totals count 158778 accompanying bytes against 158795 on main. Trials
+      rotate process order. Ongoing CI holds the release notes constant.
+summary: >-
+  Independent pre-trial review of grader 36fb219a42e2. The measurement
+  covers warm local processes and selected payloads. It cannot establish
+  remote service latency, operator preference or final tagged sizes.
+  Recheck artifacts after the version change.

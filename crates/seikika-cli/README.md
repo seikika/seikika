@@ -1,37 +1,37 @@
 # seikika-cli
 
-This package builds the `seikika` binary. Use the command line to check standards
-in a repository, serve a portal, or work with its catalog and actions.
+[Install Seikika](https://seikika.com/start/install/) and run `seikika --version`.
+[Score a practice repository](https://seikika.com/start/quickstart/) or
+[explore a local portal](https://seikika.com/start/portal/).
+See the [CLI reference](https://seikika.com/start/cli/).
 
-## Get started
+## Choose one executable
 
-Follow [Install Seikika](https://seikika.com/start/install/) to choose a release
-or build from source. Run `seikika --version` to confirm the binary is available
-and see the installed version.
+Use Standard for mixed workflows. Each build installs as `seikika`.
+After building the UI, add these flags to
+`cargo build --locked --profile dist -p seikika-cli --bin seikika`.
+For the last four rows add `--no-default-features`.
 
-- [Score a practice repository](https://seikika.com/start/quickstart/)
-- [Explore a local portal](https://seikika.com/start/portal/)
-- [CLI reference](https://seikika.com/start/cli/)
+| Build | Flags | Commands |
+| --- | --- | --- |
+| Standard | None | All |
+| Complete | `--features datafusion-engine` | All plus DataFusion |
+| Lite | `--no-default-features` | SQL, federation and replay |
+| Client | `--features client` | Lite plus remote commands and MCP bridge |
+| Packages | `--features packages` | Install, vendor and template import |
+| Local | `--features local` | Client plus local evaluation and reports |
+| Server | `--features server` | Serve, push, token and contract |
+
+Copy `target/dist/seikika` before rebuilding. Check `--help` before swapping.
+Use Standard for MCP telemetry, or to install packages and score them
+in one job. Lite and Client skip local portal loading and local previews.
+Use `--child` for served portals or `--from` for captures.
 
 ## Choose a query engine
 
-Run `seikika sql --engines` to inspect the installed binary. The standard CLI
-includes the portal, SQLite, federation, trusted command sources and replay.
-The lightweight CLI runs SQL on its own. It skips local portal loading,
-local action previews and the other top-level commands. It can still read
-a served portal with `--child` and query a portal capture with `--from`.
-
-| Build from a checkout with embedded UI assets | Cargo flags after `cargo build --locked --profile dist -p seikika-cli --bin seikika` |
-| --- | --- |
-| Lightweight | `--no-default-features` |
-| Standard | None |
-| Complete | `--features datafusion-engine` |
-
-Each build writes `target/dist/seikika`. Copy it before building another.
-The complete binary contains both engines. Switch per invocation with
-`--engine sqlite` or `--engine datafusion`. The flag takes precedence over
-`SEIKIKA_SQL_ENGINE`. The default is SQLite. A missing engine exits 2 before
-opening sources. No build downloads or searches for an engine.
+Inspect `seikika sql --engines`. SQLite is the default. Complete accepts
+`--engine datafusion` too. The flag overrides `SEIKIKA_SQL_ENGINE`.
+A missing engine exits 2 before opening sources. No engine is fetched.
 
 **Upgrading from 0.22**. Keep the old binary and capture. To retain the
 0.22 planner, install the complete build and select DataFusion. Try a

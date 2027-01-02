@@ -199,6 +199,7 @@ JOBS = {
     ],
     "release-build": [Crates("seikika-cli", dev=True)] + EMBEDDED_UI + [
         "scripts/check-cli-size.sh", "benchmark/sql-packaging.mts", "CHANGELOG.md",
+        "benchmark/cli-distributions.mts", "benchmark/cli-distributions.json",
         "examples/reference-portal/**", "examples/sql-standards/**",
     ],
     "scale-gate": [Crates("seikika-derive", dev=True), "scripts/scale-gate.py"],

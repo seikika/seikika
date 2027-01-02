@@ -1,58 +1,106 @@
 // The `seikika` binary (docs/v1-spec.md §7.7).
 
+#[cfg(feature = "local")]
 mod action_tests;
+#[cfg(feature = "local")]
 mod assess;
+#[cfg(feature = "local")]
 mod authoring;
+#[cfg(feature = "local")]
 mod catalog_check;
+#[cfg(feature = "local")]
 mod causes;
+#[cfg(feature = "client")]
 mod client;
+#[cfg(feature = "local")]
 mod connector_snapshot;
+#[cfg(any(feature = "local", feature = "server"))]
 mod contract;
+#[cfg(feature = "local")]
 mod coverage;
+#[cfg(feature = "local")]
 mod display;
+#[cfg(feature = "local")]
 mod fixture_sets;
+#[cfg(feature = "local")]
 mod init;
+#[cfg(any(feature = "local", feature = "packages"))]
 mod install;
+#[cfg(feature = "local")]
 mod judged;
+#[cfg(feature = "local")]
 mod lifecycle;
+#[cfg(feature = "local")]
 mod meta;
+#[cfg(feature = "local")]
 mod model;
+#[cfg(feature = "local")]
 mod mutations;
+#[cfg(feature = "packages")]
 mod oci;
+#[cfg(feature = "local")]
 mod package_evidence;
+#[cfg(feature = "local")]
 mod plan;
+#[cfg(feature = "local")]
 mod portal;
+#[cfg(feature = "local")]
 mod rebellion;
+#[cfg(feature = "local")]
 mod report;
+#[cfg(feature = "local")]
 mod resolve;
+#[cfg(feature = "local")]
 mod resync;
+#[cfg(feature = "local")]
 mod run;
+#[cfg(feature = "client")]
 mod sql;
+#[cfg(feature = "local")]
 mod standards_graph;
+#[cfg(feature = "packages")]
 mod template;
+#[cfg(feature = "local")]
 mod tools;
+#[cfg(feature = "local")]
 mod verify;
+#[cfg(feature = "local")]
 mod voice;
+#[cfg(feature = "local")]
 mod waivers;
 
-use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
+#[cfg(any(feature = "local", feature = "packages"))]
+use clap::ValueEnum;
+use clap::{CommandFactory, Parser, Subcommand};
+#[cfg(feature = "server")]
 #[cfg(unix)]
 use seikika_serve::detach;
+#[cfg(feature = "server")]
 use seikika_serve::server;
 
 /// mimalloc, not the system allocator: the recompute allocates from every thread, and glibc's
 /// malloc was 38% of its profile (docs/research-log/2026-11-20-scale-profile.md).
 #[global_allocator]
 static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+#[cfg(any(feature = "local", feature = "server", feature = "packages"))]
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 #[derive(Parser)]
-#[command(
-    name = "seikika",
-    version,
-    about = "Agent-first internal developer portal",
-    after_help = "Use seikika <command> --help for options and subcommands. For machine-readable command and MCP tool descriptions, run seikika describe."
+#[command(name = "seikika", version)]
+#[cfg_attr(
+    feature = "server",
+    command(
+        about = "Agent-first internal developer portal",
+        after_help = "Use seikika <command> --help for options and subcommands. For machine-readable command and MCP tool descriptions, run seikika describe."
+    )
+)]
+#[cfg_attr(
+    not(feature = "server"),
+    command(
+        about = "Seikika • use --help to list installed commands",
+        after_help = "Run seikika describe for machine-readable commands. Install Standard for all commands and MCP tools."
+    )
 )]
 struct Cli {
     #[command(subcommand)]
@@ -61,6 +109,7 @@ struct Cli {
 
 // A one-shot query should not allocate the argument trees for every
 // maintainer and server command. Share the subcommand with help and describe.
+#[cfg(feature = "client")]
 #[derive(Parser)]
 #[command(name = "seikika")]
 struct SqlCli {
@@ -68,6 +117,7 @@ struct SqlCli {
     command: SqlCommand,
 }
 
+#[cfg(feature = "client")]
 #[derive(Subcommand)]
 enum SqlCommand {
     /// Join catalog data and live resources with a read-only SQL query.
@@ -76,9 +126,11 @@ enum SqlCommand {
 
 #[derive(Subcommand)]
 enum Command {
+    #[cfg(feature = "client")]
     #[command(flatten)]
     Sql(SqlCommand),
     /// Create a portal with an interactive choice of connectors and standards packages.
+    #[cfg(feature = "local")]
     Init {
         /// Portal directory to create or initialize.
         #[arg(default_value = ".seikika")]
@@ -93,12 +145,14 @@ enum Command {
         catalog: init::catalog_files::Options,
     },
     /// Write the Backstage catalog files that repositories lack, or check a change to them.
+    #[cfg(feature = "local")]
     Catalog {
         #[command(subcommand)]
         command: CatalogCommand,
     },
     /// Validate a portal: manifest schema, cross-references, action input forms, CEL, files and
     /// fixtures. Exit code 0 when valid, 1 when there are errors, 2 when it can't be loaded.
+    #[cfg(feature = "local")]
     Validate {
         /// Validate every explicitly declared local component and its fixtures.
         #[arg(long)]
@@ -117,6 +171,7 @@ enum Command {
     /// An action case runs the real lifecycle (requester, approvers, an origin that rejects the
     /// push) in a scratch clone of the repository, so nothing reaches its origin. See the action tests in
     /// examples/federated-actions/minimal-repo for the format.
+    #[cfg(feature = "local")]
     Test {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
@@ -130,10 +185,12 @@ enum Command {
     },
     /// Show what a manifest change would do: two recomputes over the same inputs, then a diff.
     /// The inputs are the portal's fixtures, or with --remote the records of a running portal.
+    #[cfg(feature = "local")]
     Plan(plan::Options),
     /// Check a deployed portal: that it is ready, runs this checkout's manifest and access model,
     /// refuses callers without a credential, holds a catalog, reads its sources and answers agents.
     /// Needs an administrator. Exits with 1 when a check fails.
+    #[cfg(feature = "local")]
     Verify(verify::Options),
     /// Run the server: snapshot loop + REST API. Uses Postgres when --database-url (or
     /// DATABASE_URL) is set, otherwise an in-memory store (optionally preloaded with fixtures).
@@ -158,23 +215,29 @@ enum Command {
     /// Stop it with Ctrl-C or SIGTERM. `--detach` runs it in the background instead: it returns once
     /// the server answers and has read its entities, for at most 15 seconds more, printing its URL,
     /// pid, log and approval key, and starts it again after a crash. `--stop` stops it.
+    #[cfg(feature = "server")]
     Serve(Box<ServeArgs>),
     /// Score a repository locally: run the portal's in-image connectors once (or use its fixtures),
     /// recompute, and print every scorecard with the evidence for failing rules. With --baseline,
     /// compare against a committed results file (a ratchet): regressions exit 1, --update records
     /// improvements, --ci also fails when the file is out of date.
+    #[cfg(feature = "local")]
     Report(Box<report::Options>),
     /// Discover assessment obligations and verify judgments for a lifecycle moment.
+    #[cfg(feature = "local")]
     Lifecycle {
         #[command(subcommand)]
         what: lifecycle::Command,
     },
     /// Compile an agent skill or check one draft entity against its recipe.
+    #[cfg(feature = "local")]
     Skills(authoring::Options),
     /// How a kind's entities are shown: `display show KIND` prints its display keys, and
     /// `--resolved` the page its entities get, marking the file that set each key.
+    #[cfg(feature = "local")]
     Display(display::Options),
     /// Inspect a standard assignment, declare a scoped objection, or review its decision record.
+    #[cfg(feature = "local")]
     Rebellion(rebellion::Options),
     /// Preview and run a self-service action without a server, in a repo or parent portal:
     /// `seikika run` lists the actions, `seikika run <action> --input k=v` previews (effects and a
@@ -185,9 +248,11 @@ enum Command {
     /// requests, `--approve <run>` or `--reject <run>` decides, and the last approval signs the
     /// grant with the key `seikika run` lists and runs the child. Use the preview to check the target,
     /// effects and required approvals before requesting a change.
+    #[cfg(feature = "local")]
     Run(Box<run::Options>),
     /// Send a portal's fixtures to a running server through the ingest API (one batch per
     /// connector, then native values), and wait for the snapshot that contains them.
+    #[cfg(feature = "server")]
     Push {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
@@ -197,6 +262,7 @@ enum Command {
         url: String,
     },
     /// Read one entity (fields and where each came from).
+    #[cfg(feature = "client")]
     Get {
         /// Entity id, e.g. repository:payments-api.
         id: String,
@@ -207,6 +273,7 @@ enum Command {
         remote: Remote,
     },
     /// Entities of a kind matching a CEL filter over `entity` (and `scores`).
+    #[cfg(feature = "client")]
     Query {
         /// Entity kind, e.g. Repository.
         #[arg(long)]
@@ -221,6 +288,7 @@ enum Command {
         remote: Remote,
     },
     /// Find entities by name or title.
+    #[cfg(feature = "client")]
     Search {
         /// Text to find in entity ids and titles.
         query: String,
@@ -228,6 +296,7 @@ enum Command {
         remote: Remote,
     },
     /// List named catalog collections or page through the visible entities in one collection.
+    #[cfg(feature = "client")]
     Collection {
         /// Collection name. Omit to list all collection definitions.
         name: Option<String>,
@@ -244,6 +313,7 @@ enum Command {
         remote: Remote,
     },
     /// Neighbours of an entity.
+    #[cfg(feature = "client")]
     Graph {
         /// Entity id.
         id: String,
@@ -260,6 +330,7 @@ enum Command {
         remote: Remote,
     },
     /// Who owns an entity, and why where CODEOWNERS files are read.
+    #[cfg(feature = "client")]
     Owner {
         /// Entity id.
         id: String,
@@ -267,6 +338,7 @@ enum Command {
         remote: Remote,
     },
     /// Why a field has its value (--field) or why a rule passes or fails (--rule scorecard/rule).
+    #[cfg(feature = "client")]
     Explain {
         /// Entity id.
         id: String,
@@ -280,6 +352,7 @@ enum Command {
         remote: Remote,
     },
     /// Scorecard levels and rule outcomes for one entity.
+    #[cfg(feature = "client")]
     Score {
         /// Entity id.
         id: String,
@@ -288,6 +361,7 @@ enum Command {
     },
     /// One scorecard across every entity: level counts, failing rules and evidence (a work list).
     /// Without a name, lists the scorecards.
+    #[cfg(feature = "client")]
     Scorecard {
         /// Scorecard name.
         name: Option<String>,
@@ -308,22 +382,27 @@ enum Command {
     },
     /// One campaign's progress over existing scorecards (entities still missing the goal).
     /// Without a name, lists the campaigns.
+    #[cfg(feature = "client")]
     Campaign {
         /// Campaign name.
         name: Option<String>,
         /// Run this portal locally instead of asking a server (a repo portal: no server needed).
         #[arg(long)]
+        #[cfg(feature = "local")]
         portal: Option<PathBuf>,
         /// With --portal: the baseline whose recorded campaign starts the paydown is counted from.
         #[arg(long, requires = "portal")]
+        #[cfg(feature = "local")]
         baseline: Option<PathBuf>,
         /// With --portal: connectors not to run (comma-separated).
         #[arg(long, value_delimiter = ',', requires = "portal")]
+        #[cfg(feature = "local")]
         skip: Vec<String>,
         #[command(flatten)]
         remote: Remote,
     },
     /// Ask the connectors behind an entity to re-read it, and wait for the fresh snapshot.
+    #[cfg(feature = "client")]
     Refresh {
         /// Entity id.
         id: String,
@@ -331,6 +410,7 @@ enum Command {
         remote: Remote,
     },
     /// Actions available on an entity.
+    #[cfg(feature = "client")]
     Actions {
         /// Entity id.
         id: String,
@@ -339,6 +419,7 @@ enum Command {
     },
     /// Your inbox in the portal: approvals waiting on you, how your runs ended, and what
     /// connectors sent you.
+    #[cfg(feature = "client")]
     Notifications {
         /// Include what you have already read.
         #[arg(long)]
@@ -350,22 +431,26 @@ enum Command {
         remote: Remote,
     },
     /// A stdio MCP server bridging to the portal's /mcp endpoint.
+    #[cfg(feature = "client")]
     Mcp {
         #[command(flatten)]
         remote: Remote,
     },
     /// Connector tools.
+    #[cfg(feature = "local")]
     Connector {
         #[command(subcommand)]
         command: ConnectorCommand,
     },
     /// Manage personal access tokens.
+    #[cfg(feature = "server")]
     Token {
         #[command(subcommand)]
         command: TokenCommand,
     },
     /// Recompute derived state from fixtures and print a summary, or write the reference-format
     /// files (expected/*.json, authz/tuples.expected.json) to --out.
+    #[cfg(feature = "local")]
     Derive {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
@@ -379,16 +464,27 @@ enum Command {
     /// exist yet. With --records, print the whole checkout as the `language` and `unit` records
     /// (NDJSON) that feed the reserved Language and Unit kinds.
     /// For a repository inventory and combined language shares, use `seikika tools overview`.
+    #[cfg(feature = "local")]
     Resolve(resolve::Options),
     /// Print Seikika's own interfaces (CLI commands and built-in MCP tools) as connector record
     /// messages (NDJSON), for contract snapshots and the Seikika-for-Seikika portal; or, with
     /// `scorecards`, a portal's scorecards and rules.
+    #[cfg_attr(
+        not(feature = "server"),
+        command(about = "Print the installed CLI commands as NDJSON")
+    )]
+    #[cfg_attr(
+        all(feature = "server", not(feature = "local")),
+        command(about = "Print the installed CLI commands and MCP tools as NDJSON")
+    )]
     Describe {
         #[command(subcommand)]
+        #[cfg(feature = "local")]
         what: Option<DescribeWhat>,
     },
     /// Agent assessments: brief your coding agent on an entity, check the assessment files it
     /// writes, or push them to a server. Seikika calls no model; your agent does the judging.
+    #[cfg(feature = "local")]
     Assess {
         #[command(subcommand)]
         what: Box<AssessWhat>,
@@ -399,6 +495,7 @@ enum Command {
     /// time, and renewing a package pin in the old format), and unpack them into the cache. It also fetches the first-party connectors this
     /// machine lacks from the release of this CLI, and the OpenFGA server when the portal has
     /// permissions.
+    #[cfg(feature = "packages")]
     Install {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
@@ -411,6 +508,7 @@ enum Command {
     /// Copy a package into the portal (`<portal>/packages/<name>`, without its tests) so the portal
     /// needs no network: from a directory, or a `github:` or `oci://` package `seikika install`
     /// cached.
+    #[cfg(feature = "packages")]
     Vendor {
         /// A package directory, `github:owner/repo[/subdir]@version` or
         /// `oci://registry/repository:tag`.
@@ -423,6 +521,7 @@ enum Command {
     /// `portal.identity` provider makes in this environment, as JSON. Exit 1 when the manifest
     /// declares an identity but its provider's environment is absent (outside its CI, say), and
     /// 2 when the claim fails, such as a forge token that does not verify.
+    #[cfg(feature = "local")]
     Identity {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
@@ -431,16 +530,19 @@ enum Command {
     /// Schema contracts for a database that several clients share: `check` a contract file (with
     /// `--against REV`, that it is a compatible change), `migrate` a Postgres database, `verify` that
     /// a client may use it, and `guard` SQL for a client's own transaction. Exit 1 refuses.
+    #[cfg(any(feature = "local", feature = "server"))]
     Contract {
         #[command(subcommand)]
         command: contract::Command,
     },
     /// Bring Backstage software templates to a portal.
+    #[cfg(feature = "packages")]
     Template {
         #[command(subcommand)]
         command: template::Command,
     },
     /// Inventory checkouts and review their tools, or install the tools pinned by a portal.
+    #[cfg(feature = "local")]
     Tools {
         #[command(subcommand)]
         command: ToolsCommand,
@@ -448,6 +550,7 @@ enum Command {
     /// Check that every in-image connector resolves and finds its prerequisites (a runner job's
     /// `check`), whether this host would confine it (Landlock), and that every declared tool is at
     /// its pinned version; exit 1 when something is missing.
+    #[cfg(feature = "local")]
     Doctor {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
@@ -458,6 +561,7 @@ enum Command {
     },
 }
 
+#[cfg(feature = "local")]
 #[derive(Subcommand)]
 enum AssessWhat {
     /// What to judge an entity on: the rubric's criteria, the entity's facts, its subject hash, and
@@ -522,6 +626,7 @@ enum AssessWhat {
     },
 }
 
+#[cfg(feature = "local")]
 #[derive(Subcommand)]
 enum DescribeWhat {
     /// Every part of portals as records — `kind`, `field`, `connector`, `scorecard`, `rule`: manifest
@@ -539,6 +644,10 @@ enum DescribeWhat {
 }
 
 /// CLI read commands and the MCP tool each one calls (they share one authorization path, D61).
+#[cfg(not(feature = "client"))]
+const CLI_MCP_TOOLS: &[(&str, &str)] = &[];
+
+#[cfg(feature = "client")]
 const CLI_MCP_TOOLS: &[(&str, &str)] = &[
     ("get", "get"),
     ("query", "query"),
@@ -555,6 +664,7 @@ const CLI_MCP_TOOLS: &[(&str, &str)] = &[
     ("notifications", "list_notifications"),
 ];
 
+#[cfg(feature = "client")]
 #[derive(clap::Args, Clone)]
 struct Remote {
     /// Portal URL.
@@ -571,6 +681,7 @@ struct Remote {
     output: String,
 }
 
+#[cfg(feature = "client")]
 impl Remote {
     fn target(&self) -> client::Target {
         client::Target {
@@ -581,6 +692,7 @@ impl Remote {
     }
 }
 
+#[cfg(feature = "local")]
 #[derive(Subcommand)]
 enum ConnectorCommand {
     /// Run the conformance kit against a connector binary in in-image (stdio) mode. Its config
@@ -661,6 +773,7 @@ enum ConnectorCommand {
     },
 }
 
+#[cfg(feature = "local")]
 #[derive(Subcommand)]
 enum ToolsCommand {
     /// Summarize languages, packages and standards evidence across Git checkouts.
@@ -693,6 +806,7 @@ enum ToolsCommand {
     },
 }
 
+#[cfg(feature = "local")]
 #[derive(Subcommand)]
 enum CatalogCommand {
     /// Draft a `catalog-info.yaml` for each repository from its CODEOWNERS, and one file with the
@@ -704,6 +818,7 @@ enum CatalogCommand {
     Check(catalog_check::Options),
 }
 
+#[cfg(feature = "server")]
 #[derive(Subcommand)]
 enum TokenCommand {
     /// Create a token for a user (the subject: a login or an email) and print it once.
@@ -750,12 +865,14 @@ enum TokenCommand {
     },
 }
 
+#[cfg(feature = "local")]
 #[derive(Clone, Copy, ValueEnum)]
 enum PlanFormat {
     Md,
     Json,
 }
 
+#[cfg(any(feature = "local", feature = "packages"))]
 #[derive(Clone, Copy, PartialEq, ValueEnum)]
 enum Format {
     Text,
@@ -781,6 +898,7 @@ fn quiet_on_closed_pipe() {
 }
 
 /// The read commands: each is one MCP tool call against a server or a local portal.
+#[cfg(feature = "client")]
 fn read_call(c: &Command) -> Option<(&Remote, &'static str, serde_json::Value)> {
     use serde_json::json;
     Some(match c {
@@ -844,7 +962,8 @@ fn read_call(c: &Command) -> Option<(&Remote, &'static str, serde_json::Value)> 
         ),
         Command::Campaign {
             name,
-            portal: None,
+            #[cfg(feature = "local")]
+                portal: None,
             remote,
             ..
         } => (remote, "campaign_report", json!({"campaign": name})),
@@ -860,6 +979,7 @@ fn read_call(c: &Command) -> Option<(&Remote, &'static str, serde_json::Value)> 
 }
 
 /// Review checkout evidence or install a portal's pinned tools.
+#[cfg(feature = "local")]
 fn tools_command(command: ToolsCommand) -> ExitCode {
     match command {
         ToolsCommand::Overview(opts) => {
@@ -871,6 +991,7 @@ fn tools_command(command: ToolsCommand) -> ExitCode {
     }
 }
 
+#[cfg(feature = "local")]
 fn campaign_command(
     portal: &std::path::Path,
     name: Option<String>,
@@ -887,6 +1008,7 @@ fn campaign_command(
     )
 }
 
+#[cfg(feature = "server")]
 fn serve_command(o: ServeArgs) -> ExitCode {
     let listen = server::listen_addr(o.listen.as_deref(), std::env::var("PORT").ok().as_deref());
     #[cfg(unix)]
@@ -916,6 +1038,7 @@ fn serve_command(o: ServeArgs) -> ExitCode {
     )
 }
 
+#[cfg(feature = "server")]
 #[derive(clap::Args)]
 struct ServeArgs {
     /// A portal directory (containing seikika.yaml) or a manifest file.
@@ -956,6 +1079,7 @@ struct ServeArgs {
 }
 
 /// `seikika identity`: the publisher claim a report built here would carry.
+#[cfg(feature = "local")]
 fn identity(path: &std::path::Path) -> ExitCode {
     let (root, m) = match install::manifest(path) {
         Ok(x) => x,
@@ -990,19 +1114,36 @@ fn identity(path: &std::path::Path) -> ExitCode {
 
 fn main() -> ExitCode {
     quiet_on_closed_pipe();
+    #[cfg(feature = "client")]
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("sql")) {
         let SqlCommand::Sql(options) = SqlCli::parse().command;
         return sql::run(*options);
     }
+    #[cfg(feature = "portal")]
     let command = Cli::parse().command;
+    #[cfg(not(feature = "portal"))]
+    let command = Cli::try_parse()
+        .unwrap_or_else(|error| {
+            if error.kind() == clap::error::ErrorKind::InvalidSubcommand {
+                eprintln!(
+                    "Use seikika --help to see installed commands. Standard includes all commands."
+                );
+            }
+            error.exit()
+        })
+        .command;
     // Telemetry for serve/mcp is installed in those entrypoints (Tokio runtime first).
     // Other subcommands stay quiet so stdout JSON (describe, report) stays clean.
+    #[cfg(feature = "client")]
     if let Some((remote, tool, args)) = read_call(&command) {
         return client::tool(&remote.target(), tool, args, &remote.output);
     }
     match command {
+        #[cfg(feature = "client")]
         Command::Sql(SqlCommand::Sql(o)) => sql::run(*o),
+        #[cfg(feature = "client")]
         Command::Mcp { remote } => client::bridge(&remote.target()),
+        #[cfg(feature = "server")]
         Command::Serve(o) => serve_command(*o),
         command => dispatch(command),
     }
@@ -1010,6 +1151,7 @@ fn main() -> ExitCode {
 
 fn dispatch(command: Command) -> ExitCode {
     match command {
+        #[cfg(feature = "local")]
         Command::Init {
             path,
             yes,
@@ -1018,27 +1160,47 @@ fn dispatch(command: Command) -> ExitCode {
         } => init::run(&path, yes, ratchet_sarif.as_deref(), &catalog)
             .map(|()| ExitCode::SUCCESS)
             .unwrap_or_else(fail),
+        #[cfg(feature = "local")]
         Command::Catalog { command } => catalog(&command),
+        #[cfg(feature = "local")]
         Command::Validate { path, format, tree } => validate(&path, format, tree),
+        #[cfg(feature = "local")]
         Command::Test {
             path,
             format,
             mutations,
         } => test(&path, format, mutations),
+        #[cfg(feature = "local")]
         Command::Plan(o) => plan::run(&o),
+        #[cfg(feature = "local")]
         Command::Verify(o) => verify::run(&o),
+        #[cfg(feature = "local")]
         Command::Derive { path, out } => derive(&path, out.as_deref()),
+        #[cfg(feature = "local")]
         Command::Resolve(o) => resolve::run(o).unwrap_or_else(fail),
+        #[cfg(not(feature = "local"))]
+        Command::Describe {} => describe(),
+        #[cfg(feature = "local")]
         Command::Describe { what } => describe_command(what),
+        #[cfg(feature = "local")]
         Command::Assess { what } => assess_command(*what),
+        #[cfg(feature = "packages")]
         Command::Install { path, frozen } => install::install(&path, frozen),
+        #[cfg(feature = "local")]
         Command::Doctor { path, mise } => install::doctor(&path, mise),
+        #[cfg(feature = "local")]
         Command::Tools { command } => tools_command(command),
+        #[cfg(any(feature = "local", feature = "server"))]
         Command::Contract { command } => contract::run(command),
+        #[cfg(feature = "packages")]
         Command::Template { command } => template::command(command).unwrap_or_else(fail),
+        #[cfg(feature = "local")]
         Command::Identity { path } => identity(&path),
+        #[cfg(feature = "packages")]
         Command::Vendor { spec, portal } => install::vendor(&spec, &portal),
+        #[cfg(feature = "server")]
         Command::Push { path, url } => server::push(&path, &url),
+        #[cfg(feature = "local")]
         Command::Campaign {
             name,
             portal: Some(portal),
@@ -1046,18 +1208,28 @@ fn dispatch(command: Command) -> ExitCode {
             skip,
             remote,
         } => campaign_command(&portal, name, baseline, &skip, &remote),
+        #[cfg(feature = "local")]
         Command::Skills(o) => authoring::run(o),
+        #[cfg(feature = "local")]
         Command::Display(o) => display::run(&o),
+        #[cfg(feature = "local")]
         Command::Rebellion(o) => rebellion::run(o),
+        #[cfg(feature = "local")]
         Command::Lifecycle { what } => lifecycle::run(what),
+        #[cfg(feature = "local")]
         Command::Report(o) => report::run(&o),
+        #[cfg(feature = "local")]
         Command::Run(o) => run::run(&o),
+        #[cfg(feature = "local")]
         Command::Connector { command } => connector_command(command),
+        #[cfg(feature = "server")]
         Command::Token { command } => token_command(command),
+        #[cfg(any(feature = "server", feature = "client"))]
         _ => unreachable!("command already handled by main"),
     }
 }
 
+#[cfg(feature = "local")]
 fn describe_command(what: Option<DescribeWhat>) -> ExitCode {
     match what {
         None => describe(),
@@ -1067,6 +1239,7 @@ fn describe_command(what: Option<DescribeWhat>) -> ExitCode {
     }
 }
 
+#[cfg(feature = "local")]
 fn connector_command(command: ConnectorCommand) -> ExitCode {
     match command {
         ConnectorCommand::Test {
@@ -1111,6 +1284,7 @@ fn connector_command(command: ConnectorCommand) -> ExitCode {
     }
 }
 
+#[cfg(feature = "server")]
 fn token_command(command: TokenCommand) -> ExitCode {
     match command {
         TokenCommand::Create {
@@ -1137,6 +1311,7 @@ fn token_command(command: TokenCommand) -> ExitCode {
     }
 }
 
+#[cfg(feature = "local")]
 fn catalog(command: &CatalogCommand) -> ExitCode {
     match command {
         CatalogCommand::Draft(options) => init::catalog_draft::run(options)
@@ -1146,11 +1321,17 @@ fn catalog(command: &CatalogCommand) -> ExitCode {
     }
 }
 
+#[cfg(any(
+    feature = "client",
+    feature = "packages",
+    all(feature = "server", not(unix))
+))]
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
     eprintln!("{msg}");
     ExitCode::from(2)
 }
 
+#[cfg(feature = "local")]
 fn test(path: &std::path::Path, format: Format, mutations: bool) -> ExitCode {
     let local = match portal::load(path) {
         Ok(l) => l,
@@ -1202,6 +1383,7 @@ fn test(path: &std::path::Path, format: Format, mutations: bool) -> ExitCode {
     }
 }
 
+#[cfg(feature = "local")]
 fn empty_test_suite(
     local: &portal::Local,
     results: &[seikika_derive::testing::TestResult],
@@ -1218,6 +1400,7 @@ fn empty_test_suite(
     true
 }
 
+#[cfg(feature = "local")]
 fn print_baseline(
     path: &std::path::Path,
     local: &portal::Local,
@@ -1256,6 +1439,7 @@ fn print_baseline(
 
 /// For a computed field that failed on an entity (`<id>.<field>`), where that field is declared:
 /// ` (Kind.field in <file>)`, so the reader knows which portal file to edit.
+#[cfg(feature = "local")]
 fn computed_field_file(
     src: &seikika_model::load::Source,
     manifest: &seikika_model::Manifest,
@@ -1273,6 +1457,7 @@ fn computed_field_file(
 }
 
 /// Run the `.fga.yaml` files through the Authorizer, printing each; how many failed.
+#[cfg(feature = "local")]
 fn authz_failures(root: &std::path::Path, tests: &[String], format: Format) -> usize {
     // Preserve machine-readable stdout when a fixture portal also has OpenFGA tests.
     let emit = |line: String| match format {
@@ -1313,6 +1498,7 @@ fn authz_failures(root: &std::path::Path, tests: &[String], format: Format) -> u
     authz_failed
 }
 
+#[cfg(feature = "local")]
 fn derive(path: &std::path::Path, out: Option<&std::path::Path>) -> ExitCode {
     let local = match portal::load(path) {
         Ok(l) => l,
@@ -1346,6 +1532,7 @@ fn derive(path: &std::path::Path, out: Option<&std::path::Path>) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+#[cfg(feature = "local")]
 fn validate(path: &std::path::Path, format: Format, tree: bool) -> ExitCode {
     if tree {
         return report::tree::validate(path, format);
@@ -1398,6 +1585,7 @@ fn validate(path: &std::path::Path, format: Format, tree: bool) -> ExitCode {
 }
 
 /// Catalog entity id from a connector `externalId`: strip a leading `{kind}:` when present.
+#[cfg(feature = "local")]
 fn catalog_id_from_external(kind: &str, external_id: &str) -> String {
     let prefix = format!("{kind}:");
     external_id
@@ -1408,6 +1596,7 @@ fn catalog_id_from_external(kind: &str, external_id: &str) -> String {
 
 /// Prefer `{project}:{name}` from record data when the stripped externalId is a bare
 /// numeric token (common mistake for SaaS components whose upstream id is numeric).
+#[cfg(feature = "local")]
 fn catalog_id(kind: &str, external_id: &str, data: &serde_json::Value) -> String {
     let stripped = catalog_id_from_external(kind, external_id);
     let bare_numeric = !stripped.is_empty() && stripped.bytes().all(|b| b.is_ascii_digit());
@@ -1421,6 +1610,7 @@ fn catalog_id(kind: &str, external_id: &str, data: &serde_json::Value) -> String
     stripped
 }
 
+#[cfg(feature = "local")]
 fn drive_output_lines(format: &str, msgs: &[serde_json::Value]) -> Result<Vec<String>, String> {
     match format {
         "records" => Ok(msgs
@@ -1465,6 +1655,7 @@ fn drive_output_lines(format: &str, msgs: &[serde_json::Value]) -> Result<Vec<St
     }
 }
 
+#[cfg(feature = "local")]
 fn connector_drive(
     kinds: &[String],
     config: Option<&str>,
@@ -1522,6 +1713,7 @@ fn connector_drive(
     }
 }
 
+#[cfg(feature = "local")]
 fn connector_test(
     name: &str,
     portal: &std::path::Path,
@@ -1578,6 +1770,7 @@ fn connector_test(
 /// The config of a connector or surface for a kit run. `${env:…}` and `${secret:…}` resolve as `serve` resolves
 /// them; when they can't (a kit run against a mock, say), the connector gets the references as
 /// written.
+#[cfg(feature = "local")]
 fn kit_config(name: &str, config: Option<&serde_json::Value>) -> serde_json::Value {
     let written = config.cloned().unwrap_or(serde_json::json!({}));
     let cfg = seikika_api::connectors::resolve_config(name, &written);
@@ -1591,6 +1784,7 @@ fn kit_config(name: &str, config: Option<&serde_json::Value>) -> serde_json::Val
 /// `seikika connector test --all`: every in-image instance's registration against its own
 /// `records:`, so a package's second instance of a connector is checked too (#424), and every
 /// surface's start, which alone reads its config.
+#[cfg(feature = "local")]
 fn connector_test_all(portal: &std::path::Path) -> ExitCode {
     let manifest = match seikika_model::load::load(portal)
         .map_err(|e| e.to_string())
@@ -1644,6 +1838,7 @@ fn connector_test_all(portal: &std::path::Path) -> ExitCode {
 }
 
 /// Start each surface with its config; how many do not say where they listen.
+#[cfg(feature = "local")]
 fn surfaces_that_fail(manifest: &seikika_model::Manifest, rt: &tokio::runtime::Runtime) -> usize {
     let surfaces = &manifest.surfaces;
     let mut failed = 0;
@@ -1669,6 +1864,7 @@ fn surfaces_that_fail(manifest: &seikika_model::Manifest, rt: &tokio::runtime::R
 }
 
 /// Dispatch `seikika assess …`.
+#[cfg(feature = "local")]
 fn assess_command(what: AssessWhat) -> ExitCode {
     match what {
         AssessWhat::Brief(options) => assess::brief(&options),
@@ -1707,6 +1903,7 @@ fn assess_command(what: AssessWhat) -> ExitCode {
     }
 }
 
+#[cfg(feature = "server")]
 fn undescribed_mcp_inputs(properties: &serde_json::Map<String, serde_json::Value>) -> Vec<&str> {
     properties
         .iter()
@@ -1757,6 +1954,7 @@ fn describe() -> ExitCode {
     }
     let mut out = Vec::new();
     walk(&Cli::command(), "", &mut out);
+    #[cfg(feature = "server")]
     for t in seikika_api::mcp::builtin_tools(&server::capabilities())
         .as_array()
         .into_iter()
@@ -1785,7 +1983,7 @@ fn describe() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "server"))]
 #[test]
 fn mcp_input_descriptions_must_contain_text() {
     let props = serde_json::json!({
@@ -1822,7 +2020,7 @@ fn help_hides_the_values_of_secret_variables() {
     assert!(found.is_empty(), "{found:?}");
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "local"))]
 mod drive_catalog_tests {
     use super::{catalog_id, catalog_id_from_external};
     use serde_json::json;
@@ -1859,11 +2057,43 @@ mod drive_catalog_tests {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "client"))]
 mod read_call_tests {
     use super::{Cli, read_call};
     use clap::Parser;
     use serde_json::json;
+
+    #[test]
+    fn every_client_command_resolves_to_its_advertised_tool() {
+        let cases = [
+            ("get", "service:web"),
+            ("query", "--kind service"),
+            ("search", "web"),
+            ("collection", ""),
+            ("graph", "service:web"),
+            ("owner", "service:web"),
+            ("explain", "service:web"),
+            ("score", "service:web"),
+            ("scorecard", ""),
+            ("campaign", ""),
+            ("refresh", "service:web"),
+            ("actions", "service:web"),
+            ("notifications", ""),
+        ];
+        assert_eq!(cases.len(), super::CLI_MCP_TOOLS.len());
+        let mut advertised =
+            std::collections::BTreeMap::from_iter(super::CLI_MCP_TOOLS.iter().copied());
+        for (cmd, args) in cases {
+            let tool = advertised
+                .remove(cmd)
+                .expect("missing or duplicate command");
+            let cli =
+                Cli::try_parse_from(["seikika", cmd].into_iter().chain(args.split_whitespace()))
+                    .unwrap();
+            let (_, actual, _) = read_call(&cli.command).unwrap();
+            assert_eq!(actual, tool, "{cmd}");
+        }
+    }
 
     #[test]
     fn graph_passes_relation_and_direction() {

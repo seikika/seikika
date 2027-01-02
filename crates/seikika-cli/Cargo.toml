@@ -17,7 +17,10 @@ path = "src/entry.rs"
 
 [features]
 default = ["portal"]
-portal = [
+portal = ["local", "server", "packages"]
+client = []
+local = [
+    "client",
     "dep:regex",
     "dep:seikika-expr",
     "dep:seikika-model",
@@ -29,18 +32,31 @@ portal = [
     "dep:seikika-store",
     "dep:seikika-api",
     "dep:seikika-authz",
-    "dep:seikika-scaffold",
     "dep:seikika-serve",
     "dep:seikika-connect",
-    "dep:seikika-telemetry",
     "dep:walkdir",
+    "dep:globset",
+    "dep:whoami",
+]
+packages = [
+    "dep:walkdir",
+    "dep:seikika-scaffold",
     "dep:oci-client",
     "dep:http-auth",
     "dep:docker_credential",
     "dep:tar",
     "dep:flate2",
-    "dep:globset",
-    "dep:whoami",
+    "dep:seikika-serve",
+    "dep:seikika-api",
+    "dep:seikika-model",
+    "dep:seikika-derive",
+    "dep:seikika-authz",
+]
+server = [
+    "dep:seikika-telemetry",
+    "dep:seikika-serve",
+    "dep:seikika-api",
+    "dep:seikika-store",
 ]
 datafusion-engine = ["dep:datafusion", "dep:futures-util", "dep:async-trait"]
 

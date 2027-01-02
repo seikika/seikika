@@ -1,6 +1,6 @@
-//! Compile the portal and query-only distributions from the same SQL command.
-#[cfg(feature = "portal")]
+//! Compile the command and query-only distributions from the same SQL command.
+#[cfg(any(feature = "client", feature = "packages", feature = "server"))]
 include!("main.rs");
 
-#[cfg(not(feature = "portal"))]
+#[cfg(not(any(feature = "client", feature = "packages", feature = "server")))]
 include!("query.rs");
