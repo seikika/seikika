@@ -1,5 +1,4 @@
 ---
-import "@seikika/ui/theme.css";
 import "../app.css";
 ---
 <!doctype html>
@@ -18,6 +17,7 @@ import "../app.css";
 </html>
 <script>
   import { createApp } from "vue";
+  import "../offline";
   import PortalApp from "../components/PortalApp.vue";
   import { loadExtensions } from "virtual:seikika-catalog-extensions";
   createApp(PortalApp, { extensions: loadExtensions }).mount("#root");

@@ -10,6 +10,8 @@ for asset in \
   crates/seikika-api/ui-dist/assets.rs \
   crates/seikika-api/ui-dist/index.html \
   crates/seikika-api/ui-dist/diagram.html \
+  crates/seikika-cli/report-dist/embedded.html \
+  crates/seikika-cli/report-dist/embedded.js \
   crates/seikika-cli/report-dist/report.html \
   crates/seikika-cli/report-dist/seikika-report.js; do
   if [[ ! -s "$asset" ]]; then
@@ -17,6 +19,15 @@ for asset in \
     exit 1
   fi
 done
+
+# Without a shared report chunk the Rust templates must already be complete.
+report=crates/seikika-cli/report-dist
+if grep -Fq 'pub static REPORT_BODY: &str = "";' crates/seikika-api/ui-dist/assets.rs; then
+  if ! cmp -s "$report/embedded.js" "$report/seikika-report.js" || ! cmp -s "$report/embedded.html" "$report/report.html"; then
+    echo "Incompatible portal and report builds. Run pnpm build at the workspace root." >&2
+    exit 1
+  fi
+fi
 
 sha256=(sha256sum)
 command -v sha256sum >/dev/null || sha256=(shasum -a 256)

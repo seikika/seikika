@@ -8,7 +8,7 @@ setup() {
   cd "$BATS_TEST_TMPDIR" || return
   mkdir -p scripts npm/ui/src npm/ui-kit/src crates/seikika-api/ui-dist crates/seikika-cli/report-dist
   cp "$scripts/check-embedded-assets.sh" "$scripts/embedded-sources.mjs" scripts/
-  for file in api/ui-dist/assets.rs api/ui-dist/index.html api/ui-dist/diagram.html cli/report-dist/report.html cli/report-dist/seikika-report.js; do
+  for file in api/ui-dist/assets.rs api/ui-dist/index.html api/ui-dist/diagram.html cli/report-dist/embedded.html cli/report-dist/embedded.js cli/report-dist/report.html cli/report-dist/seikika-report.js; do
     echo built >"crates/seikika-$file"
   done
   echo page >npm/ui/src/page.vue
@@ -42,4 +42,23 @@ setup() {
   run bash scripts/check-embedded-assets.sh
   [ "$status" -eq 1 ]
   [[ "$output" == *"Missing or empty embedded asset: crates/seikika-api/ui-dist/index.html"* ]]
+}
+
+@test "a materialized site report cannot stand in for the Rust client template" {
+  rm crates/seikika-cli/report-dist/embedded.js
+  run bash scripts/check-embedded-assets.sh
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"Missing or empty embedded asset: crates/seikika-cli/report-dist/embedded.js"* ]]
+}
+
+@test "an extension portal needs complete offline templates" {
+  echo 'pub static REPORT_BODY: &str = "";' >crates/seikika-api/ui-dist/assets.rs
+  bash scripts/check-embedded-assets.sh
+  for file in embedded.js embedded.html; do
+    echo placeholder >"crates/seikika-cli/report-dist/$file"
+    run bash scripts/check-embedded-assets.sh
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"Incompatible portal and report builds"* ]]
+    echo built >"crates/seikika-cli/report-dist/$file"
+  done
 }

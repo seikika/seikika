@@ -69,10 +69,14 @@ Anyone who can push to a repository can write a page. So:
 |---|---|---|
 | Script in a page or an API description | The server sends nodes, never HTML. [`document-nodes.ts`](../../npm/ui/src/document-nodes.ts) builds a fixed set of elements | [`hostile-page.md`](../../scripts/fixtures/hostile-page.md) in a browser |
 | `javascript:` and similar links | `http`, `https`, `mailto` or a page of this entity; checked on both sides | `only_web_and_mail_addresses_and_known_files_are_kept` |
-| Script in a Mermaid diagram | Mermaid runs in a frame without an origin or a network ([`/diagram`](../../npm/ui/src/diagram-frame.js)), and its SVG shows as an image, in which a browser runs nothing (D01MAR2919BYY8VPKJKET18229F) | [`hostile-diagrams.md`](../../scripts/fixtures/hostile-diagrams.md) in the same browser run |
+| Script in a Mermaid diagram | Mermaid runs in an opaque frame with local scripts by default ([`/diagram`](../../npm/ui/src/diagram-frame.js)), and its SVG shows as an image, in which a browser runs nothing (D01MAR2919BYY8VPKJKET18229F) | [`hostile-diagrams.md`](../../scripts/fixtures/hostile-diagrams.md) in the same browser run |
 | Tracking the reader | Images on other hosts become links; local images are `data:` addresses | The browser run fails on any request to another host |
 | Posing as the portal | No forms, styles or frames; heading anchors get a `doc-` prefix | The same browser run |
 | Exhausting the server | Bounds on nesting, schema depth and expansion, text repeated through references, titles, file size, page images and query length | `hostile_nesting_and_size_stay_bounded`, `hostile_definitions_stay_bounded`, `a_long_text_cannot_be_multiplied_by_references` |
+
+An operator can [build with a mirror or jsDelivr](../../npm/ui/README.md) for the pinned Mermaid
+script. The sandbox still blocks document requests. The [delivery check](../../npm/report-ui/scripts/portal-bundle.mjs)
+covers this exception and its failure modes (D01MB9TVQNNVDNHFQYKT9RWQF4S).
 
 ## 5. Search
 

@@ -1,0 +1,12 @@
+records:
+  - id: pinned-diagram-library
+    name: checkDiagramDelivery
+    decision: D01MB9TVQNNVDNHFQYKT9RWQF4S
+    decisionDoc: docs/decisions/D01MB9TVQNNVDNHFQYKT9RWQF4S.md
+    statement: >-
+      External diagram builds load the pinned library in an opaque frame. A
+      changed file, denied access or an outage leaves the renderer
+      unavailable.
+    basis: measured
+    check: npm/report-ui/scripts/portal-bundle.mjs
+    scope: [npm/ui/scripts/delivery.mjs, npm/ui/src/diagram-frame.js]

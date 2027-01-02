@@ -1,7 +1,6 @@
 ---
 import { readFile } from "node:fs/promises";
 import { Layout, dataFile } from "virtual:seikika-report";
-import "@seikika/ui/theme.css";
 
 const snapshot = JSON.parse(await readFile(dataFile, "utf8"));
 if (!snapshot || typeof snapshot.catalog !== "object" || !snapshot.catalog ||

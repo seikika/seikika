@@ -24,3 +24,38 @@ Run `pnpm --filter seikika-portal-ui check` from the repository root. Follow
 [Build Seikika](https://seikika.com/maintainers/) to rebuild and check the assets
 embedded in the Rust server. `pnpm build` generates the Git-ignored
 `crates/seikika-api/ui-dist/` directory.
+
+## Choose where the portal loads Mermaid
+
+Run one of these commands at the repository root before building the Rust executable.
+The choice applies to the hosted document viewer. HTML and web reports work offline in all three builds.
+
+| Build command | Where the reader gets Mermaid |
+| --- | --- |
+| `pnpm build` | The executable, including on disconnected networks |
+| `SEIKIKA_MERMAID=mirror pnpm build` | A static file on the portal origin |
+| `SEIKIKA_MERMAID=jsdelivr pnpm build` | The public jsDelivr npm endpoint |
+
+For a mirror, copy `npm/ui/node_modules/mermaid/dist/mermaid.min.js` unchanged to your
+static server. Route `/vendor/mermaid@13.0.0/dist/mermaid.min.js` to that file at the
+reverse proxy. Preserve the license notice. Serve this public file with
+`Content-Type: text/javascript; charset=utf-8` and `Access-Control-Allow-Origin: *`.
+The sandbox has an opaque origin. Keep that header off private routes. On upgrade, deploy
+the new versioned path from `crates/seikika-api/ui-dist/diagram.html` before rolling out
+the binary. Keep the old file available during rollback.
+
+Enable public delivery only after approving the provider's terms and the disclosure of
+visitor IP addresses, request times and browser metadata. The browser requests the pinned
+library on the first diagram without a referrer, credentials or diagram source. Both external
+builds check the script against the local package's SHA-384 digest. If loading fails, readers
+see the source and can reload the page to retry. There is no automatic switch to another host.
+Rebuild with `pnpm build` and recompile Rust to restore embedded delivery.
+
+## Check the embedded size
+
+The workspace build reports bytes for all plain and gzip assets, Mermaid, CSS, the initial
+gzip scripts and styles, and the offline templates. The embedded total includes both encodings
+and the HTML shells. The exported report size counts the expanded HTML and client before data.
+The standard CLI reuses the portal's compiled Vue app and CSS. Builds with
+`SEIKIKA_UI_EXTENSIONS` keep a separate offline client so extension modules work from a file.
+They report sizes without applying the [stock limits](scripts/budget.mjs).
